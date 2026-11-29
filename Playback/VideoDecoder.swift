@@ -38,6 +38,8 @@ struct DecodedVideoFrame {
     var isFullRange: Bool = false
     /// 是否为 RIFE 补帧生成的插值帧
     var isInterpolated: Bool = false
+    // Host time corresponding to this PTS on the capture callback timeline.
+    var captureDisplayStamp: (origin: Double, session: UInt64)?
     var playbackGeneration = 0
     /// 传输特性：0 = SDR, 1 = SMPTE ST 2084 (PQ), 2 = ARIB STD-B67 (HLG)
     var transferFunction: VideoTransferFunction = .sdr

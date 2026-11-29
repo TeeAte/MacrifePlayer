@@ -615,7 +615,16 @@ final class StatsPanelView: NSView {
             if let age = s.capturePipelineLatencyMS {
                 lines.append(String(format: "画面帧龄  当前 %.1f ms（含等待下一帧；不是模型耗时）", age))
             }
-            lines.append("测量范围  不含采集卡、USB、GPU呈现和屏幕扫描")
+            if let rates = s.captureDisplay.presentationRates {
+                lines.append(String(format: "全程已确认呈现  %.1f fps · 其中插帧 %.1f fps", rates.total, rates.middle))
+            }
+            if s.captureDisplay.invalid > 0 {
+                lines.append("无效呈现时间  \(s.captureDisplay.invalid) 帧")
+            }
+            lines.append("呈现延迟 P50/P95 · 最近各240帧")
+            lines.append("原帧  " + s.captureDisplay.original.summary)
+            lines.append("插帧  " + s.captureDisplay.middle.summary)
+            lines.append("呈现延迟按采集回调时轴估算，不含采集硬件与屏幕扫描")
             lines.append("采集管线  " + s.captureProcessingDepth)
         }
         lines.append("帧    已解码 \(s.decodedFrames)  已上屏 \(s.presentedFrames)  丢帧 \(s.droppedFrames)")

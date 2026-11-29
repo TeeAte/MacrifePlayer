@@ -548,6 +548,14 @@ final class CaptureDevicePanelController: NSWindowController {
     /// 旧版的问题恰恰是「列表上是 A、交出去的是 B」（选 4K 交出去 1080p、选 60 交出去预设值）。
     /// 光看列表对不对证明不了契约，必须把真正交出去的那四个值打出来。
     func devStart() {
+        if let name = DevFlag.value("MP_CAPTURE_DEVICE", "--capture-device") {
+            guard let index = videoDevices.firstIndex(where: { $0.localizedName == name }) else {
+                NSLog("[Capture] 找不到指定的采集设备 %@", name)
+                return
+            }
+            videoDevicePopup.selectItem(at: index)
+            onVideoDeviceChanged(nil)
+        }
         let requestedSize = DevFlag.value("MP_CAPTURE_SIZE", "--capture-size")
         let requestedPixel = DevFlag.value("MP_CAPTURE_PIXEL", "--capture-pixel")
         if requestedSize != nil || requestedPixel != nil {

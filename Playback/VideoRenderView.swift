@@ -29,6 +29,8 @@ struct VideoVertex {
 final class VideoRenderView: MTKView, MTKViewDelegate {
 
     /// 向引擎取「此刻该显示的帧」。没有则返回 nil（继续显示上一帧）。
+    var capturePresented: ((Double, UInt64, Bool, Double) -> Void)?
+    private var pendingCaptureStamp: (origin: Double, session: UInt64, interpolated: Bool)?
     var frameProvider: (() -> DecodedVideoFrame?)?
     var traceAudioProvider: (() -> Double?)?
     private var traceSequence = 0
@@ -288,6 +290,7 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
         let trace = traceAudioProvider == nil || captureModeProvider?() == true ? nil : FilePlaybackTrace.active
         let previousSequence = traceSequence
         if let frame = frameProvider?() {
+            pendingCaptureStamp = nil
             enhancedFrame = nil
             if let trace {
                 traceSequence += 1
@@ -296,8 +299,8 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
                 if upload(frame) {
                     traceFrame = (frame.playbackGeneration, traceSequence, frame.pts)
                 }
-            } else {
-                _ = upload(frame)
+            } else if upload(frame), let stamp = frame.captureDisplayStamp {
+                pendingCaptureStamp = (stamp.origin, stamp.session, frame.isInterpolated)
             }
             redrawRequested = true
         }
@@ -318,7 +321,6 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
         guard let drawable = currentDrawable,
               let descriptor = currentRenderPassDescriptor,
               let queue = commandQueue else { return }
-
         guard let commandBuffer = queue.makeCommandBuffer() else { return }
 
         if let bitmap = pendingSubtitle {
@@ -430,6 +432,12 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
                 trace.record("renderGPU", generation: frame.generation, sequence: frame.sequence,
                              value: buffer.gpuEndTime - buffer.gpuStartTime)
             }
+        }
+        if let stamp = pendingCaptureStamp, let report = capturePresented {
+            drawable.addPresentedHandler { shown in
+                report(stamp.origin, stamp.session, stamp.interpolated, shown.presentedTime)
+            }
+            pendingCaptureStamp = nil
         }
         commandBuffer.present(drawable)
         committed = true
@@ -706,6 +714,7 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
 
     /// 清掉当前画面（停止播放 / 换文件时用）。
     func clearFrame() {
+        pendingCaptureStamp = nil
         traceFrame = nil
         redrawRequested = true
         lumaRef = nil

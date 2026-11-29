@@ -4,6 +4,9 @@ import Foundation
 @main
 enum CaptureLatencyTests {
     static func main() {
+        testReadyNativePair()
+        testBurstyCaptureDelivery()
+        testActualPresentationMeasurements()
         testLatencyMeasurementSeparatesSelectionAndFrameAge()
         testNewestFramesAndCapacityChanges()
         testBlockingProducerWakesOnPop()
@@ -24,7 +27,49 @@ enum CaptureLatencyTests {
         testCaptureTimestampEpochChanges()
         testFileAndCaptureFrameContexts()
         testProcessingCostRecoversAfterColdStart()
-        print("PASS: 20 capture/context regression tests")
+        print("PASS: 23 capture/context regression tests")
+    }
+
+    static func testBurstyCaptureDelivery() {
+        var meter = CaptureDeliveryRate()
+        for tick in 0...120 {
+            // Each pair arrives together, keeping the same 60 callbacks/second.
+            meter.record(Double(tick / 2) / 30 + Double(tick % 2) / 1000)
+        }
+        assert(abs(meter.fps - 60) < 0.2)
+        meter.record(10)
+        assert(meter.fps == 0)
+        for tick in 1...40 { meter.record(10 + Double(tick) / 20) }
+        assert(abs(meter.fps - 20) < 0.01)
+    }
+
+    static func testReadyNativePair() {
+        let step = 1.0 / 60
+        // A ready midpoint can leave before the median-cost estimate. The
+        // original is retained if it would only just qualify on the same tick.
+        assert(CapturePlayoutClock.isReady(pts: 1, due: 0.99, interval: step, midpoint: true, alreadySelected: false, nativePair: true))
+        assert(!CapturePlayoutClock.isReady(pts: 1 + step, due: 1 + step, interval: step, midpoint: false, alreadySelected: true, nativePair: true))
+        assert(CapturePlayoutClock.isReady(pts: 1 + step, due: 1.2, interval: step, midpoint: false, alreadySelected: true, nativePair: true))
+    }
+
+    static func testActualPresentationMeasurements() {
+        var measurements = CaptureDisplayMeasurements()
+        for i in 0..<300 {
+            let time = 20.0 + Double(i) / 60
+            measurements.record(origin: time - 0.025, interpolated: false, time: time)
+        }
+        measurements.record(origin: 25, interpolated: true, time: 25.040)
+        measurements.record(origin: 25, interpolated: true, time: 0)
+        assert(measurements.original.total == 300 && measurements.middle.total == 1)
+        assert(measurements.summary.contains("25.0/25.0"))
+        assert(measurements.summary.contains("40.0/40.0") && measurements.invalid == 1)
+        var interrupted = CaptureDisplayMeasurements()
+        interrupted.receive(at: 10)
+        interrupted.record(origin: 10.0, interpolated: false, time: 10.05)
+        interrupted.record(origin: 10.1, interpolated: true, time: 10.15)
+        interrupted.record(origin: 10.2, interpolated: false, time: 0)
+        interrupted.receive(at: 11)
+        assert(interrupted.missingTimestamp == 1 && interrupted.presentationRates?.total == 2)
     }
 
     static func testLatencyMeasurementSeparatesSelectionAndFrameAge() {

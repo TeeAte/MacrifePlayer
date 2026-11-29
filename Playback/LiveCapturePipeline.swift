@@ -64,13 +64,14 @@ enum InferenceGeometry {
 /// compilation/cold-start stalls. A median rejects a single transient spike.
 struct InterpolationProcessingWindow {
     private var values: [Double] = []
-    var estimate: Double { values.isEmpty ? 0 : values.sorted()[values.count / 2] }
+    private(set) var estimate: Double = 0
     mutating func record(_ seconds: Double) {
         guard seconds.isFinite, seconds > 0 else { return }
         values.append(seconds)
         if values.count > 7 { values.removeFirst(values.count - 7) }
+        estimate = values.sorted()[values.count / 2]
     }
-    mutating func reset() { values.removeAll(keepingCapacity: true) }
+    mutating func reset() { values.removeAll(keepingCapacity: true); estimate = 0 }
 }
 
 /// Manual console-30 mode: keep the first capture tick, then every other
@@ -98,6 +99,33 @@ struct Console30FrameSelector {
         guard tick > lastTick else { return (false, captureFPS / 2) }
         lastTick = tick
         return (tick % 2 == 0, captureFPS / 2)
+    }
+}
+
+/// A burst of USB callbacks still represents the same number of delivered frames.
+/// Count intervals over elapsed host time to avoid overweighting short intervals.
+struct CaptureDeliveryRate {
+    private var start: Double?
+    private var last: Double?
+    private var intervals = 0
+    private(set) var fps: Double = 0
+
+    mutating func record(_ time: Double) {
+        guard time.isFinite else { return }
+        defer { last = time }
+        guard let start, let last, time >= last, time - last < 1 else {
+            self.start = time
+            intervals = 0
+            fps = 0
+            return
+        }
+        intervals += 1
+        let elapsed = time - start
+        if elapsed >= 0.5 {
+            fps = Double(intervals) / elapsed
+            self.start = time
+            intervals = 0
+        }
     }
 }
 
@@ -152,6 +180,18 @@ struct CapturePlayoutClock {
                                      sourceFPS: Double, processingSeconds: Double) -> Double {
         latestPTS + max(0, hostTime - receivedHostTime)
             - 0.5 / max(1, sourceFPS) - max(0, processingSeconds)
+    }
+
+    /// A native midpoint is available only after the later source arrived.
+    /// Show a ready midpoint promptly; give the next original one display tick
+    /// unless it is already substantially late. Queues stay bounded on stalls.
+    static func isReady(pts: Double, due: Double, interval: Double, midpoint: Bool,
+                        alreadySelected: Bool, nativePair: Bool) -> Bool {
+        if nativePair {
+            if alreadySelected { return pts <= due - 0.5 * interval }
+            if midpoint { return true }
+        }
+        return pts <= due + 0.25 * interval
     }
 
     mutating func reset() {
@@ -229,5 +269,89 @@ struct CaptureLatencyTracker {
     private func age(pts: Double, hostTime: Double) -> Double? {
         guard let input, pts.isFinite, hostTime.isFinite, hostTime >= input.host else { return nil }
         return max(0, input.pts - pts + hostTime - input.host) * 1000
+    }
+}
+
+/// One sample per newly uploaded frame that reached a drawable. Redraws of
+/// held frames are excluded. Snapshot formatting runs on the stats consumer.
+struct CaptureDisplayMeasurements {
+    struct Series {
+        private(set) var total = 0
+        private var window: [Double] = []
+
+        mutating func append(_ ms: Double) {
+            if window.count < 240 { window.append(ms) }
+            else { window[total % 240] = ms }
+            total += 1
+        }
+
+        var cadence: String {
+            guard !window.isEmpty else { return "—" }
+            let sorted = window.sorted()
+            func percentile(_ fraction: Double) -> Double { sorted[Int(Double(sorted.count - 1) * fraction)] }
+            return String(format: "%.1f/%.1f/%.1f ms", percentile(0.5), percentile(0.95), percentile(0.99))
+        }
+
+        var summary: String {
+            guard !window.isEmpty else { return "—" }
+            let sorted = window.sorted()
+            return String(format: "%d帧 %.1f/%.1f ms", total, sorted[sorted.count / 2],
+                          sorted[Int(Double(sorted.count - 1) * 0.95)])
+        }
+    }
+
+    private(set) var original = Series()
+    private(set) var middle = Series()
+    private(set) var invalid = 0
+    private(set) var missingTimestamp = 0
+    private var intervals = Series()
+    private var firstInput: Double?
+    private var latestInput: Double?
+    private var firstMidpoint: Double?
+    mutating func receive(at time: Double) {
+        if firstInput == nil { firstInput = time }
+        latestInput = time
+    }
+    private var firstTime: Double?
+    private var lastTime: Double?
+    private var longestIntervalMS = 0.0
+
+    mutating func record(origin: Double, interpolated: Bool, time: Double) {
+        guard origin.isFinite, time.isFinite, time > 0, time >= origin else {
+            invalid += 1
+            if !time.isFinite || time <= 0 { missingTimestamp += 1 }
+            return
+        }
+        if let lastTime, time > lastTime {
+            let interval = (time - lastTime) * 1000
+            intervals.append(interval)
+            longestIntervalMS = max(longestIntervalMS, interval)
+        }
+        if interpolated { firstMidpoint = min(firstMidpoint ?? time, time) }
+        firstTime = min(firstTime ?? time, time)
+        lastTime = max(lastTime ?? time, time)
+        let ms = (time - origin) * 1000
+        if interpolated { middle.append(ms) } else { original.append(ms) }
+    }
+
+    var presentationRates: (total: Double, middle: Double)? {
+        guard let firstTime, let lastTime else { return nil }
+        let span = max(lastTime, latestInput ?? lastTime) - (firstInput ?? firstTime)
+        guard span > 0 else { return nil }
+        let count = original.total + middle.total - (firstInput == nil ? 1 : 0)
+        return (Double(count) / span, Double(middle.total) / span)
+    }
+
+    var summary: String {
+        let rates = presentationRates.map {
+            String(format: " · 呈现 %.2f fps · 插帧 %.2f fps · 最长间隔 %.1f ms",
+                   $0.total, $0.middle, longestIntervalMS)
+        } ?? ""
+        var startup = ""
+        if let firstInput, let firstTime {
+            startup = String(format: " · 首帧 %.1f ms", 1000 * (firstTime - firstInput))
+            if let firstMidpoint { startup += String(format: " · 首插帧 %.1f ms", 1000 * (firstMidpoint - firstInput)) }
+        }
+        return "呈现 P50/P95  原帧 " + original.summary + " · 插帧 " + middle.summary + rates + " · 间隔 P50/P95/P99 " + intervals.cadence + startup + (invalid > 0 ? " · 无效时间 \(invalid)（缺失 \(missingTimestamp)）" : "")
     }
 }

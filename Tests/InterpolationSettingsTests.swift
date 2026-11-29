@@ -7,6 +7,10 @@ enum InterpolationSettingsTests {
         withDefaults { defaults in
             let file = PlaybackSettings(defaults: defaults)
             let capture = PlaybackSettings(defaults: defaults, inputKind: .captureCard)
+            precondition(capture.interpolationBackend == .odfVFI && capture.interpolationFlowResolution == .p384)
+            capture.interpolationFlowResolution = .p480
+            capture.resetRIFEToDefaults()
+            precondition(capture.interpolationBackend == .odfVFI && capture.interpolationFlowResolution == .p384)
             file.interpolationBackend = .vtOpticalFlow
             precondition(file.interpolationFlowResolution == .p384)
             precondition(file.availableFlowResolutions == FlowInferenceResolution.allCases)

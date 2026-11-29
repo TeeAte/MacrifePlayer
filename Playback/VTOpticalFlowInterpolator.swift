@@ -138,11 +138,18 @@ private final class VTOpticalFlowSession {
     func discardPreviousFrame() { previous = nil; sequential = false }
 
     func interpolate(_ frame: DecodedVideoFrame, maximumGap: Double, expectedStep: Double) throws -> [DecodedVideoFrame] {
-        let detail = CVPixelBufferGetPixelFormatType(frame.pixelBuffer) == kCVPixelFormatType_422YpCbCr8_yuvs
-            ? try packed422.convert(frame.pixelBuffer, fullRange: frame.isFullRange) : frame.pixelBuffer
-        let small = try VTFlowRenderer.buffer(sourcePool)
         let command = try renderer.commandBuffer()
-        var references = try renderer.encodeInput(detail, to: small, command: command)
+        let detail: CVPixelBuffer
+        var references: [CVMetalTexture] = []
+        if CVPixelBufferGetPixelFormatType(frame.pixelBuffer) == kCVPixelFormatType_422YpCbCr8_yuvs {
+            let converted = try packed422.encode(frame.pixelBuffer, fullRange: frame.isFullRange, command: command)
+            detail = converted.buffer
+            references = converted.references
+        } else {
+            detail = frame.pixelBuffer
+        }
+        let small = try VTFlowRenderer.buffer(sourcePool)
+        references += try renderer.encodeInput(detail, to: small, command: command)
         guard let prior = previous, frame.pts - prior.frame.pts > 0.001,
               frame.pts - prior.frame.pts < maximumGap else {
             try renderer.finish(command, references: references)

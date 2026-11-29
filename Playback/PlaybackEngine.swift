@@ -85,14 +85,12 @@ final class PlaybackEngine {
     private var pendingCaptureFrameDuration: CMTime?
     private var pendingCaptureFPS: Double = 60.0
 
-    /// 采集卡**实测**投递帧率（由相邻样本的时间差算出）。
+    /// 采集卡**实测**投递帧率（按主机时间窗内的实际回调计数）。
     ///
     /// 存在的理由：设备属性读回值可以是 60 而实际只出 20（驱动启动时重置），
     /// 只看配置值等于蒙眼开车。原版对应 `actualCaptureMismatch(threshold:)`
     /// 与 `logActualCaptureState(reason:)`。
-    private var actualCaptureFPS: Double = 0
-    private var captureSampleCount: Int = 0
-    private var lastCaptureSampleHostTime: Double = 0
+    private var captureDeliveryRate = CaptureDeliveryRate()
     private var captureRateWarned = false
     /// 本次采集解析出的色彩信息，供面板显示与日志落盘。
     private var captureColorDescription = "—"
@@ -100,6 +98,12 @@ final class PlaybackEngine {
     private var captureBufferSize = CGSize.zero
     private var latestCapturePTS: Double?
     private var latestCaptureHostTime: Double = 0
+    // A single fresh SDR preview while the native interpolator prepares its first pair.
+    // Both the callback and the render thread access it under frameLock.
+    private var captureWarmupPreview: DecodedVideoFrame?
+    private var waitingForFirstCapturePair = true
+    private var captureDisplaySession: UInt64 = 0
+    private var captureDisplay = CaptureDisplayMeasurements()
     private var captureLatencyTracker = CaptureLatencyTracker() // protected by frameLock
     var hasVideo: Bool { videoDecoder != nil || isCaptureMode }
     var hasAudio: Bool { audioOutput != nil || captureAudioPreviewOutput != nil }
@@ -827,46 +831,52 @@ final class PlaybackEngine {
         var lateDropped = 0
         var presented: DecodedVideoFrame?
 
-        frameLock.lock()
-        let rateMode = pipelineSettings.rifeRateMode
-        let targetFPS = pipelineSettings.interpolationTargetFrameRate(source: interpolationSourceFPS)
-        let isInterpolating = rateMode != .off
-            && CaptureLatencyPolicy.requiresInterpolation(sourceFPS: interpolationSourceFPS, targetFPS: targetFPS)
+        let settings = pipelineSettings
+        let sourceFPS = interpolationSourceFPS
+        let targetFPS = settings.interpolationTargetFrameRate(source: sourceFPS)
+        let isInterpolating = settings.rifeRateMode != .off
+            && CaptureLatencyPolicy.requiresInterpolation(sourceFPS: sourceFPS, targetFPS: targetFPS)
 
+        frameLock.lock()
         if isCaptureMode {
             // 目标网格端点与下一对的源帧可能只差微秒，不能当成两张独立画面。
             let minimumStep = isInterpolating ? 0.25 / max(1, targetFPS) : 0
+            if let preview = captureWarmupPreview {
+                captureWarmupPreview = nil
+                if preview.pts > (pendingFrame?.pts ?? lastPresentedPTS) { pendingFrame = preview }
+            }
             if pendingFrame == nil { pendingFrame = frameQueue.tryPop() }
             while let candidate = pendingFrame, candidate.pts <= lastPresentedPTS + minimumStep {
                 pendingFrame = frameQueue.tryPop()
                 lateDropped += 1
             }
             if let first = pendingFrame {
-                let target = pipelineSettings.interpolationTargetFrameRate(source: interpolationSourceFPS)
-                let interval = 1.0 / max(1, target)
+                let interval = 1.0 / max(1, targetFPS)
                 let newestPTS = max(first.pts, frameQueue.peekLast()?.pts ?? first.pts)
                 let hostTime = CACurrentMediaTime()
-                let selectedBackend = pipelineSettings.interpolationBackend
-                let appleTiming = nativeInterpolationSnapshot(for: selectedBackend)
+                let selectedBackend = settings.interpolationBackend
                 let nativeDue: Double?
-                if isInterpolating, selectedBackend != .rifeCoreML,
-                   appleTiming.active, appleTiming.frames > 0, let latestCapturePTS {
-                    nativeDue = CapturePlayoutClock.livePresentationTime(
+                if isInterpolating, selectedBackend != .rifeCoreML, let latestCapturePTS {
+                    let timing = nativeInterpolationSnapshot(for: selectedBackend)
+                    nativeDue = timing.active && timing.frames > 0 ? CapturePlayoutClock.livePresentationTime(
                         latestPTS: latestCapturePTS, receivedHostTime: latestCaptureHostTime, hostTime: hostTime,
-                        sourceFPS: captureContentFPS, processingSeconds: appleTiming.processingSeconds)
+                        sourceFPS: sourceFPS, processingSeconds: timing.processingSeconds) : nil
                 } else {
                     nativeDue = nil
                 }
-                let due = nativeDue ?? (isInterpolating
-                    ? capturePlayoutClock.presentationTime(hostTime: CACurrentMediaTime(),
-                                                          nextPTS: first.pts, newestPTS: newestPTS,
-                                                          frameInterval: interval,
-                                                          sourceInterval: 1.0 / max(1, captureContentFPS),
-                                                          isInterpolated: first.isInterpolated)
-                    : newestPTS)
-                // 保持 AI 插帧的时间间距；卡顿恢复只保留已经到点的最新画面。
-                let tolerance = isInterpolating ? interval * 0.25 : 0
-                while let candidate = pendingFrame, candidate.pts <= due + tolerance {
+                let due: Double
+                if let nativeDue {
+                    due = nativeDue
+                } else if isInterpolating && !(waitingForFirstCapturePair && selectedBackend != .rifeCoreML) {
+                    due = capturePlayoutClock.presentationTime(hostTime: hostTime,
+                        nextPTS: first.pts, newestPTS: newestPTS, frameInterval: interval,
+                        sourceInterval: 1.0 / max(1, sourceFPS), isInterpolated: first.isInterpolated)
+                } else {
+                    due = newestPTS
+                }
+                while let candidate = pendingFrame, !isInterpolating || CapturePlayoutClock.isReady(
+                    pts: candidate.pts, due: due, interval: interval, midpoint: candidate.isInterpolated,
+                    alreadySelected: presented != nil, nativePair: nativeDue != nil) {
                     if candidate.pts > (presented?.pts ?? lastPresentedPTS) + minimumStep {
                         if presented != nil { lateDropped += 1 }
                         presented = candidate
@@ -976,6 +986,9 @@ final class PlaybackEngine {
         }
         if isCaptureMode, let frame = presented {
             captureLatencyTracker.select(pts: frame.pts, hostTime: CACurrentMediaTime())
+            if let latestCapturePTS {
+                presented?.captureDisplayStamp = (latestCaptureHostTime + (frame.pts - latestCapturePTS), captureDisplaySession)
+            }
         }
         frameLock.unlock()
 
@@ -985,6 +998,12 @@ final class PlaybackEngine {
         // dev-only：MP_DUMP_FRAME 指定时导出符合目标 pts 的第一帧（见 FrameDumper）
         FrameDumper.dumpIfRequested(frame)
         return frame
+    }
+
+    func recordCapturePresentation(origin: Double, session: UInt64, interpolated: Bool, time: Double) {
+        frameLock.lock(); defer { frameLock.unlock() }
+        guard session == captureDisplaySession else { return }
+        captureDisplay.record(origin: origin, interpolated: interpolated, time: time)
     }
 
     private static func log(_ message: String) {
@@ -1070,6 +1089,10 @@ final class PlaybackEngine {
 
         // close 已唤醒采集处理线程；不能让上一会话的转换/兜底插帧跨进下一会话。
         captureProcessingGroup.wait()
+        frameLock.lock()
+        captureWarmupPreview = nil
+        captureDisplaySession &+= 1
+        frameLock.unlock()
 
         // 显式等待 RIFE 异步推理管线所有调度/工作/出口线程彻底退出
         if rifeGroup.wait(timeout: .now() + 1.0) == .timedOut {
@@ -1417,11 +1440,7 @@ final class PlaybackEngine {
         let backend = settings.interpolationBackend
         let selection = "\(backend.rawValue)|\(needsInterpolation)|\(settings.rifeRateMode.rawValue)|\(settings.rifeCustomTargetFps)"
         if pipeline.selectionKey != selection {
-            pipeline.apple.discardPreviousFrame()
-            pipeline.vtFlow.discardPreviousFrame()
-            pipeline.metalFX.discardPreviousFrame()
-            pipeline.rifeMetal.discardPreviousFrame()
-            pipeline.odf.discardPreviousFrame()
+            pipeline.discardNativeHistory()
             pipeline.selectionKey = selection
         }
         guard needsInterpolation else {
@@ -1801,6 +1820,12 @@ final class PlaybackEngine {
         let isInterpolating = (settings.rifeRateMode != .off)
         if captureLatencyPolicy != nil {
             guard currentGeneration() == gen, !isStopping else { return }
+            if framesToEnqueue.contains(where: \.isInterpolated) {
+                frameLock.lock()
+                waitingForFirstCapturePair = false
+                captureWarmupPreview = nil
+                frameLock.unlock()
+            }
             let frames = framesToEnqueue.filter { $0.pts >= currentMinValidPTS }
             let dropped = frameQueue.pushKeepingNewest(frames, limit: captureOutputCapacity)
             noteDroppedFrame(count: dropped)
@@ -3081,6 +3106,7 @@ final class PlaybackEngine {
         c.lastPresentedPTS = lastPresentedPTS
         if isCaptureMode {
             let measurement = captureLatencyTracker.snapshot(hostTime: CACurrentMediaTime())
+            c.captureDisplay = captureDisplay
             c.captureSelectionLatencyMS = measurement.selectedMS
             c.capturePipelineLatencyMS = measurement.heldFrameAgeMS
             c.captureLatencyP50MS = measurement.p50MS
@@ -3239,15 +3265,17 @@ final class PlaybackEngine {
         captureClockStarted = false
         capturePlayoutClock.reset()
         lastCaptureProcessedPTS = nil
-        actualCaptureFPS = 0
-        captureSampleCount = 0
-        lastCaptureSampleHostTime = 0
+        captureDeliveryRate = CaptureDeliveryRate()
         captureRateWarned = false
         captureColorDescription = "—"
         capturePixelFormat = nil
         captureBufferSize = .zero
         latestCapturePTS = nil
         latestCaptureHostTime = 0
+        captureWarmupPreview = nil
+        waitingForFirstCapturePair = true
+        captureDisplaySession &+= 1
+        captureDisplay = CaptureDisplayMeasurements()
         captureLatencyTracker.reset()
         captureInputWaitSamples.removeAll(keepingCapacity: true)
         captureRepeatedFramesSkipped = 0
@@ -3377,8 +3405,21 @@ final class PlaybackEngine {
         var container = ContainerDetail()
         container.formatName = "采集卡直通"
         container.fileName = videoDevice.localizedName
+        container.videoCount = 1
 
         var detail = MediaDetail()
+        if let audioDevice, captureAudioPreviewOutput?.connection(with: .audio) != nil {
+            var audio = AudioStreamDetail()
+            audio.codec = audioDevice.localizedName
+            if let format = CMAudioFormatDescriptionGetStreamBasicDescription(audioDevice.activeFormat.formatDescription) {
+                audio.sampleRate = Int(format.pointee.mSampleRate)
+                audio.channels = Int(format.pointee.mChannelsPerFrame)
+            }
+            detail.audio = audio
+            container.audioCount = 1
+        }
+        container.streamCount = container.videoCount + container.audioCount
+        Self.log("采集音频预览: " + (detail.audio?.codec ?? "未连接"))
         detail.container = container
         detail.video = vTrack
         stateLock.lock()
@@ -3409,20 +3450,14 @@ final class PlaybackEngine {
                 if cadenceChanged {
                     // Do not interpolate across a 30/60 transition using a stale
                     // previous frame. Keep the warmed native model and counters.
-                    appleInterpolator.discardPreviousFrame()
-                    vtFlowInterpolator.discardPreviousFrame()
-                    metalFXInterpolator.discardPreviousFrame()
-                    rifeMetalInterpolator.discardPreviousFrame()
+                    captureInterpolation.discardNativeHistory()
                     rifeEngine.reset()
                     Self.log(String(format: "采集内容节奏切换：%.2f fps（采集仍为 %.2f fps）", input.contentFPS, captureFPS))
                 }
                 if captureLatencyPolicy != nil, let previous = lastCaptureProcessedPTS,
                    frame.pts - previous > 3.0 / max(1, captureContentFPS) {
                     rifeEngine.reset()
-                    appleInterpolator.discardPreviousFrame()
-                    vtFlowInterpolator.discardPreviousFrame()
-                    metalFXInterpolator.discardPreviousFrame()
-                    rifeMetalInterpolator.discardPreviousFrame()
+                    captureInterpolation.discardNativeHistory()
                 }
                 lastCaptureProcessedPTS = frame.pts
                 enqueueCaptureFrame(frame, contentFPS: input.contentFPS)
@@ -3436,7 +3471,7 @@ final class PlaybackEngine {
         let cmPTS = CMSampleBufferGetPresentationTimeStamp(sampleBuffer).seconds
         let now = clock.currentTime()
 
-        measureActualCaptureRate(sampleBuffer)
+        measureActualCaptureRate(at: receivedHostTime)
 
         guard let pts = captureTimestampMapper.time(sourceTime: cmPTS, fallbackTime: now) else { return }
         if !captureClockStarted {
@@ -3456,6 +3491,7 @@ final class PlaybackEngine {
         captureBufferSize = sampleSize
         latestCapturePTS = pts
         latestCaptureHostTime = receivedHostTime
+        captureDisplay.receive(at: receivedHostTime)
         captureLatencyTracker.receive(pts: pts, hostTime: receivedHostTime)
         frameLock.unlock()
         if colorChanged { Self.log("采集色彩: \(color.description)") }
@@ -3485,6 +3521,12 @@ final class PlaybackEngine {
             frameLock.unlock()
             return
         }
+        frameLock.lock()
+        if waitingForFirstCapturePair, !frame.isHDR, settings.interpolationBackend != .rifeCoreML,
+           settings.rifeRateMode != .off, settings.interpolationTargetFrameRate(source: selection.contentFPS) > selection.contentFPS + 0.5 {
+            captureWarmupPreview = frame
+        }
+        frameLock.unlock()
         FrameDumper.sampleCaptureIfRequested(frame)
         let input = CaptureInput(frame: frame, contentFPS: selection.contentFPS, receivedHostTime: receivedHostTime)
         if let policy = captureLatencyPolicy {
@@ -3498,28 +3540,12 @@ final class PlaybackEngine {
         }
     }
 
-    /// 用相邻样本的**主机时钟**间隔算实测投递帧率，并在与请求值差距过大时告警。
-    ///
-    /// 为什么要单独测：设备属性、连接属性都可以「设置成功、读回正确」，
-    /// 而实际出帧仍然只有目标的三分之一 —— 本机 USB3 Video 卡就踩过这条
-    ///（默认 20 fps，启动时把 60 覆盖掉）。只信配置值等于放弃诊断能力。
-    private func measureActualCaptureRate(_ sampleBuffer: CMSampleBuffer) {
-        let host = CACurrentMediaTime()
-        defer { lastCaptureSampleHostTime = host }
-
-        captureSampleCount += 1
-        guard lastCaptureSampleHostTime > 0 else { return }
-        let dt = host - lastCaptureSampleHostTime
-        // 丢弃异常间隔（首次 / 断流恢复 / 长暂停），避免把 EMA 带偏
-        guard dt > 0.0005, dt < 0.5 else { return }
-
-        let instant = 1.0 / dt
+    /// 按回调的主机时间测实际投递，设备协商值只用于比较。
+    private func measureActualCaptureRate(at host: Double) {
         frameLock.lock()
-        actualCaptureFPS = actualCaptureFPS > 0
-            ? actualCaptureFPS * 0.9 + instant * 0.1   // EMA，抗抖动
-            : instant
-        let measured = actualCaptureFPS
-        let shouldWarn = !captureRateWarned && captureSampleCount > 30
+        captureDeliveryRate.record(host)
+        let measured = captureDeliveryRate.fps
+        let shouldWarn = !captureRateWarned && measured > 0
             && pendingCaptureFPS > 0 && measured < pendingCaptureFPS * 0.85
         if shouldWarn { captureRateWarned = true }
         frameLock.unlock()
@@ -3533,7 +3559,7 @@ final class PlaybackEngine {
     /// 面板只读：采集卡**实测**投递帧率（0 = 尚未测出）。
     var captureDeliveredFPS: Double {
         frameLock.lock(); defer { frameLock.unlock() }
-        return actualCaptureFPS
+        return captureDeliveryRate.fps
     }
 
     var captureContentDescription: String {

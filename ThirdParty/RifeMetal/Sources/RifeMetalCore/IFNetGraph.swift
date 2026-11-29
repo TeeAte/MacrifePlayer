@@ -485,7 +485,9 @@ public final class IFNetGraph {
             guard let enc = mpsCB.commandBuffer.makeComputeCommandEncoder() else {
                 throw IFNetError.commandBufferFailed("input convert: makeComputeCommandEncoder failed")
             }
+            var paddedSize = SIMD2<UInt32>(UInt32(width), UInt32(height))
             enc.setComputePipelineState(conv.bgraToRGB)
+            enc.setBytes(&paddedSize, length: MemoryLayout.size(ofValue: paddedSize), index: 1)
             enc.setTexture(prevTex, index: 0)
             enc.setBuffer(p.img0FullBuf, offset: 0, index: 0)
             dispatch2D(enc, conv.bgraToRGB, gridW: width, gridH: height)
@@ -912,7 +914,9 @@ public final class IFNetGraph {
             guard let enc = mpsCB.commandBuffer.makeComputeCommandEncoder() else {
                 throw IFNetError.commandBufferFailed("encodeFrame BGRA→RGB: makeComputeCommandEncoder failed")
             }
+            var paddedSize = SIMD2<UInt32>(UInt32(width), UInt32(height))
             enc.setComputePipelineState(conv.bgraToRGB)
+            enc.setBytes(&paddedSize, length: MemoryLayout.size(ofValue: paddedSize), index: 1)
             enc.setTexture(frameTex, index: 0)
             enc.setBuffer(imgFullBufOut, offset: 0, index: 0)
             dispatch2D(enc, conv.bgraToRGB, gridW: width, gridH: height)
@@ -1063,7 +1067,9 @@ public final class IFNetGraph {
                 throw IFNetError.commandBufferFailed("input convert: makeComputeCommandEncoder failed")
             }
             // BGRA → RGB on curr only.
+            var paddedSize = SIMD2<UInt32>(UInt32(width), UInt32(height))
             enc.setComputePipelineState(conv.bgraToRGB)
+            enc.setBytes(&paddedSize, length: MemoryLayout.size(ofValue: paddedSize), index: 1)
             enc.setTexture(currTex, index: 0)
             enc.setBuffer(currImgFullBuf, offset: 0, index: 0)
             dispatch2D(enc, conv.bgraToRGB, gridW: width, gridH: height)

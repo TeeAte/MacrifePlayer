@@ -385,16 +385,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// 跑完会打印设备/连接的读回值与实测投递帧率。
     private func installCaptureGoIfRequested() {
         guard DevFlag.on("MP_CAPTURE_GO", "--capture-go") else { return }
-        let delay = Double(DevFlag.value("MP_DUMP_DELAY", "--dump-delay") ?? "") ?? 1.2
+        let startDelay = DevFlag.value("MP_CAPTURE_START_DELAY", "--capture-start-delay")
+            ?? DevFlag.value("MP_DUMP_DELAY", "--dump-delay")
+        let delay = Double(startDelay ?? "") ?? 1.2
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self, let wc = self.windowController else { return }
             self.container?.setStatsVisible(true)
             wc.openCaptureDeviceWithPanel()          // 真实回调（走引擎 openCapture）
             CaptureDevicePanelController.shared.devStart()
+            if DevFlag.on("MP_CAPTURE_FULLSCREEN", "--capture-fullscreen") {
+                NSApp.activate(ignoringOtherApps: true)
+                wc.window.makeKeyAndOrderFront(nil)
+                if !wc.window.styleMask.contains(.fullScreen) { wc.toggleFullscreen() }
+            }
             // 采集跑一会儿后把实测值打出来
             let hold = Double(DevFlag.value("MP_CAPTURE_HOLD", "--capture-hold") ?? "") ?? 6.0
+            let interval = Double(DevFlag.value("MP_CAPTURE_INTERVAL", "--capture-interval") ?? "") ?? 0
+            var sampler: Timer?
+            if interval >= 1, interval < hold {
+                sampler = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+                    guard let self else { return }
+                    self.emit(self.container?.captureDiagnosticsText() ?? "")
+                }
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + hold) {
+                sampler?.invalidate()
                 self.emit(self.container?.captureDiagnosticsText() ?? "\n(无容器)\n")
+                let size = wc.window.contentView?.bounds.size ?? .zero
+                self.emit(String(format: "[采集窗口] %.0f×%.0f pt · 全屏=%@ · 屏幕最高刷新 %d Hz · 可见=%@\n",
+                                 size.width, size.height, wc.window.styleMask.contains(.fullScreen) ? "是" : "否",
+                                 wc.window.screen?.maximumFramesPerSecond ?? 0, wc.window.occlusionState.contains(.visible) ? "是" : "否"))
                 // Capture/model startup may take longer than the old fixed
                 // exit margin. Finish diagnostics before terminating.
                 if DevFlag.on("MP_DUMP_EXIT", "--dump-exit") { NSApp.terminate(nil) }

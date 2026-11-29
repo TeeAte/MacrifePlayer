@@ -99,6 +99,9 @@ enum ODFInterpolationTests {
         let captureFrames = capture.interpolate(DecodedVideoFrame(pixelBuffer:b,pts:100+1.0/30),sourceFPS:30,targetFPS:60,maxInputHeight:256)!
         precondition(abs(fileFrames[0].pts-1.0/48)<0.00001)
         precondition(abs(captureFrames[0].pts-(100+1.0/60))<0.00001)
+        capture.discardPreviousFrame()
+        let resumed = capture.interpolate(DecodedVideoFrame(pixelBuffer:c,pts:100.15),sourceFPS:30,targetFPS:60,maxInputHeight:256)!
+        precondition(resumed.count == 1 && resumed[0].pixelBuffer === c)
         capture.reset()
         precondition(file.interpolate(DecodedVideoFrame(pixelBuffer:c,pts:2.0/24),sourceFPS:24,targetFPS:48,maxInputHeight:192)!.count == 2)
         precondition(file.snapshot.frames == 2 && capture.snapshot.frames == 0)

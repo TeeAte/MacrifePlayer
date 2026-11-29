@@ -190,7 +190,7 @@ private final class RifeMetalFastSession {
         let input = try Self.buffer(inputPool)
         try Self.check(VTPixelTransferSessionTransferImage(inputTransfer, from: frame.pixelBuffer, to: input))
         let middle = try Self.buffer(middlePool)
-        let produced = try stream.push(input, into: middle)
+        let produced = try stream.push(input, into: middle, metalCompatibleInput: true)
         CVBufferPropagateAttachments(input, middle)
         let priorPTS = previousPTS
         previousPTS = frame.pts

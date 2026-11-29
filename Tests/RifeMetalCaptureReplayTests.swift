@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 import CoreVideo
 import QuartzCore
 
@@ -36,6 +37,10 @@ import QuartzCore
             return (0..<h).flatMap {Array(UnsafeBufferPointer(start:p+$0*s,count:w))}
         }
         let frames=try (0..<16).map(load),sources=frames.map{luma($0.pixelBuffer)}
+        if CommandLine.arguments.contains("--held-out") {
+            try compareMidpoints(frames: frames, sources: sources, output: output, luma: luma)
+            return
+        }
         var errors:[Double]=[]
         let compare = CommandLine.arguments.contains("--compare-odf")
         for odf in (compare ? [false,true] : [CommandLine.arguments.contains("--odf")]) {
@@ -72,4 +77,58 @@ import QuartzCore
         }
         print("PASS: RifeMetal original source identity/pixels and generated full-size output; no text masks")
     }
+    /// Even inputs drive interpolation; the seven skipped odd frames provide actual luma targets.
+    private static func compareMidpoints(frames: [DecodedVideoFrame], sources: [[UInt8]],
+                                         output: URL, luma: (CVPixelBuffer) -> [UInt8]) throws {
+        let candidates = [("vt", 384), ("vt", 480), ("vt", 576), ("vt", 720),
+                          ("odf", 256), ("odf", 384), ("odf", 480), ("fast", 384)]
+        for (name, tier) in candidates {
+            let vt = VTOpticalFlowInterpolator()
+            let rife = RifeMetalFastInterpolator(model: name == "odf" ? .odfVFI : .rife425)
+            var digest = SHA256()
+            var error = 0.0, motionError = 0.0
+            var count = 0, motionCount = 0
+            for i in stride(from: 0, to: frames.count, by: 2) {
+                var input = frames[i]
+                input.pts = Double(i) / 60
+                let result = name == "vt"
+                    ? vt.interpolate(input, sourceFPS: 30, targetFPS: 60, maxInferenceHeight: tier)
+                    : rife.interpolate(input, sourceFPS: 30, targetFPS: 60, maxInputHeight: tier)
+                guard let result else { fatalError(name == "vt" ? vt.snapshot.status : rife.snapshot.status) }
+                guard i > 0 else { continue }
+                precondition(result.count == 2 && result[0].isInterpolated)
+                let pixels = luma(result[0].pixelBuffer)
+                let generated = result[0].pixelBuffer
+                CVPixelBufferLockBaseAddress(generated, .readOnly)
+                for plane in 0..<2 {
+                    let stride = CVPixelBufferGetBytesPerRowOfPlane(generated, plane)
+                    let base = CVPixelBufferGetBaseAddressOfPlane(generated, plane)!
+                    for row in 0..<CVPixelBufferGetHeightOfPlane(generated, plane) {
+                        digest.update(bufferPointer: UnsafeRawBufferPointer(start: base + row * stride,
+                            count: CVPixelBufferGetWidth(generated)))
+                    }
+                }
+                CVPixelBufferUnlockBaseAddress(generated, .readOnly)
+                let truth = sources[i - 1]
+                for k in pixels.indices {
+                    let diff = abs(Int(pixels[k]) - Int(truth[k]))
+                    error += Double(diff)
+                    if abs(Int(sources[i - 2][k]) - Int(sources[i][k])) >= 16 {
+                        motionError += Double(diff)
+                        motionCount += 1
+                    }
+                }
+                count += pixels.count
+                if i == 8 {
+                    try Data(pixels).write(to: output.appendingPathComponent("\(name)-\(tier).gray"))
+                    try Data(truth).write(to: output.appendingPathComponent("truth.gray"))
+                }
+            }
+            print("NV12", name, tier, digest.finalize().map { String(format: "%02x", $0) }.joined())
+            let moving = motionCount > 0 ? String(format: "%.4f", motionError / Double(motionCount)) : "n/a"
+            print(String(format: "%@ %dp held-out MAE %.4f, moving MAE %@, pixels %d moving %d",
+                         name, tier, error / Double(count), moving, count, motionCount))
+        }
+    }
+
 }

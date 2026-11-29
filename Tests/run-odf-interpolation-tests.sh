@@ -6,7 +6,7 @@ trap 'rm -rf "$test_dir"' EXIT
 products=${MP_RELEASE_PRODUCTS:-/tmp/macrife-player-release-derived/Build/Products/Release}
 app="$test_dir/DetailTests.app"
 mkdir -p "$app/Contents/MacOS"
-ln -s "$PWD/Macrife Player.app/Contents/Resources" "$app/Contents/Resources"
+ln -s "${MP_TEST_RESOURCES:-$PWD/Macrife Player.app/Contents/Resources}" "$app/Contents/Resources"
 xcrun swiftc -O -module-cache-path "$test_dir/modules" -I "$products" \
     "$products/RifeMetal.o" "$products/RifeMetalCore.o" \
     Playback/VideoDecoder.swift Playback/AppleLowLatencyInterpolator.swift \

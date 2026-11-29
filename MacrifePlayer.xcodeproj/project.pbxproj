@@ -1336,6 +1336,8 @@
 			inputFileListPaths = (
 			);
 			inputPaths = (
+				"$(BUILT_PRODUCTS_DIR)/RifeMetal_RifeMetal.bundle",
+				"$(BUILT_PRODUCTS_DIR)/RifeMetal_RifeMetalCore.bundle",
 			);
 			name = "Copy App to Project Directory";
 			outputFileListPaths = (
@@ -1344,7 +1346,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "SRC_APP=\"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}\"\nDEST_APP=\"${PROJECT_DIR}/${FULL_PRODUCT_NAME}\"\nif [ -d \"${SRC_APP}\" ]; then\n    echo \"[BuildPhase] Copying ${FULL_PRODUCT_NAME} to ${PROJECT_DIR}...\"\n    rm -rf \"${DEST_APP}\"\n    cp -R \"${SRC_APP}\" \"${DEST_APP}\"\n    codesign --force --deep --sign - \"${DEST_APP}\" 2>/dev/null || true\n    touch \"${DEST_APP}\"\nfi\n";
+			shellScript = "set -eu\nSRC_APP=\"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}\"\nDEST_APP=\"${PROJECT_DIR}/${FULL_PRODUCT_NAME}\"\nif [ -d \"${SRC_APP}\" ]; then\n    echo \"[BuildPhase] Copying ${FULL_PRODUCT_NAME} to ${PROJECT_DIR}...\"\n    rm -rf \"${DEST_APP}\"\n    cp -R \"${SRC_APP}\" \"${DEST_APP}\"\n    # Xcode embeds SwiftPM resources into SRC_APP after custom target phases.\n    # Copy the bundles from this build before signing the workspace app.\n    for bundle in RifeMetal_RifeMetal.bundle RifeMetal_RifeMetalCore.bundle; do\n        ditto \"${BUILT_PRODUCTS_DIR}/${bundle}\" \"${DEST_APP}/Contents/Resources/${bundle}\"\n        codesign --force --sign - \"${DEST_APP}/Contents/Resources/${bundle}\"\n    done\n    codesign --force --deep --sign - \"${DEST_APP}\"\n    touch \"${DEST_APP}\"\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

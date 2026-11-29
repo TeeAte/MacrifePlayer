@@ -15,14 +15,35 @@ final class Packed422GPUConverter {
 
     func convert(_ source: CVPixelBuffer, fullRange: Bool) throws -> CVPixelBuffer {
         lock.lock(); defer { lock.unlock() }
+        let context = try context(for: source)
+        guard let command = context.queue.makeCommandBuffer() else { throw Failure.unavailable }
+        command.label = "Capture YUVS -> NV12 (Metal)"
+        let converted = try context.encode(source, fullRange: fullRange, command: command)
+        try withExtendedLifetime((source, converted)) {
+            command.commit()
+            command.waitUntilCompleted()
+            guard command.status == .completed else { throw command.error ?? Failure.unavailable }
+        }
+        return converted.buffer
+    }
+
+    /// Caller retains source, buffer and wrappers through command completion.
+    func encode(_ source: CVPixelBuffer, fullRange: Bool, command: MTLCommandBuffer) throws
+        -> (buffer: CVPixelBuffer, references: [CVMetalTexture]) {
+        lock.lock(); defer { lock.unlock() }
+        let context = try context(for: source, device: command.device)
+        return try context.encode(source, fullRange: fullRange, command: command)
+    }
+
+    private func context(for source: CVPixelBuffer, device: MTLDevice? = nil) throws -> Context {
         let width = CVPixelBufferGetWidth(source), height = CVPixelBufferGetHeight(source)
         guard CVPixelBufferGetPixelFormatType(source) == kCVPixelFormatType_422YpCbCr8_yuvs,
-              width > 0, height > 0, width % 2 == 0, height % 2 == 0 else {
-            throw Failure.invalidInput
-        }
-        if context == nil { context = try Context() }
-        guard let context else { throw Failure.unavailable }
-        return try context.convert(source, fullRange: fullRange)
+              width > 0, height > 0, width % 2 == 0, height % 2 == 0 else { throw Failure.invalidInput }
+        if let context, device == nil || context.queue.device.registryID == device?.registryID { return context }
+        guard let device = device ?? MTLCreateSystemDefaultDevice() else { throw Failure.unavailable }
+        let created = try Context(device: device)
+        context = created
+        return created
     }
 
     private final class Context {
@@ -33,8 +54,8 @@ final class Packed422GPUConverter {
         private var poolKey = ""
         private var conversions = 0
 
-        init() throws {
-            guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
+        init(device: MTLDevice) throws {
+            guard let queue = device.makeCommandQueue() else {
                 throw Failure.unavailable
             }
             self.queue = queue
@@ -47,7 +68,8 @@ final class Packed422GPUConverter {
             pipeline = try device.makeComputePipelineState(function: function)
         }
 
-        func convert(_ source: CVPixelBuffer, fullRange: Bool) throws -> CVPixelBuffer {
+        func encode(_ source: CVPixelBuffer, fullRange: Bool, command: MTLCommandBuffer) throws
+            -> (buffer: CVPixelBuffer, references: [CVMetalTexture]) {
             let width = CVPixelBufferGetWidth(source), height = CVPixelBufferGetHeight(source)
             let format = fullRange ? kCVPixelFormatType_420YpCbCr8BiPlanarFullRange
                                    : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
@@ -86,28 +108,18 @@ final class Packed422GPUConverter {
             let packed = try texture(source, format: .rg8Unorm, width: width, height: height, plane: 0)
             let y = try texture(output, format: .r8Unorm, width: width, height: height, plane: 0)
             let uv = try texture(output, format: .rg8Unorm, width: width / 2, height: height / 2, plane: 1)
-            guard let command = queue.makeCommandBuffer(), let encoder = command.makeComputeCommandEncoder() else {
+            guard let encoder = command.makeComputeCommandEncoder() else {
                 throw Failure.unavailable
             }
-            command.label = "Capture YUVS -> NV12 (Metal)"
             encoder.setComputePipelineState(pipeline)
             encoder.setTexture(packed, index: 0); encoder.setTexture(y, index: 1); encoder.setTexture(uv, index: 2)
             encoder.dispatchThreads(MTLSize(width: width / 2, height: height / 2, depth: 1),
                                     threadsPerThreadgroup: MTLSize(width: 16, height: 16, depth: 1))
             encoder.endEncoding()
-            // Source and texture wrappers must stay alive until the capture
-            // conversion finishes. The destination may then enter another queue.
-            try withExtendedLifetime((source, output, references)) {
-                command.commit()
-                command.waitUntilCompleted()
-                guard command.status == .completed else {
-                    throw command.error ?? Failure.unavailable
-                }
-            }
             CVBufferPropagateAttachments(source, output)
             conversions += 1
             if conversions % 24 == 0 { CVMetalTextureCacheFlush(cache, 0) }
-            return output
+            return (output, references)
         }
     }
 

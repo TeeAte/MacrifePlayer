@@ -210,7 +210,7 @@ import QuartzCore
             frames.append(DecodedVideoFrame(pixelBuffer:b,pts:Double(index)/30,isBT709:matrix != 0,colorSpaceCode:matrix,isFullRange:full))
         }
         let sources=frames.map{bytes($0.pixelBuffer)}
-        for tier in [192,256,384,576] {
+        for tier in [192,256,384,480,576,720] {
             let engine=VTOpticalFlowInterpolator();var times:[Double]=[],error=0.0,count=0
             for i in frames.indices {
                 let start=CACurrentMediaTime()

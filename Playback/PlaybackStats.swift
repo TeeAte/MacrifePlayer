@@ -80,6 +80,7 @@ struct PlaybackCounters {
     var captureSelectionLatencyMS: Double?
     var captureLatencyP50MS: Double?
     var captureLatencyP95MS: Double?
+    var captureDisplay = CaptureDisplayMeasurements()
     var captureProcessingDepth = ""
 
     static let empty = PlaybackCounters()
@@ -129,6 +130,7 @@ struct PlaybackRuntimeStats {
     var captureSelectionLatencyMS: Double?
     var captureLatencyP50MS: Double?
     var captureLatencyP95MS: Double?
+    var captureDisplay = CaptureDisplayMeasurements()
     var captureProcessingDepth = ""
 
     var cpuPercent: Double = 0
@@ -193,6 +195,7 @@ final class StatsSampler {
         out.captureSelectionLatencyMS = counters.captureSelectionLatencyMS
         out.captureLatencyP50MS = counters.captureLatencyP50MS
         out.captureLatencyP95MS = counters.captureLatencyP95MS
+        out.captureDisplay = counters.captureDisplay
         out.captureProcessingDepth = counters.captureProcessingDepth
 
         let rates = frameRateWindow.sample(time: ProcessInfo.processInfo.systemUptime,
@@ -236,6 +239,7 @@ final class SystemMetricsSampler {
 
     private var lastWall: TimeInterval = 0
     private var lastCPUSeconds: Double = 0
+    private var lastCPUPercent: Double = 0
 
     /// 缓存一次 GPU 名（`MTLCreateSystemDefaultDevice` 不该每次刷新都调）。
     private static let cachedGPUName: String = {
@@ -247,17 +251,20 @@ final class SystemMetricsSampler {
     func sample() -> SystemMetricsSample {
         var out = SystemMetricsSample()
 
-        let now = Date.timeIntervalSinceReferenceDate
+        let now = ProcessInfo.processInfo.systemUptime
         let cpuSeconds = Self.processCPUSeconds()
-        if lastWall > 0 {
+        if lastWall == 0 {
+            lastWall = now
+            lastCPUSeconds = cpuSeconds
+        } else {
             let dt = now - lastWall
-            // dt 太小会让百分比剧烈抖动；0.05s 以下直接沿用上次的结论。
             if dt > 0.05 {
-                out.cpuPercent = (cpuSeconds - lastCPUSeconds) / dt * 100
+                lastCPUPercent = (cpuSeconds - lastCPUSeconds) / dt * 100
+                lastWall = now
+                lastCPUSeconds = cpuSeconds
             }
         }
-        lastWall = now
-        lastCPUSeconds = cpuSeconds
+        out.cpuPercent = lastCPUPercent
 
         // 三个口径一起采样：只报一个会得出相反结论（IOSurface 不计入
         // phys_footprint，补帧链路恰恰大量用它）。详见 MemoryFootprint。

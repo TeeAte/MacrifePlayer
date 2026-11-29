@@ -1,0 +1,89 @@
+quality-motion.log
+vt 384p held-out MAE 0.8011, moving MAE 3.6154, pixels 14515200 moving 1874476
+vt 480p held-out MAE 0.6937, moving MAE 3.1846, pixels 14515200 moving 1874476
+vt 576p held-out MAE 0.5815, moving MAE 2.7321, pixels 14515200 moving 1874476
+vt 720p held-out MAE 0.4916, moving MAE 2.3282, pixels 14515200 moving 1874476
+odf 256p held-out MAE 2.1719, moving MAE 7.0294, pixels 14515200 moving 1874476
+odf 384p held-out MAE 1.7864, moving MAE 5.2531, pixels 14515200 moving 1874476
+odf 480p held-out MAE 1.5510, moving MAE 4.0558, pixels 14515200 moving 1874476
+fast 384p held-out MAE 2.5259, moving MAE 8.7007, pixels 14515200 moving 1874476
+
+quality-final.log
+vt 384p held-out MAE 0.3790, moving MAE n/a, pixels 14515200 moving 0
+vt 480p held-out MAE 0.3526, moving MAE n/a, pixels 14515200 moving 0
+vt 576p held-out MAE 0.3459, moving MAE n/a, pixels 14515200 moving 0
+vt 720p held-out MAE 0.3224, moving MAE n/a, pixels 14515200 moving 0
+odf 256p held-out MAE 1.0522, moving MAE n/a, pixels 14515200 moving 0
+odf 384p held-out MAE 1.0346, moving MAE n/a, pixels 14515200 moving 0
+odf 480p held-out MAE 1.0238, moving MAE n/a, pixels 14515200 moving 0
+fast 384p held-out MAE 1.0202, moving MAE n/a, pixels 14515200 moving 0
+
+hash-ref.log
+NV12 vt 384 2bf51a9194f1ba3da71edf98e78c804b63e37c6c47b40bc573cb59880ef2f148
+vt 384p held-out MAE 0.8011, moving MAE 3.6154, pixels 14515200 moving 1874476
+NV12 vt 480 908283f91e5aac748f4cda0fb9d16a3d158ab180dc19739782d103cf794b948f
+vt 480p held-out MAE 0.6937, moving MAE 3.1846, pixels 14515200 moving 1874476
+NV12 vt 576 7857f3ffcb4495bf03d864d3a47ab5ef1bc626bc2c3b02eb43ca06e8c3208861
+vt 576p held-out MAE 0.5815, moving MAE 2.7321, pixels 14515200 moving 1874476
+NV12 vt 720 8244efbc0747106fa20118453b683eb649c2f5b04e8ab0e532f239af075c3a11
+vt 720p held-out MAE 0.4916, moving MAE 2.3282, pixels 14515200 moving 1874476
+NV12 odf 256 a3bf0685cbfab479fb8dcf86cf8327a553e3845a662e22d223a91a9af7f717be
+odf 256p held-out MAE 2.1719, moving MAE 7.0294, pixels 14515200 moving 1874476
+NV12 odf 384 c06fd50c1a46667c19b9bcbf39eec56a6e308eb198c1625a44a4ed96a42381a2
+odf 384p held-out MAE 1.7864, moving MAE 5.2531, pixels 14515200 moving 1874476
+NV12 odf 480 12c6157742634d177e280012b38e19ccd4aac0d91c7a8c7979f6a80f328020f6
+odf 480p held-out MAE 1.5510, moving MAE 4.0558, pixels 14515200 moving 1874476
+NV12 fast 384 48f5fb4c111550b13356eaf644c69610488f9cb543e11c93bfb6d3195deec063
+fast 384p held-out MAE 2.5259, moving MAE 8.7007, pixels 14515200 moving 1874476
+
+hash-final.log
+NV12 vt 384 2bf51a9194f1ba3da71edf98e78c804b63e37c6c47b40bc573cb59880ef2f148
+vt 384p held-out MAE 0.8011, moving MAE 3.6154, pixels 14515200 moving 1874476
+NV12 vt 480 908283f91e5aac748f4cda0fb9d16a3d158ab180dc19739782d103cf794b948f
+vt 480p held-out MAE 0.6937, moving MAE 3.1846, pixels 14515200 moving 1874476
+NV12 vt 576 7857f3ffcb4495bf03d864d3a47ab5ef1bc626bc2c3b02eb43ca06e8c3208861
+vt 576p held-out MAE 0.5815, moving MAE 2.7321, pixels 14515200 moving 1874476
+NV12 vt 720 8244efbc0747106fa20118453b683eb649c2f5b04e8ab0e532f239af075c3a11
+vt 720p held-out MAE 0.4916, moving MAE 2.3282, pixels 14515200 moving 1874476
+NV12 odf 256 a3bf0685cbfab479fb8dcf86cf8327a553e3845a662e22d223a91a9af7f717be
+odf 256p held-out MAE 2.1719, moving MAE 7.0294, pixels 14515200 moving 1874476
+NV12 odf 384 c06fd50c1a46667c19b9bcbf39eec56a6e308eb198c1625a44a4ed96a42381a2
+odf 384p held-out MAE 1.7864, moving MAE 5.2531, pixels 14515200 moving 1874476
+NV12 odf 480 12c6157742634d177e280012b38e19ccd4aac0d91c7a8c7979f6a80f328020f6
+odf 480p held-out MAE 1.5510, moving MAE 4.0558, pixels 14515200 moving 1874476
+NV12 fast 384 48f5fb4c111550b13356eaf644c69610488f9cb543e11c93bfb6d3195deec063
+fast 384p held-out MAE 2.5259, moving MAE 8.7007, pixels 14515200 moving 1874476
+
+odf-regression.log
+PASS: official four-stage contract, legacy five-stage loading and malformed four-stage rejection
+PASS: independent ODF file24→48/capture30→60 histories and source dimensions
+PASS: ODF-VFI 256 inference budget, full-resolution warp/cropped output, static detail, original identity and actual generated frames
+
+yuvs-regression.log
+PASS: YUVS -> NV12 18×6, video range; every Y/UV byte verified
+PASS: YUVS -> NV12 18×6, full range; every Y/UV byte verified
+PASS: YUVS -> NV12 1920×1080, video range; every Y/UV byte verified
+PASS: YUVS -> NV12 2560×1440, video range; every Y/UV byte verified
+PASS: YUVS -> NV12 3840×2160, video range; every Y/UV byte verified
+PASS: YUVS -> NV12 18×6, video range; every Y/UV byte verified
+PASS: wrong source format rejected
+PASS: reset/recreate; no capture device or AI model used
+
+vt-delivery.log
+PASS: analytic warp and pixel-exact zero flow, video/full range luma/chroma
+PASS tier 192 original identity/pixels, full-resolution luma/chroma; warm mean 20.685197917373443 ms
+PASS tier 256 original identity/pixels, full-resolution luma/chroma; warm mean 16.51954166663927 ms
+PASS tier 384 original identity/pixels, full-resolution luma/chroma; warm mean 18.2462395832772 ms
+PASS tier 576 original identity/pixels, full-resolution luma/chroma; warm mean 25.983062500017695 ms
+PASS: genuine motion, independent file/capture histories, gaps and fallback
+PASS: YUVS original pixels/identity, 1440p/4K source-size output, format changes and full range
+PASS: VT flow units/direction/padding, analytic warp, static detail, moving midpoint, independent histories and replay
+
+timing-delivery.log
+PASS: 23 capture/context regression tests
+
+settings-delivery.log
+PASS: 10 configuration groups including independent file/capture settings, one-time migration and bound processing profiles; no GPU/model execution
+
+file-delivery.log
+PASS: file startup/rebuffer/EOF gate, 4K memory budget, balanced workers and lossless queue backpressure

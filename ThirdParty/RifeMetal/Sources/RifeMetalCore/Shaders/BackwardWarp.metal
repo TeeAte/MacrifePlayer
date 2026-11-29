@@ -121,12 +121,13 @@ kernel void rifeBackwardWarpToBuffer(
 kernel void rifeBGRAToRGB(
     texture2d<half, access::read> input  [[texture(0)]],
     device half *output                  [[buffer(0)]],
+    constant uint2 &grid                 [[buffer(1)]],
     uint2 gid                            [[thread_position_in_grid]]
 ) {
-    uint W = input.get_width(), H = input.get_height();
-    if (gid.x >= W || gid.y >= H) return;
-    half4 c = input.read(gid);
-    uint outIdx = (gid.y * W + gid.x) * 3;
+    if (any(gid >= grid)) return;
+    uint2 last = uint2(input.get_width(), input.get_height()) - 1;
+    half4 c = input.read(min(gid, last));
+    uint outIdx = (gid.y * grid.x + gid.x) * 3;
     output[outIdx + 0] = c.r;
     output[outIdx + 1] = c.g;
     output[outIdx + 2] = c.b;

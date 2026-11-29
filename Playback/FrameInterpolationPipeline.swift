@@ -21,13 +21,17 @@ final class FrameInterpolationPipeline {
         settings = PlaybackSettings.forInput(inputKind)
     }
 
-    func discardPairHistory() {
-        fallback.reset()
+    func discardNativeHistory() {
         apple.discardPreviousFrame()
         vtFlow.discardPreviousFrame()
         metalFX.discardPreviousFrame()
         rifeMetal.discardPreviousFrame()
         odf.discardPreviousFrame()
+    }
+
+    func discardPairHistory() {
+        fallback.reset()
+        discardNativeHistory()
         coreML.reset()
         selectionKey = nil
     }

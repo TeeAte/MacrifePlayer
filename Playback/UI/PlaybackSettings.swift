@@ -584,8 +584,11 @@ final class PlaybackSettings {
 
     var interpolationBackend: InterpolationBackend {
         get {
-            if defaults.object(forKey: Key.interpolationBackend.rawValue) == nil,
-               defaults.string(forKey: Key.rifeModel.rawValue) == "appleLowLatency" { return .appleVideoToolbox }
+            if defaults.object(forKey: Key.interpolationBackend.rawValue) == nil {
+                let legacyModel = defaults.string(forKey: Key.rifeModel.rawValue)
+                if legacyModel == "appleLowLatency" { return .appleVideoToolbox }
+                if inputKind == .captureCard, legacyModel == nil { return .odfVFI }
+            }
             return enumValue(Key.interpolationBackend, default: .rifeCoreML)
         }
         set { setEnum(Key.interpolationBackend, newValue) }
@@ -612,7 +615,7 @@ final class PlaybackSettings {
         // Preserve the previous working inference sizes; old UI scale controls
         // did not select CoreML variants and are not treated as measured settings.
         if backend == .vtOpticalFlow { return .p384 }
-        if backend == .odfVFI { return .p256 }
+        if backend == .odfVFI { return inputKind == .captureCard ? .p384 : .p256 }
         if backend == .rifeMetalFast { return .p1080 }
         return backend == .rifeCoreML ? .p576 : .p720
     }
@@ -897,7 +900,7 @@ final class PlaybackSettings {
         rifeRateMode = .off
         rifeQualityMode = .stable
         rifeModel = .v426
-        interpolationBackend = .rifeCoreML
+        interpolationBackend = inputKind == .captureCard ? .odfVFI : .rifeCoreML
         for model in RIFEModelChoice.allCases {
             defaults.removeObject(forKey: "macrife.interpolation.rife.\(model.rawValue).flowResolution")
             defaults.removeObject(forKey: "macrife.interpolation.rife.\(model.rawValue).precision")
@@ -906,6 +909,7 @@ final class PlaybackSettings {
         defaults.removeObject(forKey: "macrife.interpolation.vt.opticalflow.flowResolution")
         defaults.removeObject(forKey: "macrife.interpolation.metalfx.flowResolution")
         defaults.removeObject(forKey: "macrife.interpolation.rifemetal.fast.flowResolution")
+        defaults.removeObject(forKey: "macrife.interpolation.odf.vfi.flowResolution")
         rifeResolution = .sweet
         rifeWorkerCount = 8
         rifeTransitionDetection = true

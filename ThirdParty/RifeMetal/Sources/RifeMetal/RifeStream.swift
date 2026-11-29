@@ -155,8 +155,14 @@ public final class RifeStream: @unchecked Sendable {
     /// `frame` and `output` must have dims equal to the stream's locked
     /// `(width, height)` and BGRA/RGBA pixel format. Otherwise throws
     /// `RifeError.dimensionMismatch` or `RifeError.unsupportedPixelFormat`.
+    public func push(_ frame: CVPixelBuffer, into output: CVPixelBuffer) throws -> Bool {
+        try push(frame, into: output, metalCompatibleInput: false)
+    }
+
+    /// For a Metal-bindable BGRA input the unpack kernel can replicate padding
+    /// directly into the network tensor, avoiding a CPU copy of the whole image.
     public func push(_ frame: CVPixelBuffer,
-                     into output: CVPixelBuffer) throws -> Bool {
+                     into output: CVPixelBuffer, metalCompatibleInput: Bool) throws -> Bool {
         // Validate input dims and format.
         let frameW = CVPixelBufferGetWidth(frame)
         let frameH = CVPixelBufferGetHeight(frame)
@@ -182,7 +188,7 @@ public final class RifeStream: @unchecked Sendable {
 
             let needsPad = (paddedW != width) || (paddedH != height)
             let paddedFrame: CVPixelBuffer
-            if needsPad {
+            if needsPad && !(metalCompatibleInput && fmt == kCVPixelFormatType_32BGRA) {
                 paddedFrame = try paddedInput(frame)
             } else {
                 paddedFrame = frame

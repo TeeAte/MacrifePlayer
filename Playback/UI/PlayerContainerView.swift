@@ -275,6 +275,9 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
         if FilePlaybackTrace.active != nil {
             renderView.traceAudioProvider = { [weak self] in self?.engine.traceAudioTime }
         }
+        renderView.capturePresented = { [weak engine] origin, session, interpolated, time in
+            engine?.recordCapturePresentation(origin: origin, session: session, interpolated: interpolated, time: time)
+        }
         renderView.frameProvider = { [weak self] in self?.engine.nextFrameForDisplay() }
         renderView.captureModeProvider = { [weak self] in self?.engine.isCaptureMode ?? false }
         // 字幕层：按**视频原始尺寸**渲染，之后与画面共用同一组 letterbox 顶点。
@@ -556,14 +559,17 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
     func captureDiagnosticsText() -> String {
         guard engine.isCaptureMode else { return "\n[采集诊断] 当前不在采集模式\n" }
         let stats = statsPanel.currentRuntimeStats()
-        let latencyText = stats.capturePipelineLatencyMS.map { String(format: "应用内画面滞后约 %.1f ms（不含采集卡与屏幕）", $0) } ?? "画面滞后尚未测出"
+        let latencyText = stats.capturePipelineLatencyMS.map { String(format: "当前画面帧龄 %.1f ms", $0) } ?? "画面滞后尚未测出"
         let distribution = stats.captureLatencyP50MS.flatMap { p50 in
-            stats.captureLatencyP95MS.map { String(format: " · 最近240帧 P50 %.1f / P95 %.1f ms", p50, $0) }
+            stats.captureLatencyP95MS.map { String(format: " · 最近240次取帧 P50 %.1f / P95 %.1f ms", p50, $0) }
         } ?? ""
         let meanFPS = stats.currentTime > 0 ? Double(stats.presentedFrames) / stats.currentTime : 0
         return "\n" + latencyText + distribution + " · " + stats.captureProcessingDepth
+            + "\n" + stats.captureDisplay.summary
             + String(format: " · 全程平均 %.2f fps", meanFPS)
+            + String(format: " · CPU %.1f%% · 足迹 %.0f MiB", stats.cpuPercent, stats.footprintMB)
             + "\n补帧: \(stats.rifeStatusText) · 已生成 \(stats.rifeInterpolatedFrames) 帧"
+            + "\n增强设置  \(stats.metalFXStatusText) · \(stats.anime4kStatusText)"
             + "\n" + engine.captureContentDescription
             + String(format: "\n[采集诊断] 实测投递 %.2f fps | 渲染 %.2f fps | 上屏 %d 帧 | 丢帧 %d\n  色彩: %@\n  队列: %@\n",
                       stats.captureDeliveredFPS, stats.renderFPS,
