@@ -45,7 +45,7 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
 
     /// 向引擎取「此刻该显示的字幕层」。nil = 沿用上一帧，不必重传纹理。
     var subtitleProvider: ((_ width: Int, _ height: Int) -> SubtitleBitmap?)?
-    var continuousSubtitleRedrawProvider: (() -> Bool)?
+    var subtitleTrackActiveProvider: (() -> Bool)?
 
     private var commandQueue: MTLCommandQueue?
     private var pipelineState: MTLRenderPipelineState?
@@ -55,6 +55,7 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
     // MARK: - 画质增强 (Phase 5: MetalFX & Anime4K)
 
     private var intermediateRGBTexture: MTLTexture?
+    private var enhancedFrame: MTLTexture?
     private var upscaledTexture: MTLTexture?
     private var spatialScaler: MTLFXSpatialScaler?
     private var scalerInputWidth = 0
@@ -80,7 +81,7 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
     private var overlayTexture: MTLTexture?
     private var overlayWidth = 0
     private var overlayHeight = 0
-    private var overlayNeedsDraw = false
+    private var pendingSubtitle: SubtitleBitmap?
     private var overlayHasContent = false
 
     private(set) var lastSubtitleStats = "（尚未绘制过字幕层）"
@@ -273,13 +274,21 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
         let permit = lowLatency ? captureGPUInFlight : fileGPUInFlight
         if permit.wait(timeout: .now()) != .success { return }
         var committed = false
-        defer { if !committed { permit.signal() } }
+        defer {
+            if !committed {
+                // Retry from the complete subtitle bitmap when an encoded upload
+                // could not be submitted with its draw.
+                if pendingSubtitle != nil { overlayTexture = nil }
+                permit.signal()
+            }
+        }
         // 先看有没有新帧要上屏（引擎负责按音视频时钟决定「该不该显示」）
         // 注意：不使用 pointer !== heldPixelBuffer 校验，因为 CVPixelBufferPool 会在同一内存地址快速复用指针，
         // 校验指针会导致回收复用的新帧被误判为旧帧而丢弃，产生高频跳帧与周期性卡顿。
         let trace = traceAudioProvider == nil || captureModeProvider?() == true ? nil : FilePlaybackTrace.active
         let previousSequence = traceSequence
         if let frame = frameProvider?() {
+            enhancedFrame = nil
             if let trace {
                 traceSequence += 1
                 trace.record("select", generation: frame.playbackGeneration, sequence: traceSequence,
@@ -293,9 +302,18 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
             redrawRequested = true
         }
 
-        // 120Hz 只负责及时取到点的帧；没有新画面时保留上一张 drawable，
-        // 避免把同一张 60fps 画面渲染两遍，与补帧模型争抢 GPU。
-        if !redrawRequested && !overlayNeedsDraw && continuousSubtitleRedrawProvider?() != true { return }
+        // Poll the subtitle clock even between source frames, but acquire a drawable
+        // only when the displayed image actually changes. Keep changes across drawable loss.
+        if pendingSubtitle == nil,
+           redrawRequested || overlayHasContent || subtitleTrackActiveProvider?() == true,
+           let size = videoSizeProvider?(), size.width > 0, size.height > 0,
+           let bitmap = subtitleProvider?(Int(size.width.rounded()), Int(size.height.rounded())) {
+            if bitmap.imageCount > 0 || overlayHasContent {
+                pendingSubtitle = bitmap
+                redrawRequested = true
+            }
+        }
+        guard redrawRequested else { return }
 
         guard let drawable = currentDrawable,
               let descriptor = currentRenderPassDescriptor,
@@ -303,6 +321,18 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
 
         guard let commandBuffer = queue.makeCommandBuffer() else { return }
 
+        if let bitmap = pendingSubtitle {
+            if bitmap.imageCount > 0 {
+                guard uploadSubtitle(bitmap, commandBuffer: commandBuffer) else { return }
+            } else {
+                overlayTexture = nil
+            }
+            overlayHasContent = bitmap.imageCount > 0
+            if let frame = traceFrame {
+                trace?.record("subtitleUpdate", generation: frame.generation, sequence: frame.sequence,
+                              pts: frame.pts, value: Double(bitmap.imageCount))
+            }
+        }
         var vertices = makeVertices()
 
         let settings = PlaybackSettings.shared
@@ -321,52 +351,17 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
 
             if isEnhanceActive, let device = self.device, let displayPipeline = displayPipelineState {
                 // ── 走 Phase 5 画质增强管线 (Anime4K / MetalFX) ──
-                let inW = luma.width
-                let inH = luma.height
-                let intermediateTex = getOrCreateIntermediateRGBTexture(device: device, width: inW, height: inH)
-
-                // 1. 将 NV12 YCbCr 转换并写入中间全分辨率 RGB 纹理
-                let interPass = MTLRenderPassDescriptor()
-                interPass.colorAttachments[0].texture = intermediateTex
-                interPass.colorAttachments[0].loadAction = .clear
-                interPass.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1)
-                interPass.colorAttachments[0].storeAction = .store
-
-                if let interEncoder = commandBuffer.makeRenderCommandEncoder(descriptor: interPass) {
-                    interEncoder.label = "NV12_to_RGB"
-                    interEncoder.setRenderPipelineState(pipeline)
-                    var fullQuad = Self.fullQuadVertices
-                    interEncoder.setVertexBytes(&fullQuad, length: MemoryLayout<VideoVertex>.stride * fullQuad.count, index: 0)
-                    interEncoder.setFragmentTexture(luma, index: 0)
-                    // 打包 4:2:2 没有第二张纹理；留空即零，Metal 允许未使用槽位为 nil
-                    interEncoder.setFragmentTexture(sourceChroma, index: 1)
-                    interEncoder.setFragmentBytes(&colorParams, length: MemoryLayout<SIMD4<Float>>.size, index: 0)
-                    interEncoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
-                    interEncoder.endEncoding()
-                }
-
-                // 2. Anime4K 动漫线稿锐化与双边降噪 (若开启)
-                var currentTexture = intermediateTex
-                if settings.anime4k == .on, let processor = anime4kProcessor {
-                    processor.setPreset(Anime4KPreset(
-                        id: settings.anime4kPresetID,
-                        lineSharpness: settings.anime4kSharpness,
-                        denoiseStrength: settings.anime4kDenoise,
-                        isEnabled: true
-                    ))
-                    currentTexture = processor.process(commandBuffer: commandBuffer, inputTexture: currentTexture)
-                }
-
-                // 3. Apple MetalFX 空间超分辨率放大 (若开启)
-                if settings.metalFX == .spatial {
-                    let outW = inW * 2
-                    let outH = inH * 2
-                    if let scaler = getOrCreateSpatialScaler(device: device, inW: inW, inH: inH, outW: outW, outH: outH) {
-                        let upscaled = getOrCreateUpscaledTexture(device: device, width: outW, height: outH)
-                        scaler.colorTexture = currentTexture
-                        scaler.outputTexture = upscaled
-                        scaler.encode(commandBuffer: commandBuffer)
-                        currentTexture = upscaled
+                let currentTexture: MTLTexture
+                if let enhancedFrame {
+                    currentTexture = enhancedFrame
+                } else {
+                    guard let enhanced = encodeEnhancedFrame(commandBuffer: commandBuffer, device: device,
+                                                             pipeline: pipeline, luma: luma, chroma: sourceChroma,
+                                                             settings: settings) else { return }
+                    currentTexture = enhanced
+                    enhancedFrame = enhanced
+                    if let frame = traceFrame {
+                        trace?.record("enhance", generation: frame.generation, sequence: frame.sequence, pts: frame.pts)
                     }
                 }
 
@@ -439,10 +434,70 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
         commandBuffer.present(drawable)
         committed = true
         redrawRequested = false
+        pendingSubtitle = nil
         commandBuffer.commit()
     }
 
     // MARK: - MetalFX & Intermediate Textures 缓存管理
+
+    func invalidateEnhancement() {
+        enhancedFrame = nil
+        redrawRequested = true
+    }
+
+    private func encodeEnhancedFrame(commandBuffer: MTLCommandBuffer, device: MTLDevice,
+                                     pipeline: MTLRenderPipelineState, luma: MTLTexture, chroma: MTLTexture?,
+                                     settings: PlaybackSettings) -> MTLTexture? {
+        let inW = luma.width
+        let inH = luma.height
+        let intermediateTex = getOrCreateIntermediateRGBTexture(device: device, width: inW, height: inH)
+
+        // 1. 将 NV12 YCbCr 转换并写入中间全分辨率 RGB 纹理
+        let interPass = MTLRenderPassDescriptor()
+        interPass.colorAttachments[0].texture = intermediateTex
+        interPass.colorAttachments[0].loadAction = .clear
+        interPass.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1)
+        interPass.colorAttachments[0].storeAction = .store
+
+        guard let interEncoder = commandBuffer.makeRenderCommandEncoder(descriptor: interPass) else { return nil }
+        interEncoder.label = "NV12_to_RGB"
+        interEncoder.setRenderPipelineState(pipeline)
+        var fullQuad = Self.fullQuadVertices
+        interEncoder.setVertexBytes(&fullQuad, length: MemoryLayout<VideoVertex>.stride * fullQuad.count, index: 0)
+        interEncoder.setFragmentTexture(luma, index: 0)
+        // 打包 4:2:2 没有第二张纹理；留空即零，Metal 允许未使用槽位为 nil
+        interEncoder.setFragmentTexture(chroma, index: 1)
+        interEncoder.setFragmentBytes(&colorParams, length: MemoryLayout<SIMD4<Float>>.size, index: 0)
+        interEncoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        interEncoder.endEncoding()
+
+        // 2. Anime4K 动漫线稿锐化与双边降噪 (若开启)
+        var currentTexture = intermediateTex
+        if settings.anime4k == .on, let processor = anime4kProcessor {
+            processor.setPreset(Anime4KPreset(
+                id: settings.anime4kPresetID,
+                lineSharpness: settings.anime4kSharpness,
+                denoiseStrength: settings.anime4kDenoise,
+                isEnabled: true
+            ))
+            currentTexture = processor.process(commandBuffer: commandBuffer, inputTexture: currentTexture)
+        }
+
+        // 3. Apple MetalFX 空间超分辨率放大 (若开启)
+        if settings.metalFX == .spatial {
+            let outW = inW * 2
+            let outH = inH * 2
+            if let scaler = getOrCreateSpatialScaler(device: device, inW: inW, inH: inH, outW: outW, outH: outH) {
+                let upscaled = getOrCreateUpscaledTexture(device: device, width: outW, height: outH)
+                scaler.colorTexture = currentTexture
+                scaler.outputTexture = upscaled
+                scaler.encode(commandBuffer: commandBuffer)
+                currentTexture = upscaled
+            }
+        }
+
+        return currentTexture
+    }
 
     private func getOrCreateIntermediateRGBTexture(device: MTLDevice, width: Int, height: Int) -> MTLTexture {
         if let tex = intermediateRGBTexture, tex.width == width, tex.height == height {
@@ -507,18 +562,7 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
 
     private func drawSubtitle(encoder: MTLRenderCommandEncoder,
                               vertices: inout [VideoVertex]) {
-        let videoSize = videoSizeProvider?() ?? .zero
-        let width = Int(videoSize.width.rounded())
-        let height = Int(videoSize.height.rounded())
-        guard width > 0, height > 0 else { return }
-
-        if let bitmap = subtitleProvider?(width, height) {
-            uploadSubtitle(bitmap)
-            overlayHasContent = bitmap.imageCount > 0
-            overlayNeedsDraw = true
-        }
-
-        guard overlayNeedsDraw,
+        guard overlayHasContent,
               let overlay = overlayTexture,
               let pipeline = subtitlePipelineState else { return }
 
@@ -528,52 +572,47 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
                                index: 0)
         encoder.setFragmentTexture(overlay, index: 0)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
-
-        overlayNeedsDraw = overlayHasContent
     }
 
-    private func uploadSubtitle(_ bitmap: SubtitleBitmap) {
-        guard let device else { return }
-
-        if overlayTexture == nil
-            || overlayWidth != bitmap.width || overlayHeight != bitmap.height {
-            let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-                pixelFormat: .bgra8Unorm,
-                width: bitmap.width, height: bitmap.height,
-                mipmapped: false)
+    private func uploadSubtitle(_ bitmap: SubtitleBitmap, commandBuffer: MTLCommandBuffer) -> Bool {
+        guard let device else { return false }
+        let newTexture = overlayTexture == nil || overlayWidth != bitmap.width || overlayHeight != bitmap.height
+        if newTexture {
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
+                width: bitmap.width, height: bitmap.height, mipmapped: false)
             descriptor.usage = [.shaderRead]
-            descriptor.storageMode = .managed
+            descriptor.storageMode = .private
             overlayTexture = device.makeTexture(descriptor: descriptor)
             overlayWidth = bitmap.width
             overlayHeight = bitmap.height
         }
-
-        guard let texture = overlayTexture, !bitmap.pixels.isEmpty else { return }
-
-        // ┌ 只上传**脏区**，不再整幅 replace
-        // │
-        // │ 整幅上传的代价：4K 3584×2160×4 = 29.5MB/次，`.managed` 存储还要
-        // │ 在 commit 时整块搬进显存。而字幕实际只动画面底部那几行 ——
-        // │ 按脏区传，绝大多数情况下是几十 KB 量级。
-        // │
-        // │ 行的起点用 `bitmap.width * 4` 做步长：脏区是整幅缓冲里的一块子矩形，
-        // │ 行与行之间仍然隔着整幅的宽度，所以不能按脏区宽度算 bytesPerRow。
-        // └
-        let dirty = bitmap.dirty.clamped(width: bitmap.width, height: bitmap.height)
-        if !dirty.isEmpty {
-            let region = MTLRegionMake2D(dirty.x, dirty.y, dirty.width, dirty.height)
-            let offset = (dirty.y * bitmap.width + dirty.x) * 4
-            bitmap.pixels.withUnsafeBytes { ptr in
-                guard let base = ptr.baseAddress else { return }
-                texture.replace(region: region,
-                                mipmapLevel: 0,
-                                withBytes: base.advanced(by: offset),
-                                bytesPerRow: bitmap.width * 4)
+        let dirty = newTexture ? SubtitleDirtyRect(x: 0, y: 0, width: bitmap.width, height: bitmap.height)
+                               : bitmap.dirty.clamped(width: bitmap.width, height: bitmap.height)
+        guard let texture = overlayTexture, !dirty.isEmpty else { return false }
+        // Queue the update after older draws sampling this texture. CPU replaceRegion
+        // would race the other in-flight frames when an ASS animation changes every tick.
+        let rowBytes = dirty.width * 4
+        let pitch = (rowBytes + 255) & ~255
+        guard let staging = device.makeBuffer(length: pitch * dirty.height, options: .storageModeShared),
+              let blit = commandBuffer.makeBlitCommandEncoder() else {
+            if newTexture { overlayTexture = nil }
+            return false
+        }
+        bitmap.pixels.withUnsafeBytes { bytes in
+            guard let base = bytes.baseAddress else { return }
+            for y in 0..<dirty.height {
+                let offset = ((dirty.y + y) * bitmap.width + dirty.x) * 4
+                memcpy(staging.contents() + y * pitch, base + offset, rowBytes)
             }
         }
+        blit.copy(from: staging, sourceOffset: 0, sourceBytesPerRow: pitch, sourceBytesPerImage: pitch * dirty.height,
+                  sourceSize: MTLSizeMake(dirty.width, dirty.height, 1), to: texture, destinationSlice: 0,
+                  destinationLevel: 0, destinationOrigin: MTLOriginMake(dirty.x, dirty.y, 0))
+        blit.endEncoding()
         lastSubtitleStats = String(format: "%dx%d · 叠图 %d 张 · 脏区 %@",
                                    bitmap.width, bitmap.height, bitmap.imageCount,
                                    dirty.debugText)
+        return true
     }
 
     // MARK: - 视频上传
@@ -678,7 +717,9 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
         isPacked422 = false
         heldPixelBuffer = nil
         hasFrame = false
-        overlayNeedsDraw = false
+        pendingSubtitle = nil
+        overlayTexture = nil
+        enhancedFrame = nil
         overlayHasContent = false
         intermediateRGBTexture = nil
         upscaledTexture = nil

@@ -268,7 +268,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
 
         renderView.translatesAutoresizingMaskIntoConstraints = false
         renderView.videoSizeProvider = { [weak self] in self?.engine.videoSize ?? .zero }
-        renderView.continuousSubtitleRedrawProvider = { [weak self] in
+        renderView.subtitleTrackActiveProvider = { [weak self] in
             guard let engine = self?.engine else { return false }
             return engine.selectedSubtitleStreamIndex >= 0 || engine.externalSubtitleName != nil
         }
@@ -1069,6 +1069,10 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
            key.rawValue.hasPrefix("macrife.rife") || key.rawValue.hasPrefix("macrife.interpolation")
                 || [.hdrToneMapping, .deinterlaceMode, .captureLowLatencyMode, .fake60FPSOptimization,
                     .captureColorRange, .captureColorMatrix].contains(key) { return }
+        if let key = note.userInfo?["key"] as? PlaybackSettings.Key,
+           [.metalFX, .anime4k, .anime4kPresetID, .anime4kSharpness, .anime4kDenoise].contains(key) {
+            renderView.invalidateEnhancement()
+        }
         overlay.refreshFromSettings()
         // ② 那一节直接读设置，改完当场就要反映出来 —— 否则面板上还写着旧档位
         refreshStatsPanel()

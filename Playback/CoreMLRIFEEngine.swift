@@ -189,7 +189,7 @@ final class CoreMLRIFEEngine {
                     let eng = try Engine(modelVariant: usedVariant,
                                          sourceWidth: sourceWidth, sourceHeight: sourceHeight,
                                          fullRange: fullRange, colorSpaceCode: colorSpaceCode, is10Bit: is10Bit,
-                                         frameCache: frameCache)
+                                         frameCache: frameCache, optimizeFilePlayback: self.inputKind == .videoFile)
                     try eng.warmup()
                     built.append(eng)
                 } catch {
@@ -210,7 +210,7 @@ final class CoreMLRIFEEngine {
                             let eng = try Engine(modelVariant: usedVariant,
                                                  sourceWidth: sourceWidth, sourceHeight: sourceHeight,
                                                  fullRange: fullRange, colorSpaceCode: colorSpaceCode, is10Bit: is10Bit,
-                                                 frameCache: frameCache)
+                                                 frameCache: frameCache, optimizeFilePlayback: self.inputKind == .videoFile)
                             try eng.warmup()
                             built.append(eng)
                         } catch {
@@ -282,23 +282,19 @@ final class CoreMLRIFEEngine {
 
         var result: [DecodedVideoFrame] = []
 
-        // f0 也过一遍与插值帧相同的往返内核 —— 三类帧（源/拷贝/插值）像素
-        // 处理完全一致，消除 48fps 交替时的局部亮度闪烁（见 roundtripNV12 注释）。
-        // 往返失败（极少）回退解码器直出帧。
-        func sourceFrame() -> DecodedVideoFrame {
-            let f0Uniform: DecodedVideoFrame
-            if let pb = eng.roundtripNV12(from: f0.pixelBuffer) {
-                f0Uniform = DecodedVideoFrame(pixelBuffer: pb, pts: f0.pts,
-                                          isBT709: f0.isBT709,
-                                          colorSpaceCode: f0.colorSpaceCode,
-                                          isFullRange: f0.isFullRange,
-                                          isInterpolated: false,
-                                          transferFunction: f0.transferFunction,
-                                          peakNits: f0.peakNits)
-            } else {
-                f0Uniform = f0
-            }
-            return f0Uniform
+        // Cut protection and endpoint ticks can select one source more than once.
+        // Output surfaces are read-only downstream, so convert each endpoint once per pair.
+        var convertedFirst: CVPixelBuffer?
+        var convertedSecond: CVPixelBuffer?
+        func sourceFrame(_ source: DecodedVideoFrame, at pts: Double) -> DecodedVideoFrame {
+            let first = source.pixelBuffer === f0.pixelBuffer
+            let cached = first ? convertedFirst : convertedSecond
+            let output = cached ?? eng.roundtripNV12(from: source.pixelBuffer) ?? source.pixelBuffer
+            if first { convertedFirst = output } else { convertedSecond = output }
+            return DecodedVideoFrame(pixelBuffer: output, pts: pts,
+                                     isBT709: source.isBT709, colorSpaceCode: source.colorSpaceCode,
+                                     isFullRange: source.isFullRange, isInterpolated: false,
+                                     transferFunction: source.transferFunction, peakNits: source.peakNits)
         }
 
         func chainFrame(timestep: Float, pts: Double) -> DecodedVideoFrame? {
@@ -314,31 +310,18 @@ final class CoreMLRIFEEngine {
                                      peakNits: f0.peakNits)
         }
 
-        func copyFrame(from src: CVPixelBuffer, pts: Double) -> DecodedVideoFrame? {
-            // 与插值帧同一套往返内核（不再用 memcpy 直拷，保证亮度一致）
-            guard let pb = eng.roundtripNV12(from: src) else { return nil }
-            countLock.lock(); interpolatedFrames += 1; countLock.unlock()
-            return DecodedVideoFrame(pixelBuffer: pb, pts: pts,
-                                     isBT709: f0.isBT709,
-                                     colorSpaceCode: f0.colorSpaceCode,
-                                     isFullRange: f0.isFullRange,
-                                     isInterpolated: false,
-                                     transferFunction: f0.transferFunction,
-                                     peakNits: f0.peakNits)
-        }
-
         for tick in ticks {
             let frame: DecodedVideoFrame?
             if tick.runChain {
                 frame = chainFrame(timestep: tick.alpha, pts: tick.pts)
             } else {
-                frame = copyFrame(from: tick.alpha >= 0.5 ? f1.pixelBuffer : f0.pixelBuffer, pts: tick.pts)
+                frame = sourceFrame(tick.alpha >= 0.5 ? f1 : f0, at: tick.pts)
             }
             if let frame { result.append(frame) }
         }
         // Run after preparePair so the original frame can reuse its full-size
-        // RGB conversion. Each returned pixel buffer owns independent storage.
-        if includeSourceFrame { result.insert(sourceFrame(), at: 0) }
+        // RGB conversion.
+        if includeSourceFrame { result.insert(sourceFrame(f0, at: f0.pts), at: 0) }
         return result
     }
 
@@ -571,6 +554,10 @@ private final class Engine: @unchecked Sendable {
     private var block0In: Store!
     private var blockNIn: Store!
     private var flowAcc: Store!
+    // Each worker finishes the Metal consumers of a block before predicting the next.
+    // Mask, feature and flow have distinct channel counts and can reuse their storage.
+    private var blockOutputStores: [Int: Store] = [:]
+    private var blockOptions: [MLPredictionOptions] = []
     private var segCh15: MTLBuffer!
     /// CoreML 每次推理新分配的输出数组必须留住，否则包在它上面的 MTLBuffer 会悬空。
     private var retained: [String: MLMultiArray] = [:]
@@ -620,7 +607,8 @@ private final class Engine: @unchecked Sendable {
     }
 
     init(modelVariant: String, sourceWidth: Int, sourceHeight: Int,
-         fullRange: Bool, colorSpaceCode: Int32, is10Bit: Bool, frameCache: FrameCache) throws {
+         fullRange: Bool, colorSpaceCode: Int32, is10Bit: Bool, frameCache: FrameCache,
+         optimizeFilePlayback: Bool) throws {
         guard let dev = MTLCreateSystemDefaultDevice(),
               let q = dev.makeCommandQueue() else {
             throw EngineError.setup("没有可用的 Metal 设备")
@@ -651,20 +639,28 @@ private final class Engine: @unchecked Sendable {
         //   原版二进制注记 "head/block0/...: CPU+ANE / block3: CPU+GPU" 即 .all 的实际落点。
         // 固定开放全部计算单元；不接受 CPU/GPU 单一路径的启动覆盖。
         let names = ["encode", "block0", "block1", "block2", "block3", "block4"]
-        func makeConfig(units: MLComputeUnits) -> MLModelConfiguration {
+        func makeConfig(specialize: Bool) -> MLModelConfiguration {
             let c = MLModelConfiguration()
-            c.computeUnits = units
+            c.computeUnits = .all
+            if #available(macOS 15.0, *), specialize {
+                c.optimizationHints.specializationStrategy = .fastPrediction
+            }
             c.allowLowPrecisionAccumulationOnGPU = true
             return c
         }
-        let aneConfig = makeConfig(units: .all)
+        let aneConfig = makeConfig(specialize: optimizeFilePlayback)
         var loaded: [String: MLModel] = [:]
         for n in names {
             let url = dir.appendingPathComponent("\(n).mlmodelc")
             guard FileManager.default.fileExists(atPath: url.path) else {
                 throw EngineError.setup("缺少 \(n).mlmodelc: \(dir.path)")
             }
-            loaded[n] = try MLModel(contentsOf: url, configuration: aneConfig)
+            do {
+                loaded[n] = try MLModel(contentsOf: url, configuration: aneConfig)
+            } catch where optimizeFilePlayback {
+                // Preserve the selected model on devices that cannot specialize a block.
+                loaded[n] = try MLModel(contentsOf: url, configuration: makeConfig(specialize: false))
+            }
         }
         encodeModel = loaded["encode"]!
         blocks = (0...4).compactMap { loaded["block\($0)"] }
@@ -710,6 +706,25 @@ private final class Engine: @unchecked Sendable {
         blockNIn = try makeStore(channels: 24)
         flowAcc = try makeStore(channels: 4)
         segCh15 = try uintBuffer([3, 3, 4, 4, 1])
+        for block in blocks {
+            let options = MLPredictionOptions()
+            blockOptions.append(options)
+            guard optimizeFilePlayback else { continue }
+            var backings: [String: Any] = [:]
+            var usedChannels = Set<Int>()
+            for (name, output) in block.modelDescription.outputDescriptionsByName {
+                guard let constraint = output.multiArrayConstraint, constraint.dataType == .float16 else { continue }
+                let shape = constraint.shape.map(\.intValue)
+                guard shape.count == 4, shape[0] == 1, shape[2] == modelH, shape[3] == modelW,
+                      [1, 4, 8].contains(shape[1]), usedChannels.insert(shape[1]).inserted else { continue }
+                let channels = shape[1]
+                if blockOutputStores[channels] == nil {
+                    blockOutputStores[channels] = try? makeStore(channels: channels)
+                }
+                backings[name] = blockOutputStores[channels]?.array
+            }
+            options.outputBackings = backings
+        }
 
         // 7. Output scratch; source RGB lives in the bounded shared frame cache.
         outRGBFull = try srcBuffer(channels: 3)
@@ -856,6 +871,9 @@ private final class Engine: @unchecked Sendable {
         guard s == [1, channels, modelH, modelW] else {
             throw EngineError.output("\(role) 形状 \(s) != [1,\(channels),\(modelH),\(modelW)]")
         }
+        if let store = blockOutputStores[channels], array.dataPointer == store.buffer.contents() {
+            return store.buffer
+        }
         retained[role] = array
         return try wrap(array, channels: channels)
     }
@@ -900,12 +918,24 @@ private final class Engine: @unchecked Sendable {
 
     // MARK: CoreML
 
-    private func predict(_ model: MLModel, inputs: [String: MLMultiArray]) throws -> [String: MLMultiArray] {
+    private func predict(_ model: MLModel, inputs: [String: MLMultiArray], options: MLPredictionOptions? = nil) throws -> [String: MLMultiArray] {
         let t0 = DispatchTime.now().uptimeNanoseconds
         defer { inferMS += Self.nowMS(t0) }
         var feats: [String: MLFeatureValue] = [:]
         for (k, v) in inputs { feats[k] = MLFeatureValue(multiArray: v) }
-        let out = try model.prediction(from: MLDictionaryFeatureProvider(dictionary: feats))
+        let provider = try MLDictionaryFeatureProvider(dictionary: feats)
+        let out: MLFeatureProvider
+        if let options, !options.outputBackings.isEmpty {
+            do {
+                out = try model.prediction(from: provider, options: options)
+            } catch {
+                // Some compiled variants do not accept caller-supplied outputs.
+                options.outputBackings = [:]
+                out = try model.prediction(from: provider)
+            }
+        } else {
+            out = try model.prediction(from: provider)
+        }
         var res: [String: MLMultiArray] = [:]
         for name in out.featureNames {
             if let v = out.featureValue(for: name)?.multiArrayValue { res[name] = v }
@@ -1106,7 +1136,7 @@ private final class Engine: @unchecked Sendable {
         try flushAndWait()
 
         let b0t = DispatchTime.now().uptimeNanoseconds
-        let b0 = try predict(blocks[0], inputs: ["x": block0In.array])
+        let b0 = try predict(blocks[0], inputs: ["x": block0In.array], options: blockOptions[0])
         blockMS += Self.nowMS(b0t)
         guard let m0 = pick(b0, "mask"), let ft0 = pick(b0, "feat"), let fl0 = pick(b0, "flow") else {
             throw EngineError.output("block0 输出缺失")
@@ -1126,7 +1156,7 @@ private final class Engine: @unchecked Sendable {
         // 3) block1..4
         for i in 1...4 {
             let bit = DispatchTime.now().uptimeNanoseconds
-            let out = try predict(blocks[i], inputs: ["x": blockNIn.array, "flow": flowAcc.array])
+            let out = try predict(blocks[i], inputs: ["x": blockNIn.array, "flow": flowAcc.array], options: blockOptions[i])
             blockMS += Self.nowMS(bit)
             guard let fd = pick(out, "fd", "flow"), let nm = pick(out, "mask"),
                   let nf = pick(out, "feat") else {

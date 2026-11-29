@@ -165,25 +165,21 @@ final class AudioOutput {
     /// 分档降到 0 而不是一步到位：单次 12.5% 的跳变能量只有满幅的 1/64，
     /// 听不出来；总时长 24ms（8 档 × 3ms）足够盖住任意相位（48kHz 下
     /// 半个周期才 0.01ms），又短到不影响 seek 响应。
-    private func fadeOutBeforeStop() {
-        let saved = player.volume
-        var level: Float = 0.875
-        while level > 0.001 {
-            player.volume = level
-            Thread.sleep(forTimeInterval: 0.003)
-            level -= 0.125
+    private func fadingOut(_ stopPlayback: () -> Void) {
+        let gain = player.volume
+        if player.isPlaying && gain > 0 {
+            for step in (0..<8).reversed() {
+                player.volume = gain * Float(step) / 8
+                Thread.sleep(forTimeInterval: 0.003)
+            }
         }
-        player.volume = 0
-        Thread.sleep(forTimeInterval: 0.003)
-        // 先还原再停：stop() 之后的增益留到下次 play 时才生效，
-        // 这里补回来免得下次出声时音量被压着。
-        player.volume = saved
+        stopPlayback()
+        player.volume = gain
     }
 
     func pause() {
         guard player.isPlaying else { return }
-        fadeOutBeforeStop()
-        player.pause()
+        fadingOut { player.pause() }
     }
 
     /// Keep scheduled PCM and the sample position while a file refills its AI
@@ -195,10 +191,7 @@ final class AudioOutput {
     /// 丢弃所有已排队 buffer 并把时间轴归零。用于 seek / 打开新文件。
     /// 调用后必须重新 schedule 才会出声。
     func flush() {
-        // 爆音在主路径上：seek 必经这里（见 fadeOutBeforeStop 的注释）。
-        // 没在播就不必淡出 —— 此时输出本来就是静音，白睡 24ms 没意义。
-        if player.isPlaying { fadeOutBeforeStop() }
-        player.stop()
+        fadingOut { player.stop() }
     }
 
     // MARK: - 送数据

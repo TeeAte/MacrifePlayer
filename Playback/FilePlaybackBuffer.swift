@@ -61,3 +61,33 @@ struct FilePlaybackBufferState {
         return .none
     }
 }
+
+/// Output clock for file playback at a fixed FPS. Scene detection chooses the
+/// pixels for each tick independently of the clock.
+struct FilePlaybackFrameGrid {
+    private var lastPTS: Double?
+    private let epsilon = 1e-7
+
+    func needsTail(at pts: Double) -> Bool {
+        lastPTS.map { pts > $0 + epsilon } ?? true
+    }
+
+    mutating func visit(from start: Double, through end: Double, targetFPS: Double,
+                        emit: (Double, Float) -> Void) {
+        guard end > start, targetFPS.isFinite, targetFPS > 0 else { return }
+        if end - start > 1 {
+            if needsTail(at: start) { emit(start, 0) }
+            lastPTS = nil
+            return
+        }
+        var pts = lastPTS ?? start
+        if lastPTS == nil { emit(start, 0) }
+        let step = 1 / targetFPS
+        while pts + step <= end + epsilon {
+            pts += step
+            let alpha = Float(min(1, max(0, (pts - start) / (end - start))))
+            emit(pts, alpha)
+        }
+        lastPTS = pts
+    }
+}

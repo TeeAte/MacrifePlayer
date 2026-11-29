@@ -1,6 +1,8 @@
 # 视频文件播放性能与体验优化计划
 
-2026-11-29 · 已完成当前工作树静态审查与第一轮独立 Release 实测。[《Whiplash》基线结果](../output/whiplash-round1-20261129/RESULTS.md)
+2026-11-29 · 已完成播放链路基线、起播与定位、字幕与增强渲染，以及第四轮 4K 文件插帧优化。第五轮将验收至少 30 分钟的持续播放与多格式兼容性。
+
+[《Whiplash》基线](../output/whiplash-round1-20261129/RESULTS.md) · [第二轮起播与定位](../output/whiplash-round2-20261129/RESULTS.md) · [第三轮渲染与跨屏实测](../output/whiplash-round3-20261129/RESULTS.md) · [第四轮插帧吞吐与整片播放](../output/whiplash-round4-20261129/RESULTS.md)
 
 目标是让首帧更早出现、拖动后更快恢复、复杂场景持续按目标节奏呈现，并把剩余算力用于用户选定的插帧和画质。以本地文件的真实播放器窗口验收。采集卡有独立输入、缓存和时钟策略，共享组件变更时做回归。网络流菜单在当前窗口控制器中仍显示阶段提示，网络播放功能另案处理。
 
@@ -29,7 +31,7 @@
 ## 测试素材与取样
 
 - 仓库现有 `output/chain-split-20261117/file24.mp4` 是 30 秒 720p24 H.264，`output/file-buffer-20261117/short-no-audio.mp4` 是 0.5 秒 1080p24 H.264。两者经 ffprobe 核对，均只有视频轨，可立即覆盖无音频时钟、短片预缓冲和片尾排空。
-- 历史《Whiplash》记录为 M1 Pro 16 GB、4096×2304 H.264、24→48、720p 光流、3 实例。在 60 秒观察中，面板采样 47.6 fps，回填和丢帧均为 0，footprint 3425 MB。旧实验的播放起点不同，原桌面路径本次也未找到文件。正式 A/B 先定位原片，或固定另一份带声音的真实 4K 素材作为新基线，记录文件校验值与起止 PTS。历史数据见 [原始验证记录](../output/rife-pipeline-20261118/validation.json)。
+- 历史《Whiplash》记录为 M1 Pro 16 GB、4096×2304 H.264、24→48、720p 光流、3 实例。在 60 秒观察中，面板采样 47.6 fps，回填和丢帧均为 0，footprint 3425 MB。旧实验的播放起点不同。第一、二轮已在用户指定的桌面原片上重新建立相同 PTS 区间的基线，文件校验值与取样范围见实测报告。历史数据见 [原始验证记录](../output/rife-pipeline-20261118/validation.json)。
 - 主要矩阵为 1080p SDR 原速、高运动 4K24 原速／2×／目标 60、原生 60 且目标 60。扩展覆盖 HEVC 10-bit PQ/HLG、VFR、长 GOP、隔行、静态与动画字幕。分别看有声和无声场景。使用现有 `MP_SEEK_LOOP`、`MP_PAUSE_TEST`、`MP_EOS_TEST`、`MP_CPUSEC`、`MP_MEMSEC` 及文件缓冲、Core ML、Metal 内核测试补充窗口实测。
 
 ## 验收标准

@@ -417,6 +417,10 @@ final class PlaybackEngine {
     }
 
     private var fileAudioMayStart: Bool {
+        stateLock.lock()
+        let seeking = seekRequested != nil || isApplyingFileSeek || audioTrackRequest != nil
+        stateLock.unlock()
+        guard !seeking else { return false }
         guard fileUsesInterpolation else { return true }
         frameLock.lock(); defer { frameLock.unlock() }
         return !fileBuffer.isBuffering
@@ -425,7 +429,6 @@ final class PlaybackEngine {
     /// Runs on the display thread. Buffering freezes both clocks without seeking
     /// or discarding completed AI frames; decoding/inference continue ahead.
     private func updateFileBuffering() -> Bool {
-        guard fileUsesInterpolation else { return true }
         let policy = fileBufferPolicy
         let drained = isVideoDrained && rifeInputQueue.isEmpty && rifeReorder.inflight == 0
         let mediaTime = clock.currentTime()
@@ -797,7 +800,7 @@ final class PlaybackEngine {
             displayGen = 0
         } else {
             stateLock.lock()
-            let seeking = seekRequested != nil || isApplyingFileSeek || stopRequested
+            let seeking = seekRequested != nil || audioTrackRequest != nil || isApplyingFileSeek || stopRequested
             displayGen = generation
             stateLock.unlock()
             guard !seeking else { return nil }
@@ -1248,15 +1251,17 @@ final class PlaybackEngine {
         // picture covering the requested instant can start before it.
         var preceding: DecodedVideoFrame?
         var decodingGeneration: Int?
+        var seekingFirstFrame = true
         func deliver(_ frames: [DecodedVideoFrame], generation gen: Int, atEnd: Bool = false) {
             if decodingGeneration != gen {
                 preceding = nil
                 decodingGeneration = gen
+                seekingFirstFrame = true
             }
             let floor = currentMinValidPTS
             for frame in frames {
                 if frame.pts < floor {
-                    preceding = frame
+                    if seekingFirstFrame { preceding = frame }
                     continue
                 }
                 if frame.pts > floor, var covering = preceding {
@@ -1265,6 +1270,7 @@ final class PlaybackEngine {
                     enqueueFileFrame(covering, generation: gen)
                 }
                 preceding = nil
+                seekingFirstFrame = false
                 enqueueFileFrame(frame, generation: gen)
             }
             if atEnd, var covering = preceding {
@@ -1573,23 +1579,28 @@ final class PlaybackEngine {
         var prevGen = -1
         var seq = 0
         var diag = 0
+        var fileGrid = FilePlaybackFrameGrid()
         var cursor = -1.0   // 时间轴重采样游标：严格对齐目标帧率网格
 
         func submit(_ f0: DecodedVideoFrame, _ f1: DecodedVideoFrame,
                     ticks: [CoreMLRIFEEngine.RifeTick],
-                    itemGen: Int, itemFps: Double, settings: PlaybackSettings) {
-            guard rifeReorder.waitCapacity(captureLatencyPolicy?.maxInflightPairs ?? Self.rifeMaxInflight) else { return }
+                    itemGen: Int, itemFps: Double, settings: PlaybackSettings, includeSource: Bool? = nil) {
+            let workers = min(rifeWorkerQueues.count, coreMLInterpolator.workerCount)
+            // One active pair and one queued pair per file worker keep decoded
+            // surfaces bounded and limit stale work when seeking.
+            let limit = captureLatencyPolicy?.maxInflightPairs ?? min(Self.rifeMaxInflight, 2 * workers)
+            guard rifeReorder.waitCapacity(limit) else { return }
             // 真实神经网络推理（由 waitCapacity 硬限背压调控，杜绝盲目降级削杀真推理）
             let t = ticks
             let job = RifeJob(seq: seq, generation: itemGen,
-                              workerIndex: FilePlaybackBufferPolicy.workerIndex(sequence: seq,
-                                  workers: min(rifeWorkerQueues.count, coreMLInterpolator.workerCount)),
+                              workerIndex: FilePlaybackBufferPolicy.workerIndex(sequence: seq, workers: workers),
                               f0: f0, f1: f1, ticks: t,
-                              includeSourceFrame: seq == 0 || t.isEmpty
-                                  || !settings.rifeRateMode.needsTimelineResample(sourceFPS: itemFps),
+                              includeSourceFrame: includeSource ?? (seq == 0 || t.isEmpty
+                                  || !settings.rifeRateMode.needsTimelineResample(sourceFPS: itemFps)),
                               fps: itemFps, settings: settings)
             seq += 1
-            FilePlaybackTrace.active?.record("job", generation: itemGen, sequence: job.seq, pts: f0.pts)
+            FilePlaybackTrace.active?.record("job", generation: itemGen, sequence: job.seq, pts: f0.pts,
+                                             value: Double(ticks.filter(\.runChain).count))
             rifeReorder.submit(seq: job.seq)
             while !isStopping {
                 if rifeJobQueues[job.workerIndex].push(job, timeout: 0.05) { return }
@@ -1617,22 +1628,31 @@ final class PlaybackEngine {
             switch item {
             case .end(let eGen):
                 // 流末哨兵：把最后一个还没配对的 prev 源帧提交出去（空 ticks → 仅直通）
-                if gen == eGen, let p = prev, gen == prevGen {
+                if gen == eGen, let p = prev, gen == prevGen, fileGrid.needsTail(at: p.pts) {
                     submit(p, p, ticks: [], itemGen: gen, itemFps: 0, settings: pipelineSettings)
                 }
                 prev = nil; prevLuma = nil; cursor = -1
 
             case .frame(let f, let itemGen, let fps):
                 if itemGen != gen { continue }
-                if gen != prevGen { prev = nil; prevLuma = nil; cursor = -1; prevGen = gen }
+                if gen != prevGen {
+                    prev = nil; prevLuma = nil; cursor = -1; prevGen = gen
+                    fileGrid = FilePlaybackFrameGrid()
+                }
 
                 guard let p = prev else {
                     prev = f
+                    if pipelineSettings.inputKind == .videoFile && pipelineSettings.rifeTransitionDetection {
+                        prevLuma = CoreMLRIFEEngine.sampleDownscaledLuma(from: f.pixelBuffer)
+                    }
                     continue
                 }
+                let settings = pipelineSettings
+                let timeline = settings.rifeRateMode.needsTimelineResample(sourceFPS: fps)
+                let fileTimeline = settings.inputKind == .videoFile && timeline
+                if fileTimeline && f.pts <= p.pts { continue }
                 prev = f
 
-                let settings = pipelineSettings
                 var ticks: [CoreMLRIFEEngine.RifeTick] = []
                 let dt = f.pts - p.pts
                 if captureLatencyPolicy != nil, dt > 3.0 / max(1, captureContentFPS) {
@@ -1654,11 +1674,20 @@ final class PlaybackEngine {
                 }
                 prevLuma = luma
 
-                if !skip {
-                    let similar = settings.rifeStaticFrameSkip && CoreMLRIFEEngine.areFramesSimilar(p.pixelBuffer, f.pixelBuffer, threshold: min(settings.rifeStaticThreshold * 0.05, 0.0008))
-                    let timeline = settings.rifeRateMode.needsTimelineResample(sourceFPS: fps)
-                    rifeLastBranch = timeline ? "网格" : (similar ? "静帧" : "定比")
-                    rifeLastFps = fps
+                let similar = !skip && settings.rifeStaticFrameSkip && CoreMLRIFEEngine.areFramesSimilar(
+                    p.pixelBuffer, f.pixelBuffer, threshold: min(settings.rifeStaticThreshold * 0.05, 0.0008))
+                rifeLastBranch = timeline ? "网格" : (similar ? "静帧" : "定比")
+                rifeLastFps = fps
+                if fileTimeline {
+                    let target = settings.interpolationTargetFrameRate(source: fps)
+                    fileGrid.visit(from: p.pts, through: f.pts, targetFPS: target) { pts, alpha in
+                        // Hold the outgoing shot until the cut, including consecutive cuts.
+                        let phase: Float = skip && pts < f.pts - 1e-7 ? 0 : alpha
+                        ticks.append(.init(pts: pts, alpha: phase,
+                                           runChain: !skip && !similar && alpha >= 0.10 && alpha <= 0.90))
+                    }
+                    if ticks.isEmpty { continue }
+                } else if !skip {
                     if timeline {
                         // 时间轴连续重采样（60/120/自定义）：tick 严格对齐目标帧率网格
                         //（1/60s = 16.667ms），每个落在 (0.04, 0.96) 内的网格点都跑**真**
@@ -1700,7 +1729,8 @@ final class PlaybackEngine {
                 }
                 rifeChainTickCount += ticks.filter { $0.runChain }.count
 
-                submit(p, f, ticks: ticks, itemGen: gen, itemFps: fps, settings: settings)
+                submit(p, f, ticks: ticks, itemGen: gen, itemFps: fps, settings: settings,
+                       includeSource: fileTimeline ? false : nil)
             }
 
             diag += 1
@@ -1957,6 +1987,8 @@ final class PlaybackEngine {
         FilePlaybackTrace.active?.record("seekGeneration", generation: generation, pts: target)
         minValidPTS = target
         stateLock.unlock()
+        audioGate.freezeAndWait()
+        audioOutput?.flush()
 
         // 0. **先给所有输入包、帧队列与补帧流水线彻底松绑，再谈冻结**
         //
@@ -1983,7 +2015,6 @@ final class PlaybackEngine {
 
         // 1. 冻结两把门：等在途单次解码结束，之后独占所有 context (此时旧包已清空，毫秒级即可获得)
         videoGate.freezeAndWait()
-        audioGate.freezeAndWait()
 
         // 2. 状态复位与重置
         frameLock.lock(); pendingFrame = nil; lastPresentedPTS = -1; loggedFirstFrame = false; audioPrebufferDone = false; frameLock.unlock()
@@ -2009,7 +2040,6 @@ final class PlaybackEngine {
         subtitleRenderer?.resetTrack()
 
         // 4. 音频输出丢弃旧缓冲；时间轴锚回目标点
-        audioOutput?.flush()
         // 注意：这里**不能**把 scheduledAudioEnd 预设为目标值。
         //
         // 有些容器的关键帧标记是坏的（实测的 MKV 就是：只有第 0 帧标了 key），
@@ -2055,9 +2085,7 @@ final class PlaybackEngine {
             // 摘掉 renderer 时屏幕上还留着它画的最后一层。`renderSubtitle` 返回 nil 的
             // 语义是「画面没变，继续用你手里那张纹理」—— 拿它清屏会得到一张永不消失的字幕。
             // 所以置一个一次性标志，让下一帧主动交一张全透明位图去擦。
-            if newValue == nil && subtitleRendererStorage != nil {
-                subtitleClearPending = true
-            }
+            if subtitleRendererStorage != nil { subtitleClearPending = true }
             subtitleRendererStorage = newValue
         }
     }
@@ -2078,11 +2106,15 @@ final class PlaybackEngine {
     private func takeAudioTrackRequest() -> Int? {
         stateLock.lock(); defer { stateLock.unlock() }
         let r = audioTrackRequest
+        if r != nil { isApplyingFileSeek = true }
         audioTrackRequest = nil
         return r
     }
 
     private func applyAudioTrackRequest(_ index: Int) {
+        defer {
+            stateLock.lock(); isApplyingFileSeek = false; stateLock.unlock()
+        }
         guard let src = source else { return }
 
         let targetTime = clock.currentTime()
@@ -2187,16 +2219,14 @@ final class PlaybackEngine {
         // 这个本地引用指向的对象还活着（旧 renderer 的 deinit 会推迟到本次调用结束）。
         subtitleLock.lock()
         let renderer = subtitleRendererStorage
-        let needClear = subtitleClearPending && renderer == nil
+        let needClear = subtitleClearPending
         if needClear { subtitleClearPending = false }
         subtitleLock.unlock()
 
-        guard let renderer else {
-            // 没有 renderer 但要擦屏（刚关字幕 / 刚切到图形字幕轨）：交一张全透明位图。
-            // 这是**一次性**的，之后照常返回 nil 让上层省掉上传。
-            return needClear ? SubtitleBitmap.transparent(width: width, height: height) : nil
-        }
-        return renderer.render(at: time, width: width, height: height)
+        // A fast track switch can install its new renderer before the next tick.
+        // Discard the previous track's texture before applying the new dirty regions.
+        if needClear { return SubtitleBitmap.transparent(width: width, height: height) }
+        return renderer?.render(at: time, width: width, height: height)
     }
 
     /// 与 `renderSubtitle` 相同，但**无视 libass 的「没变化」**，一定合成一张出来。
@@ -3087,7 +3117,7 @@ final class PlaybackEngine {
             c.fileBufferCapacity = policy.capacity
             c.fileRebufferCount = refills
             c.rifeStatusText += " · 缓存 \(frameQueue.count)/\(policy.capacity)帧 · 回填\(refills)次"
-            if buffering, isWantPlaying { c.stateText = "视频预缓冲 \(frameQueue.count)/\(policy.readyFrames)帧（音画同步等待）" }
+            if buffering, isWantPlaying { c.stateText = "视频预缓冲 \(frameQueue.count) 帧（最多 \(policy.readyFrames) 帧后同步播放）" }
         }
         c.isHardwareDecode = videoDecoder?.isHardwareAccelerated ?? false
         c.videoDecoderName = videoDecoder?.codecName ?? ""

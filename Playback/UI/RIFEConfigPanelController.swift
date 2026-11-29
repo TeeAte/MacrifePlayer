@@ -406,7 +406,7 @@ final class RIFEConfigPanelController: NSWindowController {
             fileMemoryPopup.action = #selector(onFileMemoryChanged(_:))
             stack.addArrangedSubview(makeRow(label: "预缓冲时长:", control: fileBufferPopup))
             stack.addArrangedSubview(makeRow(label: "帧缓存预算:", control: fileMemoryPopup))
-            let tip = NSTextField(wrappingLabelWithString: "先完成一段补帧再同步播放音画；缓存耗尽时等待回填。实际缓冲时长受分辨率与内存预算限制，模型内存另计。增加缓存可缓解短时抖动；持续推理速度不足时仍需等待。")
+            let tip = NSTextField(wrappingLabelWithString: "打开或跳转时先显示原帧。成品帧持续供应足够快时，音画会提前开始同步播放。缓存耗尽后按设定时长回填，实际容量受分辨率和内存预算限制，模型内存另计。")
             tip.font = .systemFont(ofSize: 11.5)
             tip.textColor = .secondaryLabelColor
             stack.addArrangedSubview(tip)

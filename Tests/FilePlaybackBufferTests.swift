@@ -19,6 +19,23 @@ enum FilePlaybackBufferTests {
         precondition(state.update(available: 3, readyFrames: 60, drained: true, ranOut: false) == .play,
                      "Short videos and tails must not wait for an unreachable buffer threshold")
 
+        var grid = FilePlaybackFrameGrid()
+        var times: [Double] = []
+        for index in 0..<288 {
+            grid.visit(from: Double(index)/24, through: Double(index + 1)/24, targetFPS: 60) { pts, alpha in
+                precondition((0...1).contains(alpha))
+                times.append(pts)
+            }
+        }
+        precondition(times.count == 721 && !grid.needsTail(at: 12))
+        precondition(times.enumerated().allSatisfy { abs($0.element - Double($0.offset)/60) < 1e-7 })
+        grid.visit(from: 12, through: 15, targetFPS: 60) { _,_ in preconditionFailure("Gap replayed") }
+        precondition(grid.needsTail(at: 15))
+        var resumed: [Double] = []
+        grid.visit(from: 15, through: 15.001, targetFPS: 60) { pts,_ in resumed.append(pts) }
+        grid.visit(from: 15.001, through: 15.002, targetFPS: 60) { pts,_ in resumed.append(pts) }
+        precondition(resumed == [15] && grid.needsTail(at: 15.002))
+
         let fourK = FilePlaybackBufferPolicy(targetFPS: 48, seconds: 2, memoryMB: 1024,
                                             frameBytes: 4096 * 2304 * 2)
         precondition(fourK.capacity * fourK.frameBytes <= 1024 * 1_048_576)
@@ -26,6 +43,20 @@ enum FilePlaybackBufferTests {
         let hd = FilePlaybackBufferPolicy(targetFPS: 48, seconds: 2, memoryMB: 1024,
                                          frameBytes: 1920 * 1080 * 2)
         precondition(hd.readyFrames == 96 && hd.capacity > hd.readyFrames)
+        var fastStart = FilePlaybackBufferState()
+        precondition(fastStart.initialThreshold(available: 2, policy: hd, now: 0) == hd.readyFrames)
+        precondition(fastStart.initialThreshold(available: 4, policy: hd, now: 0.32) == hd.readyFrames)
+        let reduced = fastStart.initialThreshold(available: 23, policy: hd, now: 0.4)
+        precondition(reduced == 17)
+        precondition(fastStart.update(available: 23, readyFrames: reduced, drained: false, ranOut: false) == .play)
+        precondition(fastStart.update(available: 0, readyFrames: reduced, drained: false, ranOut: true) == .pause)
+        precondition(fastStart.initialThreshold(available: 24, policy: hd, now: 0.42) == hd.readyFrames)
+
+        let pcm = PCMChunk(planes: [[1, 2, 3, 4], [5, 6, 7, 8]], pts: 2, sampleRate: 4)
+        precondition(pcm.starting(at: 1)?.planes == pcm.planes)
+        precondition(pcm.starting(at: 2.26)?.planes == [[3, 4], [7, 8]])
+        precondition(pcm.starting(at: 2.26)?.pts == 2.5)
+        precondition(pcm.starting(at: 3) == nil)
         let eightK = FilePlaybackBufferPolicy(targetFPS: 60, seconds: 2, memoryMB: 256,
                                              frameBytes: 7680 * 4320 * 3)
         precondition(eightK.capacity * eightK.frameBytes <= 256 * 1_048_576)

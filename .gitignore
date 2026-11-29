@@ -24,6 +24,8 @@ xcuserdata/
 *.debug.dylib
 __preview.dylib
 *.xcscmblueprint
+*.xcresult/
+*.xcactivitylog
 
 # Old Xcode user settings
 *.pbxuser
@@ -38,6 +40,18 @@ __preview.dylib
 # Swift Package Manager
 .build/
 .swiftpm/
+
+# Local caches
+.cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Logs and generated playback metrics
+*.log
+*.log.gz
+/output/**/*.json
+/output/**/*.json.gz
 
 # IDE
 .idea/
