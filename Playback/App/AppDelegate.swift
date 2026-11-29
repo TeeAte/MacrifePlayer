@@ -646,6 +646,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         //
         // 退出只需要「进度落盘 + 停引擎 + 清帧」这三件事，用专用入口。
         container?.shutdownForTermination()
+        FilePlaybackTrace.active?.save()
     }
 
     // MARK: - dev：字幕切轨 / 外挂加载 / 定位的无 GUI 入口

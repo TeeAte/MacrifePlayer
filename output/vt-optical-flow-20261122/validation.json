@@ -1,0 +1,123 @@
+{
+  "date": "2026-11-22",
+  "backend": "vtOpticalFlow",
+  "default_flow_budget": "p384",
+  "system": "Apple M1 Pro",
+  "implementation": {
+    "flow": "VTOpticalFlowConfiguration.normal.revision1",
+    "minimum_api_macos": "15.4",
+    "output": "original-resolution NV12",
+    "input": [
+      "NV12 video range",
+      "NV12 full range",
+      "YUVS"
+    ],
+    "rate": "SDR 2X",
+    "flow_mapping": "quarter-input grid and displacement units, right/bottom padded; empirically verified for revision1",
+    "synthesis": "four-step inverse warp, bidirectional consistency, FP32 sampling, source Y/UV",
+    "no_roi": true,
+    "no_low_resolution_image_upscale": true,
+    "source_buffer_preserved": true,
+    "independent_file_capture_sessions_and_settings": true
+  },
+  "checks": {
+    "release_build": "passed",
+    "codesign_deep_strict": "passed",
+    "git_diff_check": "passed",
+    "settings_profiles": "passed",
+    "vt_signed_xy_flow_and_padding": "passed",
+    "analytic_xy_midpoint_mae_255": 0.0,
+    "zero_flow_pixel_exact_both_ranges_and_chroma": "passed",
+    "low_tier_static_full_source_detail": "passed; residual flow error exists",
+    "motion_midpoint_mae_255": 0.11483301677746122,
+    "unwarped_blend_mae_255": 2.2712258626147515,
+    "current_source_mae_255": 10.933138651471985,
+    "independent_history_and_timestamp_gap": "passed",
+    "yuvs_original_pixels_identity": "passed",
+    "synthetic_1440p_4k_source_size_and_full_range": "passed"
+  },
+  "replay": {
+    "input": "16 saved 1920x1080 capture frames, replayed as 30-to-60 frame pairs",
+    "results": [
+      {
+        "tier": 192,
+        "stable_edge_luma_mae_255": 2.7216,
+        "samples": 2731489,
+        "warm_pair_mean_ms": 21.646,
+        "warm_pair_p95_ms": 30.543
+      },
+      {
+        "tier": 256,
+        "stable_edge_luma_mae_255": 1.8397,
+        "samples": 2731489,
+        "warm_pair_mean_ms": 18.942,
+        "warm_pair_p95_ms": 20.524
+      },
+      {
+        "tier": 384,
+        "stable_edge_luma_mae_255": 1.3053,
+        "samples": 2731489,
+        "warm_pair_mean_ms": 20.524,
+        "warm_pair_p95_ms": 23.474
+      },
+      {
+        "tier": 576,
+        "stable_edge_luma_mae_255": 0.9546,
+        "samples": 2731489,
+        "warm_pair_mean_ms": 29.214,
+        "warm_pair_p95_ms": 31.67
+      }
+    ],
+    "metric": "stable-edge luma MAE vs mean of adjacent source pixels, not ground-truth midpoint or perceptual quality",
+    "timing": "warm per pair input preparation + VT flow + source-size synthesis; models created before timing; no concurrent build during isolated replay"
+  },
+  "native_vt_1080p_reference": {
+    "stable_edge_luma_mae_255": 4.9779,
+    "samples": 2731489,
+    "warm_pair_mean_ms": 94.068,
+    "warm_pair_p95_ms": 96.275,
+    "same_saved_frames": true
+  },
+  "file_playback": {
+    "source": "local 0.5s 1080p24 no-audio fixture",
+    "target_fps": 48,
+    "flow_budget": 384,
+    "decoded": 12,
+    "generated_midpoints": 11,
+    "presented": 23,
+    "dropped": 0,
+    "ended": true,
+    "long_duration_av_test": false
+  },
+  "capture": {
+    "device_enumerated": true,
+    "USB3_Video_present": false,
+    "camera_or_capture_started": false,
+    "live_fps_verified": false,
+    "end_to_end_latency_verified": false
+  },
+  "ui": {
+    "normal_launch_verified": true,
+    "capture_selected_backend": "VT 光流＋原尺寸合成（实验性）",
+    "capture_flow_budget": "384p · 原尺寸合成",
+    "capture_rate": "2X",
+    "video_preferences_preserved": true
+  },
+  "limits": [
+    "Experimental custom synthesis; occlusions, fast motion and subpixel flow noise can still flicker or ghost.",
+    "VT Revision 1 quarter-grid layout is empirical rather than an Apple-documented cross-version guarantee.",
+    "Replay speed is not steady output FPS or end-to-end latency.",
+    "Synthetic 1440p/4K output does not establish capture-card mode compatibility.",
+    "384p timing is about 20.5ms/pair here; 60-to-120 realtime is not established."
+  ],
+  "source_sha256": "7a50207203a0bf512a281d0f4c3b1d331347256bda973fcbc861a0637437024c",
+  "logs": [
+    "tests.log",
+    "settings-tests.log",
+    "isolated-replay.log",
+    "native-comparison.log",
+    "release-build.log",
+    "file-smoke.log",
+    "device-discovery.log"
+  ]
+}

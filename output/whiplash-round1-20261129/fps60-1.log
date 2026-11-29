@@ -1,0 +1,124 @@
+sandbox_extension_issue_file_to_process failed for /tmp/macrife-round1-1129/dd/Build/Products/Release/Macrife Player.app: 1 (Operation not permitted)
+2026-11-29 21:57:40.911 Macrife Player[64094:419579] [ModelPackageManager] 缓存模型包已就绪: /Users/teeate/Library/Application Support/MacrifePlayer/Models
+[PlaybackEngine] 字幕：这个文件没有字幕轨
+[PlaybackEngine] 视频解码器已建立: h264 (硬解 VideoToolbox) [MTS/隔行提示: false, 时间轴重建: false]
+[PlaybackEngine] 音频输出已启动: 48000.0Hz / 2ch
+[PlaybackEngine] 已打开 aespa - Whiplash.mp4 — mov,mp4,m4a,3gp,3g2,mj2 · 03:10 · h264 4096x2304 @24.000 fps · aac 48000 Hz / 2 ch
+[PlaybackEngine] 状态变迁: opening -> playing
+[PlaybackEngine] 保活：已持有电源断言（MacrifePlayer 播放中）
+2026-11-29 21:57:41.693 Macrife Player[64094:419659] [CoreMLRIFE] Engine init: rife_426_fp16_blocks_extended 模型 1280x768, 源 4096x2304
+2026-11-29 21:57:41.949 Macrife Player[64094:419659] [CoreMLRIFE] Engine init: rife_426_fp16_blocks_extended 模型 1280x768, 源 4096x2304
+2026-11-29 21:57:42.165 Macrife Player[64094:419659] [CoreMLRIFE] Engine init: rife_426_fp16_blocks_extended 模型 1280x768, 源 4096x2304
+2026-11-29 21:57:42.304 Macrife Player[64094:419659] [CoreMLRIFE] 真模型引擎就绪 x3: rife_426_fp16_blocks_extended (4096x2304 源 BT.709)
+2026-11-29 21:57:43.607 Macrife Player[64094:419573] [CPU] 53.5% | RSS 1540 MB | 足迹 3000 MB | 上屏 0 | 时钟 0.00s
+[PlaybackEngine] 视频缓存就绪：56/56帧，恢复同步播放
+[PlaybackEngine] 首帧上屏 pts=0.000s (音视频时钟基准已绝对对齐)
+2026-11-29 21:57:45.607 Macrife Player[64094:419573] [MEM] 足迹 3224 MB | RSS 1444 MB | 压缩 107 MB | 帧队列 19 视频包 52 | 上屏 86 插帧 105 | E0:取37/新21/复用16/转换16 E1:取36/新20/复用16/转换16 E2:取36/新20/复用16/转换17 帧准备49/复用47/缓存4
+2026-11-29 21:57:45.773 Macrife Player[64094:419660] [CoreMLRIFE] 每实例链路均耗 114.4 ms (准备 5.9; CoreML 92.3 [block 87.8]; Metal 21.2) → 8.7 次/秒
+2026-11-29 21:57:45.775 Macrife Player[64094:419657] [CoreMLRIFE] 每实例链路均耗 114.8 ms (准备 4.5; CoreML 93.1 [block 90.3]; Metal 20.2) → 8.7 次/秒
+2026-11-29 21:57:45.807 Macrife Player[64094:419573] [CPU] 55.2% | RSS 1445 MB | 足迹 3170 MB | 上屏 98 | 时钟 1.63s
+2026-11-29 21:57:45.823 Macrife Player[64094:419579] [CoreMLRIFE] 每实例链路均耗 116.2 ms (准备 5.1; CoreML 95.1 [block 91.6]; Metal 20.1) → 8.6 次/秒
+[PlaybackEngine] 视频缓存耗尽，暂停音画等待回填（第1次）
+2026-11-29 21:57:47.807 Macrife Player[64094:419573] [CPU] 52.6% | RSS 1439 MB | 足迹 3341 MB | 上屏 121 | 时钟 2.02s
+[PlaybackEngine] 视频缓存就绪：55/56帧，恢复同步播放
+2026-11-29 21:57:49.227 Macrife Player[64094:419660] [CoreMLRIFE] 每实例链路均耗 114.4 ms (准备 5.6; CoreML 92.4 [block 88.2]; Metal 21.1) → 8.7 次/秒
+2026-11-29 21:57:49.257 Macrife Player[64094:419657] [CoreMLRIFE] 每实例链路均耗 115.0 ms (准备 4.6; CoreML 93.3 [block 90.3]; Metal 20.3) → 8.7 次/秒
+2026-11-29 21:57:49.309 Macrife Player[64094:419579] [CoreMLRIFE] 每实例链路均耗 115.7 ms (准备 5.1; CoreML 94.1 [block 90.3]; Metal 20.7) → 8.6 次/秒
+2026-11-29 21:57:49.607 Macrife Player[64094:419573] [MEM] 足迹 3092 MB | RSS 1417 MB | 压缩 110 MB | 帧队列 6 视频包 51 | 上屏 227 插帧 233 | E0:取80/新28/复用52/转换33 E1:取80/新29/复用51/转换33 E2:取78/新27/复用51/转换34 帧准备100/复用98/缓存4
+[PlaybackEngine] 视频缓存耗尽，暂停音画等待回填（第2次）
+2026-11-29 21:57:50.007 Macrife Player[64094:419573] [CPU] 57.7% | RSS 1420 MB | 足迹 2986 MB | 上屏 241 | 时钟 4.02s
+[PlaybackEngine] 视频缓存就绪：55/56帧，恢复同步播放
+2026-11-29 21:57:52.007 Macrife Player[64094:419573] [CPU] 53.4% | RSS 1421 MB | 足迹 3306 MB | 上屏 270 | 时钟 4.50s
+2026-11-29 21:57:52.634 Macrife Player[64094:419660] [CoreMLRIFE] 每实例链路均耗 113.8 ms (准备 5.5; CoreML 91.9 [block 87.8]; Metal 20.9) → 8.8 次/秒
+2026-11-29 21:57:52.689 Macrife Player[64094:419657] [CoreMLRIFE] 每实例链路均耗 114.5 ms (准备 4.8; CoreML 92.4 [block 89.1]; Metal 20.9) → 8.7 次/秒
+2026-11-29 21:57:52.718 Macrife Player[64094:419579] [CoreMLRIFE] 每实例链路均耗 114.7 ms (准备 5.4; CoreML 93.1 [block 89.0]; Metal 20.7) → 8.7 次/秒
+[PlaybackEngine] 视频缓存耗尽，暂停音画等待回填（第3次）
+2026-11-29 21:57:53.607 Macrife Player[64094:419573] [MEM] 足迹 3043 MB | RSS 1442 MB | 压缩 110 MB | 帧队列 5 视频包 58 | 上屏 361 插帧 366 | E0:取124/新35/复用89/转换50 E1:取124/新34/复用90/转换52 E2:取122/新32/复用90/转换51 帧准备152/复用151/缓存4
+2026-11-29 21:57:54.207 Macrife Player[64094:419573] [CPU] 56.8% | RSS 1454 MB | 足迹 3054 MB | 上屏 361 | 时钟 6.02s
+[PlaybackEngine] 视频缓存就绪：55/56帧，恢复同步播放
+2026-11-29 21:57:56.073 Macrife Player[64094:419660] [CoreMLRIFE] 每实例链路均耗 113.8 ms (准备 5.5; CoreML 91.6 [block 87.5]; Metal 21.2) → 8.8 次/秒
+2026-11-29 21:57:56.102 Macrife Player[64094:419657] [CoreMLRIFE] 每实例链路均耗 114.1 ms (准备 4.9; CoreML 92.0 [block 88.5]; Metal 21.0) → 8.8 次/秒
+2026-11-29 21:57:56.143 Macrife Player[64094:419579] [CoreMLRIFE] 每实例链路均耗 114.4 ms (准备 5.2; CoreML 92.5 [block 88.5]; Metal 21.0) → 8.7 次/秒
+2026-11-29 21:57:56.407 Macrife Player[64094:419573] [CPU] 57.5% | RSS 1469 MB | 足迹 3415 MB | 上屏 434 | 时钟 7.22s
+2026-11-29 21:57:56.852 Macrife Player[64094:419659] [RIFE60] 足迹 3310 MB | 领先量 96 输入8 在途11 帧队列10 | 重排待发 1 | 直通 0 插帧 475 真推理 384 | 模式 fps60 源fps 24.0 分支 网格 | 解码包 57 | E0:取161/新40/复用121/转换69 E1:取161/新41/复用120/转换70 E2:取158/新39/复用119/转换64 帧准备199/复用189/缓存4
+[PlaybackEngine] 🚨🚨🚨 BACKWARD PTS DETECTED in pushOutputs! last=8.291666666666666 cur=8.04999999999998 diff=-0.24166666666668668
+2026-11-29 21:57:57.607 Macrife Player[64094:419573] [MEM] 足迹 3268 MB | RSS 1477 MB | 压缩 110 MB | 帧队列 10 视频包 50 | 上屏 499 插帧 515 | E0:取170/新40/复用130/转换76 E1:取171/新41/复用130/转换77 E2:取186/新42/复用144/转换87 帧准备211/复用195/缓存4
+[PlaybackEngine] 视频缓存耗尽，暂停音画等待回填（第4次）
+2026-11-29 21:57:58.407 Macrife Player[64094:419573] [CPU] 48.7% | RSS 1477 MB | 足迹 3228 MB | 上屏 509 | 时钟 8.60s
+[PlaybackEngine] 视频缓存就绪：56/56帧，恢复同步播放
+2026-11-29 21:57:59.656 Macrife Player[64094:419660] [CoreMLRIFE] 每实例链路均耗 114.7 ms (准备 6.1; CoreML 92.3 [block 87.9]; Metal 21.3) → 8.7 次/秒
+2026-11-29 21:57:59.671 Macrife Player[64094:419657] [CoreMLRIFE] 每实例链路均耗 114.8 ms (准备 5.1; CoreML 93.0 [block 89.3]; Metal 20.7) → 8.7 次/秒
+2026-11-29 21:57:59.721 Macrife Player[64094:419579] [CoreMLRIFE] 每实例链路均耗 114.6 ms (准备 5.4; CoreML 92.9 [block 88.8]; Metal 20.7) → 8.7 次/秒
+2026-11-29 21:58:00.607 Macrife Player[64094:419573] [CPU] 54.2% | RSS 1444 MB | 足迹 3486 MB | 上屏 576 | 时钟 9.70s
+[PlaybackEngine] 视频缓存耗尽，暂停音画等待回填（第5次）
+2026-11-29 21:58:01.807 Macrife Player[64094:419573] [MEM] 足迹 3189 MB | RSS 1434 MB | 压缩 143 MB | 帧队列 7 视频包 57 | 上屏 630 插帧 650 | E0:取215/新48/复用167/转换110 E1:取217/新48/复用169/转换112 E2:取232/新50/复用182/转换120 帧准备308/复用204/缓存4
+2026-11-29 21:58:02.807 Macrife Player[64094:419573] [CPU] 54.1% | RSS 1432 MB | 足迹 3440 MB | 上屏 630 | 时钟 10.60s
+2026-11-29 21:58:03.205 Macrife Player[64094:419660] [CoreMLRIFE] 每实例链路均耗 115.1 ms (准备 6.4; CoreML 92.4 [block 87.8]; Metal 21.6) → 8.7 次/秒
+2026-11-29 21:58:03.228 Macrife Player[64094:419657] [CoreMLRIFE] 每实例链路均耗 115.3 ms (准备 5.7; CoreML 93.4 [block 89.3]; Metal 20.8) → 8.7 次/秒
+2026-11-29 21:58:03.252 Macrife Player[64094:419579] [CoreMLRIFE] 每实例链路均耗 114.9 ms (准备 6.1; CoreML 93.2 [block 88.5]; Metal 20.8) → 8.7 次/秒
+[PlaybackEngine] 视频缓存就绪：56/56帧，恢复同步播放
+2026-11-29 21:58:05.007 Macrife Player[64094:419573] [CPU] 55.0% | RSS 1440 MB | 足迹 3333 MB | 上屏 735 | 时钟 12.32s
+[PlaybackEngine] 视频缓存耗尽，暂停音画等待回填（第6次）
+2026-11-29 21:58:05.807 Macrife Player[64094:419573] [MEM] 足迹 3225 MB | RSS 1441 MB | 压缩 146 MB | 帧队列 15 视频包 46 | 上屏 751 插帧 780 | E0:取258/新53/复用205/转换144 E1:取258/新54/复用204/转换145 E2:取278/新55/复用223/转换157 帧准备410/复用204/缓存4
+2026-11-29 21:58:06.699 Macrife Player[64094:419660] [CoreMLRIFE] 每实例链路均耗 115.2 ms (准备 6.8; CoreML 92.2 [block 87.3]; Metal 21.9) → 8.7 次/秒
+2026-11-29 21:58:06.751 Macrife Player[64094:419657] [CoreMLRIFE] 每实例链路均耗 115.5 ms (准备 6.1; CoreML 93.5 [block 89.0]; Metal 20.8) → 8.7 次/秒
+2026-11-29 21:58:06.779 Macrife Player[64094:419579] [CoreMLRIFE] 每实例链路均耗 115.2 ms (准备 6.4; CoreML 93.4 [block 88.5]; Metal 20.8) → 8.7 次/秒
+2026-11-29 21:58:07.008 Macrife Player[64094:419573] [CPU] 53.5% | RSS 1440 MB | 足迹 3598 MB | 上屏 751 | 时钟 12.60s
+[PlaybackEngine] 视频缓存就绪：56/56帧，恢复同步播放
+[PlaybackEngine] 视频缓存耗尽，暂停音画等待回填（第7次）
+2026-11-29 21:58:09.207 Macrife Player[64094:419573] [CPU] 52.8% | RSS 1444 MB | 足迹 3250 MB | 上屏 871 | 时钟 14.60s
+2026-11-29 21:58:10.007 Macrife Player[64094:419573] [MEM] 足迹 3357 MB | RSS 1444 MB | 压缩 146 MB | 帧队列 37 视频包 39 | 上屏 871 插帧 919 | E0:取305/新58/复用247/转换177 E1:取303/新58/复用245/转换181 E2:取326/新59/复用267/转换189 帧准备505/复用215/缓存4
+2026-11-29 21:58:10.236 Macrife Player[64094:419660] [CoreMLRIFE] 每实例链路均耗 115.4 ms (准备 7.0; CoreML 92.5 [block 87.4]; Metal 21.8) → 8.7 次/秒
+2026-11-29 21:58:10.244 Macrife Player[64094:419579] [CoreMLRIFE] 每实例链路均耗 115.1 ms (准备 6.3; CoreML 93.3 [block 88.5]; Metal 20.8) → 8.7 次/秒
+2026-11-29 21:58:10.304 Macrife Player[64094:419657] [CoreMLRIFE] 每实例链路均耗 115.8 ms (准备 6.6; CoreML 93.6 [block 88.8]; Metal 21.0) → 8.6 次/秒
+[PlaybackEngine] 视频缓存就绪：56/56帧，恢复同步播放
+2026-11-29 21:58:11.407 Macrife Player[64094:419573] [CPU] 52.9% | RSS 1445 MB | 足迹 3477 MB | 上屏 925 | 时钟 15.50s
+2026-11-29 21:58:11.671 Macrife Player[64094:419659] [RIFE60] 足迹 3478 MB | 领先量 103 输入8 在途11 帧队列26 | 重排待发 0 | 直通 0 插帧 973 真推理 776 | 模式 fps60 源fps 24.0 分支 网格 | 解码包 47 | E0:取323/新58/复用265/转换184 E1:取320/新59/复用261/转换195 E2:取344/新62/复用282/转换197 帧准备534/复用230/缓存4
+[PlaybackEngine] 视频缓存耗尽，暂停音画等待回填（第8次）
+
+===== 性能监看（MP_DUMP_STATS）=====
+① 源视频参数
+aespa - Whiplash.mp4  ·  QuickTime / MOV
+03:10  ·  总码率 50.85 Mb/s  ·  1.21 GB  ·  流 2（V1/A1/S0）
+视频  h264 Main L5.1  4096x2304  24 fps
+像素 yuv420p  ·  码率 50.34 Mb/s  ·  色彩 bt709/bt709/bt709/tv
+音频  aac LC  48000 Hz · 2 ch (stereo) · fltp
+音轨  English · aac (2ch) [默认]
+② 补帧后（输出）
+补帧  RIFE 60 帧 (RIFE)  ·  目标 60 fps · 实测 27.3 FPS
+模型  RIFE 4.26 · 光流 720p
+精度  FP16 模型（当前模型包）
+保护  转场保护 开 (30%)  ·  静帧跳过 开
+输出  4096x2304  （已插帧 1022 帧）
+视频缓存  22/56帧 · 累计回填8次
+增强  MetalFX 关闭  ·  Anime4K 关闭
+解码  硬解（VideoToolbox · h264）
+反交错  智能反交错 (MTS 50i/60i 2X 倍频)
+状态  正在预计算并填充视频缓存 · 目标 60 fps
+③ 性能参数
+渲染   27.3 fps    解码   14.1 fps
+帧    已解码 435  已上屏 991  丢帧 15
+队列  视频包 47/200  音频包 128/128  帧 22/56
+音画  时钟 16.60s  末帧 16.58s  偏差 +0.017s  ·  音频主时钟
+资源  CPU 55.1%  内存 RSS 1450 / 足迹 3217 / 压缩 155 MB  ·  GPU Apple M1 Pro
+状态  视频预缓冲 22/54帧（音画同步等待）
+
+  panelVisible: true
+
+---- 字幕层 ----
+引擎    无字幕
+已上传  （尚未绘制过字幕层）
+主动     16.601s · 没有渲染器，取不到位图
+
+===== 结束 =====
+2026-11-29 21:58:13.407 Macrife Player[64094:419573] [CPU] 53.9% | RSS 1450 MB | 足迹 3244 MB | 上屏 991 | 时钟 16.60s
+2026-11-29 21:58:13.660 Macrife Player[64094:419660] [CoreMLRIFE] 每实例链路均耗 115.1 ms (准备 6.7; CoreML 92.2 [block 87.4]; Metal 21.8) → 8.7 次/秒
+2026-11-29 21:58:13.768 Macrife Player[64094:419579] [CoreMLRIFE] 每实例链路均耗 115.3 ms (准备 6.3; CoreML 93.3 [block 88.5]; Metal 20.9) → 8.7 次/秒
+2026-11-29 21:58:13.833 Macrife Player[64094:419657] [CoreMLRIFE] 每实例链路均耗 115.9 ms (准备 7.1; CoreML 93.5 [block 88.3]; Metal 21.2) → 8.6 次/秒
+[PlaybackEngine] RIFE 出口线程退出: 关闭=true
+[PlaybackEngine] RIFE worker2 线程退出: 关闭=true
+[PlaybackEngine] RIFE worker1 线程退出: 关闭=true
+[PlaybackEngine] RIFE worker0 线程退出: 关闭=true
+[PlaybackEngine] 状态变迁: playing -> idle
+[PlaybackEngine] 保活：已释放电源断言
+2026-11-29 21:58:14.234 Macrife Player[64094:419573] [FilePlaybackTrace] events 8139 overflow 0

@@ -1,0 +1,38 @@
+2026-11-17 13:50:55.142 Macrife Player[71043:5562400] [ModelPackageManager] 缓存模型包已就绪: /Users/teeate/Library/Application Support/MacrifePlayer/Models
+2026-11-17 13:50:56.940 Macrife Player[71043:5562398] [Capture] 启动 USB3 Video · 1920×1080 · 30.00 FPS · 锁定时长=1000000/30000030 · 音频=USB3 Digital Audio
+[PlaybackEngine] 采集请求: 1920×1080 · yuvs · 30.00003000003 fps
+[PlaybackEngine] 采集卡帧率已锁定(启动后修复): 目标 30.00 fps | 设备读回 30.00 fps | 连接读回 30.00 fps
+[PlaybackEngine] 采集启动后格式: 1920×1080 · 设备 yuvs · 输出 yuvs
+[PlaybackEngine] 采集色彩: BT.709 · 限制 16–235 · 来源=缓冲附件
+[PlaybackEngine] 采集实际样本: 1920×1080 · yuvs · Metal GPU 显示（未压缩，无需视频解码）
+[PlaybackEngine] 首帧上屏 pts=0.000s [采集低延迟 · AI补帧=true]
+2026-11-17 13:50:57.728 Macrife Player[71043:5562653] [CoreMLRIFE] Engine init: rife_426_fp16_256p_blocks 模型 512x256, 源 1920x1080
+2026-11-17 13:50:57.830 Macrife Player[71043:5562653] [CoreMLRIFE] Engine init: rife_426_fp16_256p_blocks 模型 512x256, 源 1920x1080
+2026-11-17 13:50:57.832 Macrife Player[71043:5562653] [CoreMLRIFE] 真模型引擎就绪 x2: rife_426_fp16_256p_blocks (1920x1080 源 BT.709)
+2026-11-17 13:50:59.779 Macrife Player[71043:5562809] [CoreMLRIFE] 链路均耗 25.8 ms (prep 0.0 + infer 18.9 [block 18.9] + metal 6.2) → 吞吐上限 38.7 fps
+2026-11-17 13:50:59.878 Macrife Player[71043:5562475] [CoreMLRIFE] 链路均耗 26.1 ms (prep 0.0 + infer 19.4 [block 19.4] + metal 6.0) → 吞吐上限 38.3 fps
+2026-11-17 13:51:01.785 Macrife Player[71043:5562809] [CoreMLRIFE] 链路均耗 26.6 ms (prep 0.0 + infer 19.3 [block 19.3] + metal 6.4) → 吞吐上限 37.6 fps
+2026-11-17 13:51:01.882 Macrife Player[71043:5562475] [CoreMLRIFE] 链路均耗 27.1 ms (prep 0.0 + infer 19.9 [block 19.9] + metal 6.3) → 吞吐上限 36.9 fps
+2026-11-17 13:51:03.786 Macrife Player[71043:5562809] [CoreMLRIFE] 链路均耗 26.7 ms (prep 0.0 + infer 19.4 [block 19.4] + metal 6.4) → 吞吐上限 37.4 fps
+2026-11-17 13:51:03.886 Macrife Player[71043:5562475] [CoreMLRIFE] 链路均耗 27.4 ms (prep 0.0 + infer 20.0 [block 20.0] + metal 6.4) → 吞吐上限 36.4 fps
+2026-11-17 13:51:04.552 Macrife Player[71043:5562415] [RIFE60] 足迹 606 MB | 领先量 5 输入0 在途2 帧队列1 | 重排待发 0 | 直通 0 插帧 398 真推理 202 | 模式 fps60 源fps 30.0 分支 网格 | 解码包 0 | E0:取199/新4/复用195/转换300 E1:取200/新4/复用196/转换298
+2026-11-17 13:51:05.776 Macrife Player[71043:5562809] [CoreMLRIFE] 链路均耗 27.1 ms (prep 0.0 + infer 19.6 [block 19.7] + metal 6.4) → 吞吐上限 36.9 fps
+2026-11-17 13:51:05.875 Macrife Player[71043:5562475] [CoreMLRIFE] 链路均耗 27.4 ms (prep 0.0 + infer 20.0 [block 20.0] + metal 6.4) → 吞吐上限 36.4 fps
+2026-11-17 13:51:07.773 Macrife Player[71043:5562809] [CoreMLRIFE] 链路均耗 26.4 ms (prep 0.0 + infer 19.2 [block 19.3] + metal 6.3) → 吞吐上限 37.8 fps
+2026-11-17 13:51:07.883 Macrife Player[71043:5562475] [CoreMLRIFE] 链路均耗 26.9 ms (prep 0.0 + infer 19.6 [block 19.7] + metal 6.3) → 吞吐上限 37.2 fps
+2026-11-17 13:51:09.786 Macrife Player[71043:5562809] [CoreMLRIFE] 链路均耗 26.9 ms (prep 0.0 + infer 19.5 [block 19.6] + metal 6.4) → 吞吐上限 37.2 fps
+2026-11-17 13:51:09.887 Macrife Player[71043:5562475] [CoreMLRIFE] 链路均耗 27.0 ms (prep 0.0 + infer 19.6 [block 19.6] + metal 6.3) → 吞吐上限 37.1 fps
+2026-11-17 13:51:11.214 Macrife Player[71043:5562415] [RIFE60] 足迹 606 MB | 领先量 4 输入0 在途1 帧队列2 | 重排待发 0 | 直通 0 插帧 800 真推理 402 | 模式 fps60 源fps 30.0 分支 网格 | 解码包 0 | E0:取401/新4/复用397/转换601 E1:取400/新4/复用396/转换598
+2026-11-17 13:51:11.790 Macrife Player[71043:5562809] [CoreMLRIFE] 链路均耗 26.9 ms (prep 0.0 + infer 19.5 [block 19.5] + metal 6.4) → 吞吐上限 37.2 fps
+2026-11-17 13:51:11.889 Macrife Player[71043:5562475] [CoreMLRIFE] 链路均耗 27.0 ms (prep 0.0 + infer 19.7 [block 19.7] + metal 6.4) → 吞吐上限 37.0 fps
+
+应用内画面滞后约 102.5 ms（不含采集卡与屏幕） · 最近240帧 P50 97.0 / P95 98.3 ms · 待处理 0 · AI输入 0 · 在途 2对 · 全程平均 51.99 fps
+补帧: RIFE 4.26 · x2 · 512×256 · FP16 (已生成 848 帧) · 已生成 848 帧
+主机30模式 关闭 · 内容 30.00 fps · 固定隔帧跳过 0 帧
+[采集诊断] 实测投递 30.09 fps | 渲染 47.94 fps | 上屏 765 帧 | 丢帧 108
+  色彩: BT.709 · 限制 16–235 · 来源=缓冲附件
+  队列: PipelineQueueDepths(videoPacket: 0, videoPacketCapacity: 200, audioPacket: 0, audioPacketCapacity: 128, frame: 1, frameCapacity: 3)
+[PlaybackEngine] RIFE worker0 线程退出: 关闭=true
+[PlaybackEngine] RIFE 出口线程退出: 关闭=true
+[PlaybackEngine] RIFE worker1 线程退出: 关闭=true
+[PlaybackEngine] 状态变迁: playing -> idle

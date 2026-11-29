@@ -30,6 +30,18 @@ struct PCMChunk {
     }
     /// 该块结束的媒体时间。
     var endPTS: Double { pts + duration }
+
+    /// Trim only the chunk that straddles a file seek. Whole chunks reuse
+    /// their existing sample storage.
+    func starting(at floor: Double) -> PCMChunk? {
+        guard frameCount > 0 else { return nil }
+        guard pts < floor else { return self }
+        guard endPTS > floor, sampleRate > 0 else { return nil }
+        let skip = min(frameCount, Int(ceil((floor - pts) * Double(sampleRate))))
+        guard skip < frameCount else { return nil }
+        return PCMChunk(planes: planes.map { Array($0.dropFirst(skip)) },
+                        pts: pts + Double(skip) / Double(sampleRate), sampleRate: sampleRate)
+    }
 }
 
 #if USE_FFMPEG

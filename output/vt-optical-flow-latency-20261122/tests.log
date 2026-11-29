@@ -1,0 +1,55 @@
+VT signed translation 454 256 flow median 4.9960938 -2.9960938 expected 5.0 -3.0
+VT signed translation 454 256 flow median -4.9648438 2.9902344 expected -5.0 3.0
+VT signed translation 1024 576 flow median 4.9882812 -2.9746094 expected 5.0 -3.0
+VT signed translation 1024 576 flow median -4.9648438 2.9804688 expected -5.0 3.0
+Analytic signed XY midpoint MAE 0.0
+PASS: analytic warp and pixel-exact zero flow, video/full range luma/chroma
+2026-11-22 13:20:50.720 test[15290:11213204] [VTOpticalFlow] 推理 340x190，光流缓冲 180x135（Revision 1 四分之一像素位移，含填充），原尺寸合成 1920x1080
+Static 192p source-size detail MAE 8.8937 chroma 0.0276 pair 179.26ms
+Static 192p source-size detail MAE 8.8937 chroma 0.0276 pair 17.37ms
+Static 192p source-size detail MAE 8.8937 chroma 0.0276 pair 16.52ms
+Static 192p source-size detail MAE 8.8937 chroma 0.0276 pair 17.13ms
+Static 192p source-size detail MAE 8.8937 chroma 0.0276 pair 18.28ms
+PASS tier 192 original identity/pixels, full-resolution luma/chroma; warm mean 17.42916664807126 ms
+2026-11-22 13:20:51.067 test[15290:11213204] [VTOpticalFlow] 推理 454x254，光流缓冲 180x135（Revision 1 四分之一像素位移，含填充），原尺寸合成 1920x1080
+Static 256p source-size detail MAE 10.0178 chroma 0.0408 pair 179.77ms
+Static 256p source-size detail MAE 10.0178 chroma 0.0408 pair 26.98ms
+Static 256p source-size detail MAE 10.0178 chroma 0.0408 pair 23.73ms
+Static 256p source-size detail MAE 10.0178 chroma 0.0408 pair 22.92ms
+Static 256p source-size detail MAE 10.0178 chroma 0.0408 pair 17.78ms
+PASS tier 256 original identity/pixels, full-resolution luma/chroma; warm mean 22.91663541109301 ms
+2026-11-22 13:20:51.433 test[15290:11213204] [VTOpticalFlow] 推理 682x382，光流缓冲 180x135（Revision 1 四分之一像素位移，含填充），原尺寸合成 1920x1080
+Static 384p source-size detail MAE 4.3353 chroma 0.0110 pair 182.92ms
+Static 384p source-size detail MAE 4.3353 chroma 0.0110 pair 22.09ms
+Static 384p source-size detail MAE 4.3353 chroma 0.0110 pair 18.78ms
+Static 384p source-size detail MAE 4.3353 chroma 0.0110 pair 18.96ms
+Static 384p source-size detail MAE 4.3353 chroma 0.0110 pair 22.57ms
+PASS tier 384 original identity/pixels, full-resolution luma/chroma; warm mean 20.683947892393917 ms
+2026-11-22 13:20:51.797 test[15290:11213204] [VTOpticalFlow] 推理 1024x576，光流缓冲 320x180（Revision 1 四分之一像素位移，含填充），原尺寸合成 1920x1080
+Static 576p source-size detail MAE 4.9033 chroma 0.0179 pair 197.95ms
+Static 576p source-size detail MAE 4.9033 chroma 0.0179 pair 31.01ms
+Static 576p source-size detail MAE 4.9033 chroma 0.0179 pair 32.00ms
+Static 576p source-size detail MAE 4.9033 chroma 0.0179 pair 31.32ms
+Static 576p source-size detail MAE 4.9033 chroma 0.0179 pair 31.16ms
+PASS tier 576 original identity/pixels, full-resolution luma/chroma; warm mean 31.460614583920687 ms
+2026-11-22 13:20:52.287 test[15290:11213204] [VTOpticalFlow] 推理 454x254，光流缓冲 180x135（Revision 1 四分之一像素位移，含填充），原尺寸合成 1920x1080
+2026-11-22 13:20:52.340 test[15290:11213204] [VTOpticalFlow] 推理 454x254，光流缓冲 180x135（Revision 1 四分之一像素位移，含填充），原尺寸合成 1920x1080
+Motion midpoint MAE 0.11351535295979741 unwarped blend 2.2712258626147515 current source 10.933138651471985
+PASS: genuine motion, independent file/capture histories, gaps and fallback
+2026-11-22 13:20:52.727 test[15290:11213204] [VTOpticalFlow] 推理 682x382，光流缓冲 180x135（Revision 1 四分之一像素位移，含填充），原尺寸合成 1920x1080
+2026-11-22 13:20:53.008 test[15290:11213204] [VTOpticalFlow] 推理 682x384，光流缓冲 180x135（Revision 1 四分之一像素位移，含填充），原尺寸合成 2560x1440
+2026-11-22 13:20:53.287 test[15290:11213204] [VTOpticalFlow] 推理 682x382，光流缓冲 180x135（Revision 1 四分之一像素位移，含填充），原尺寸合成 3840x2160
+PASS: YUVS original pixels/identity, 1440p/4K source-size output, format changes and full range
+2026-11-22 13:20:53.597 test[15290:11213204] [VTOpticalFlow] 推理 340x190，光流缓冲 180x135（Revision 1 四分之一像素位移，含填充），原尺寸合成 1920x1080
+Replay VT flow 192p: stable-edge MAE 2.7025 /255 samples 2731489, warm pair mean 18.151ms p95 20.443ms
+VT 光流 340×190 · 原尺寸合成 1920×1080 · 最近 18.6 ms
+2026-11-22 13:20:54.605 test[15290:11213204] [VTOpticalFlow] 推理 454x254，光流缓冲 180x135（Revision 1 四分之一像素位移，含填充），原尺寸合成 1920x1080
+Replay VT flow 256p: stable-edge MAE 1.8278 /255 samples 2731489, warm pair mean 18.101ms p95 22.348ms
+VT 光流 454×254 · 原尺寸合成 1920×1080 · 最近 18.6 ms
+2026-11-22 13:20:55.626 test[15290:11213204] [VTOpticalFlow] 推理 682x382，光流缓冲 180x135（Revision 1 四分之一像素位移，含填充），原尺寸合成 1920x1080
+Replay VT flow 384p: stable-edge MAE 1.2969 /255 samples 2731489, warm pair mean 17.629ms p95 19.785ms
+VT 光流 682×382 · 原尺寸合成 1920×1080 · 最近 17.0 ms
+2026-11-22 13:20:56.659 test[15290:11213204] [VTOpticalFlow] 推理 1024x576，光流缓冲 320x180（Revision 1 四分之一像素位移，含填充），原尺寸合成 1920x1080
+Replay VT flow 576p: stable-edge MAE 0.9490 /255 samples 2731489, warm pair mean 26.079ms p95 28.183ms
+VT 光流 1024×576 · 原尺寸合成 1920×1080 · 最近 25.8 ms
+PASS: VT flow units/direction/padding, analytic warp, static detail, moving midpoint, independent histories and replay

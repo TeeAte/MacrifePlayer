@@ -31,13 +31,15 @@ enum FilePlaybackBufferTests {
         precondition(eightK.capacity * eightK.frameBytes <= 256 * 1_048_576)
         precondition(eightK.readyFrames > 0 && eightK.readyFrames < eightK.capacity)
         precondition((0..<8).map { FilePlaybackBufferPolicy.workerIndex(sequence: $0, workers: 2) }
-            == [0,0,0,0,1,1,1,1])
+            == [0,1,0,1,0,1,0,1])
+        precondition((0..<6).map { FilePlaybackBufferPolicy.workerIndex(sequence: $0, workers: 3) }
+            == [0,1,2,0,1,2])
 
         let queue = BoundedQueue<Int>(capacity: 6)
         precondition(queue.push(1, limit: 2) && queue.push(2, limit: 2))
         precondition(!queue.push(3, timeout: 0.01, limit: 2), "File backpressure must retain old frames")
         precondition(queue.tryPop() == 1 && queue.push(3, limit: 2))
         precondition(queue.tryPop() == 2 && queue.tryPop() == 3)
-        print("PASS: file startup/rebuffer/EOF gate, 4K memory budget, ordered cache-reusing workers and lossless queue backpressure")
+        print("PASS: file startup/rebuffer/EOF gate, 4K memory budget, balanced workers and lossless queue backpressure")
     }
 }

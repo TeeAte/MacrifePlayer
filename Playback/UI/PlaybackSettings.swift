@@ -163,31 +163,44 @@ enum HDRToneMappingMode: String, CaseIterable {
 enum InterpolationBackend: String, CaseIterable {
     case rifeCoreML
     case appleVideoToolbox
+    case vtOpticalFlow
     case metalFX
     case rifeMetalFast
+    case odfVFI
 
     var title: String {
         switch self {
         case .rifeCoreML: return "RIFE（Core ML）"
         case .appleVideoToolbox: return "Apple 系统补帧（VideoToolbox）"
+        case .vtOpticalFlow: return "VT 光流＋原尺寸合成（实验性）"
         case .metalFX: return "MetalFX 补帧（实验性）"
         case .rifeMetalFast: return "RifeMetal Fast（Metal · RIFE 4.25）"
+        case .odfVFI: return "ODF-VFI（Metal · 四阶段）"
         }
     }
+    var usesRifeMetalRuntime: Bool { self == .rifeMetalFast || self == .odfVFI }
+
     var shortTitle: String {
         switch self {
         case .rifeCoreML: return "RIFE"
         case .appleVideoToolbox: return "Apple"
+        case .vtOpticalFlow: return "VT 光流"
         case .metalFX: return "MetalFX"
         case .rifeMetalFast: return "RifeMetal Fast"
+        case .odfVFI: return "ODF-VFI"
         }
     }
 }
 
 enum FlowInferenceResolution: String, CaseIterable {
-    case p576, p720, p1080, p1440
+    case p192, p256, p320, p384, p480, p576, p720, p1080, p1440
     var height: Int {
         switch self {
+        case .p192: return 192
+        case .p256: return 256
+        case .p320: return 320
+        case .p384: return 384
+        case .p480: return 480
         case .p576: return 576
         case .p720: return 720
         case .p1080: return 1080
@@ -230,6 +243,7 @@ enum RIFEModelChoice: String, CaseIterable {
     var availableComputePrecisions: [RIFEComputePrecision] { [.fp16] }
 
     func compiledVariant(resolution: FlowInferenceResolution) -> String? {
+        guard self == .v426 || resolution.height >= 576 else { return nil }
         switch (self, resolution) {
         case (.v426, .p720): return "rife_426_fp16_blocks_extended"
         case (.v426, _): return "rife_426_fp16_\(resolution.height)p_blocks"
@@ -429,7 +443,6 @@ final class PlaybackSettings {
         // 采集卡输入延迟与手动主机30FPS模式
         case fake60FPSOptimization = "macrife.fake60FPSOptimization"
         case captureLowLatencyMode = "macrife.captureLowLatencyMode"
-        case captureTextStability = "macrife.captureTextStability"
 
         // 采集色彩（对标 OBS 的 Color Range / Color Space）
         case captureColorRange = "macrife.captureColorRange"
@@ -453,7 +466,7 @@ final class PlaybackSettings {
             case .rifeRateMode, .volume, .recentFiles, .playbackProgress,
                  .fileBufferSeconds, .fileBufferMemoryMB,
                  // 色彩范围 / 矩阵 / HDR色调映射每帧在渲染前读取即可生效，不需要重建管线
-                 .captureColorRange, .captureColorMatrix, .hdrToneMapping, .captureTextStability:
+                 .captureColorRange, .captureColorMatrix, .hdrToneMapping:
                 return false
             }
         }
@@ -522,7 +535,6 @@ final class PlaybackSettings {
                 return MPText.t("主机 30FPS 模式", "Console 30 FPS mode")
             case .captureLowLatencyMode:
                 return MPText.t("采集卡低延迟", "Capture low latency")
-            case .captureTextStability: return "采集静止文字稳定"
             case .captureColorRange:
                 return MPText.t("采集色彩范围", "Capture color range")
             case .captureColorMatrix:
@@ -584,8 +596,10 @@ final class PlaybackSettings {
         switch backend {
         case .rifeCoreML: profile = "rife.\(rifeModel.rawValue)"
         case .appleVideoToolbox: profile = "apple"
+        case .vtOpticalFlow: profile = "vt.opticalflow"
         case .metalFX: profile = "metalfx"
         case .rifeMetalFast: profile = "rifemetal.fast"
+        case .odfVFI: profile = "odf.vfi"
         }
         return "macrife.interpolation.\(profile).flowResolution"
     }
@@ -593,9 +607,12 @@ final class PlaybackSettings {
     func flowResolution(for backend: InterpolationBackend) -> FlowInferenceResolution {
         if let raw = defaults.string(forKey: flowProfileKey(backend: backend)),
            let value = FlowInferenceResolution(rawValue: raw),
+           (backend.usesRifeMetalRuntime || backend == .vtOpticalFlow || (backend == .rifeCoreML && rifeModel == .v426) || value.height >= 576),
            !(backend == .rifeCoreML && rifeModel == .heavy426 && value == .p1440) { return value }
         // Preserve the previous working inference sizes; old UI scale controls
         // did not select CoreML variants and are not treated as measured settings.
+        if backend == .vtOpticalFlow { return .p384 }
+        if backend == .odfVFI { return .p256 }
         if backend == .rifeMetalFast { return .p1080 }
         return backend == .rifeCoreML ? .p576 : .p720
     }
@@ -611,7 +628,9 @@ final class PlaybackSettings {
 
     var availableFlowResolutions: [FlowInferenceResolution] {
         if interpolationBackend == .rifeCoreML, rifeModel == .heavy426 { return [.p576, .p720, .p1080] }
-        return FlowInferenceResolution.allCases
+        return interpolationBackend.usesRifeMetalRuntime || interpolationBackend == .vtOpticalFlow || (interpolationBackend == .rifeCoreML && rifeModel == .v426)
+            ? FlowInferenceResolution.allCases
+            : [.p576, .p720, .p1080, .p1440]
     }
 
     /// Current compiled RIFE packages have FP16 tensor IO only. VideoToolbox
@@ -622,14 +641,14 @@ final class PlaybackSettings {
     }
 
     var computePrecisionDescription: String {
-        if interpolationBackend == .rifeMetalFast { return "FP16（RifeMetal Fast 固定精度）" }
+        if interpolationBackend.usesRifeMetalRuntime { return "FP16（\(interpolationBackend.shortTitle) 固定精度）" }
         return interpolationBackend == .rifeCoreML ? "FP16 模型（当前模型包）" : "系统管理（不公开 FP16 / FP32 控制）"
     }
 
     var rifeResolution: RIFEModelResolution {
         get {
             switch flowResolution(for: .rifeCoreML) {
-            case .p576: return .sweet
+            case .p192, .p256, .p320, .p384, .p480, .p576: return .sweet
             case .p720: return .normal
             case .p1080: return .quality
             case .p1440: return .top
@@ -855,11 +874,6 @@ final class PlaybackSettings {
         set { setEnum(Key.captureLowLatencyMode, newValue == .off ? .balanced : newValue) }
     }
 
-    var captureTextStability: Bool {
-        get { defaults.object(forKey: Key.captureTextStability.rawValue) == nil ? true : defaults.bool(forKey: Key.captureTextStability.rawValue) }
-        set { defaults.set(newValue,forKey: Key.captureTextStability.rawValue); notify(.captureTextStability) }
-    }
-
     /// 采集输入色彩范围。默认「自动」= 读采集卡上报。
     var captureColorRange: CaptureColorRange {
         get { enumValue(Key.captureColorRange, default: .auto) }
@@ -889,6 +903,7 @@ final class PlaybackSettings {
             defaults.removeObject(forKey: "macrife.interpolation.rife.\(model.rawValue).precision")
         }
         defaults.removeObject(forKey: "macrife.interpolation.apple.flowResolution")
+        defaults.removeObject(forKey: "macrife.interpolation.vt.opticalflow.flowResolution")
         defaults.removeObject(forKey: "macrife.interpolation.metalfx.flowResolution")
         defaults.removeObject(forKey: "macrife.interpolation.rifemetal.fast.flowResolution")
         rifeResolution = .sweet
@@ -914,7 +929,6 @@ final class PlaybackSettings {
         } else {
             fake60FPSOptimization = .off
             captureLowLatencyMode = .balanced
-            captureTextStability = true
         }
     }
 

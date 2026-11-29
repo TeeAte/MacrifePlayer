@@ -485,7 +485,9 @@ final class StatsPanelView: NSView {
             if s.interpolationBackend != .rifeCoreML {
                 lines.append("模型  " + s.interpolationBackend.shortTitle + " · 原帧保持源画质")
                 if s.interpolationBackend == .metalFX { lines.append("实验  估算光流 / 平面深度 · 性能未验证") }
-                lines.append("推理预算  " + s.interpolationFlowResolution.title + " · " + s.computePrecisionDescription)
+                lines.append(s.inputKind == .captureCard && s.interpolationBackend == .appleVideoToolbox
+                    ? "推理尺寸  跟随采集源分辨率 · 全画面补帧"
+                    : "推理预算  " + s.interpolationFlowResolution.title + " · " + s.computePrecisionDescription)
                 lines.append("处理  " + stats.rifeStatusText)
             } else {
                 lines.append("模型  " + (s.interpolationBackend == .rifeCoreML ? s.rifeModel.title : "Apple 系统模型") + " · 光流 " + s.interpolationFlowResolution.title)
@@ -497,6 +499,9 @@ final class StatsPanelView: NSView {
             }
             let countSuffix = stats.rifeInterpolatedFrames > 0 ? "（已插帧 \(stats.rifeInterpolatedFrames) 帧）" : "（插帧管线就绪）"
             lines.append("输出  \(resLine)  \(countSuffix)")
+            if stats.fileBufferCapacity > 0 {
+                lines.append("视频缓存  \(stats.fileBufferFrames)/\(stats.fileBufferCapacity)帧 · 累计回填\(stats.fileRebufferCount)次")
+            }
             lines.append(enhanceLine)
             if d.container.formatName.contains("采集卡") {
                 let pixel = d.video?.pixelFormat ?? "原生像素"
@@ -530,7 +535,7 @@ final class StatsPanelView: NSView {
             } else if s.metalFX == .spatial || s.anime4k == .on {
                 lines.append("状态  ✅ \(familyName) 补帧 (\(targetText)) + 画质增强 全链路活跃")
             } else {
-                lines.append("状态  ✅ \(familyName) AI 补帧活跃运行中 · 输出 \(targetText)")
+                lines.append("状态  ✅ \(familyName) AI 补帧活跃运行中 · 目标 \(targetText)")
             }
         } else {
             lines.append("补帧  关闭（原始帧率直通）")
@@ -602,11 +607,15 @@ final class StatsPanelView: NSView {
         } else {
             lines.append(String(format: "渲染 %6.1f fps    解码 %6.1f fps", s.renderFPS, s.decodeFPS))
         }
-        if let latency = s.capturePipelineLatencyMS {
-            lines.append(String(format: "画面滞后  应用内约 %.1f ms（不含采集卡与屏幕）", latency))
+        if let latency = s.captureSelectionLatencyMS {
+            lines.append(String(format: "取帧滞后  上次 %.1f ms（采集回调时轴→渲染取帧）", latency))
             if let p50 = s.captureLatencyP50MS, let p95 = s.captureLatencyP95MS {
-                lines.append(String(format: "近240帧  延迟 P50 %.1f / P95 %.1f ms", p50, p95))
+                lines.append(String(format: "近240次取帧  滞后 P50 %.1f / P95 %.1f ms", p50, p95))
             }
+            if let age = s.capturePipelineLatencyMS {
+                lines.append(String(format: "画面帧龄  当前 %.1f ms（含等待下一帧；不是模型耗时）", age))
+            }
+            lines.append("测量范围  不含采集卡、USB、GPU呈现和屏幕扫描")
             lines.append("采集管线  " + s.captureProcessingDepth)
         }
         lines.append("帧    已解码 \(s.decodedFrames)  已上屏 \(s.presentedFrames)  丢帧 \(s.droppedFrames)")

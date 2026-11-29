@@ -1,0 +1,37 @@
+{
+  "source": "/Users/teeate/Library/Application Support/MacrifePlayer/Models/coreml/rife_426_fp16_576p_blocks",
+  "model": "RIFE4.26 FP16",
+  "tiers": {
+    "192": {
+      "width": 384,
+      "height": 192
+    },
+    "256": {
+      "width": 512,
+      "height": 256
+    },
+    "320": {
+      "width": 576,
+      "height": 320
+    },
+    "384": {
+      "width": 704,
+      "height": 384
+    },
+    "480": {
+      "width": 896,
+      "height": 512
+    }
+  },
+  "source_weights": {
+    "encode": "b1648bed2de2a6292a31c8810143c5cd7fa856dbb45110bbe523b2444700bb08",
+    "block0": "ba38a79da979239e7308d24941a0668c69f45e2e661470243e94455894888ac8",
+    "block1": "5c2e696407394881e9efb3a08d0124669bf04c6450d7d22191e88dbc186a472c",
+    "block2": "6f55ee471e17ce61e7aa90c780ae6d5d3ce160ab04711e66b3d9866f44221519",
+    "block3": "b8c2c39d53e3f1904547d93638bae78f5d19c18cfd007e1ff6ee3f98aabf26b1",
+    "block4": "f6ac36fe95d951cd1a3f7eeb2f292e1d82c7eaf093092c496bd7d9b5e06240d8"
+  },
+  "verification": "At the original 1024x576 grid, all six re-exported CoreML models matched the existing compiled model outputs exactly on the deterministic test input; see verification report.",
+  "compute_units": "all",
+  "instances": 2
+}

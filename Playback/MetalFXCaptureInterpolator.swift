@@ -44,8 +44,7 @@ final class MetalFXCaptureInterpolator {
     }
 
     func interpolate(_ frame: DecodedVideoFrame, sourceFPS: Double, targetFPS: Double,
-                     maxInferenceHeight: Int, restoreSourceSize: Bool = true,
-                     textStabilizer: CaptureTextStabilizer? = nil) -> [DecodedVideoFrame]? {
+                     maxInferenceHeight: Int, restoreSourceSize: Bool = true) -> [DecodedVideoFrame]? {
         processingLock.lock(); defer { processingLock.unlock() }
         guard AppleLowLatencyInterpolator.supports(sourceFPS: sourceFPS, targetFPS: targetFPS), !frame.isHDR else {
             discardSessionHistory()
@@ -70,7 +69,7 @@ final class MetalFXCaptureInterpolator {
             }
             guard let session = storage as? MetalFXCaptureSession else { return nil }
             let start = CACurrentMediaTime()
-            let frames = try session.interpolate(frame, textStabilizer: textStabilizer)
+            let frames = try session.interpolate(frame)
             let count = frames.filter(\.isInterpolated).count
             statsLock.lock()
             generated += count
@@ -81,7 +80,6 @@ final class MetalFXCaptureInterpolator {
             active = true
             status = String(format: "MetalFX 实验性 %dx%d · 估算光流 / 平面深度", session.width, session.height)
             if generated > 0 { status += String(format: " · 处理均耗 %.1f ms", processingSeconds * 1000 / Double(generated)) }
-            if session.hudProtectionActive { status += " · 模型真实中间帧" }
             statsLock.unlock()
             return frames
         } catch {
@@ -123,7 +121,6 @@ private final class MetalFXCaptureSession {
     private let restoreSourceSize: Bool
     private var previous: (frame: DecodedVideoFrame, small: CVPixelBuffer, color: MTLTexture)?
     private var resetHistory = true
-    private(set) var hudProtectionActive = false
 
     init(sourceWidth: Int, sourceHeight: Int, maxInferenceHeight: Int, colorSpaceCode: Int32,
          restoreSourceSize: Bool) throws {
@@ -184,11 +181,10 @@ private final class MetalFXCaptureSession {
     deinit { VTPixelTransferSessionInvalidate(transfer) }
 
     func discardPreviousFrame() {
-        previous = nil; resetHistory = true; hudProtectionActive = false
-
+        previous = nil; resetHistory = true
     }
 
-    func interpolate(_ frame: DecodedVideoFrame, textStabilizer: CaptureTextStabilizer?) throws -> [DecodedVideoFrame] {
+    func interpolate(_ frame: DecodedVideoFrame) throws -> [DecodedVideoFrame] {
         let detail = CVPixelBufferGetPixelFormatType(frame.pixelBuffer) == kCVPixelFormatType_422YpCbCr8_yuvs
             ? try packedConverter.convert(frame.pixelBuffer, fullRange: frame.isFullRange) : frame.pixelBuffer
         let small = try Self.buffer(sourcePool)
@@ -272,10 +268,7 @@ private final class MetalFXCaptureSession {
         if restoreSourceSize {
             references += try resizer.encodeResize(intermediate, to: output, fullRange: false, command: command)
         }
-        if let textStabilizer {
-            _ = try? textStabilizer.encode(previous: prior.frame,current: frame,output: output,
-                outputFullRange: false,command: command)
-        }
+
         try withExtendedLifetime((flow, motionInput, intermediate, prior, frame, detail, small, color, output)) {
             try resizer.finish(command, retaining: references)
         }
@@ -284,7 +277,6 @@ private final class MetalFXCaptureSession {
         }
         previous = (frame, small, color)
         resetHistory = false
-        hudProtectionActive = false
         let middle = DecodedVideoFrame(pixelBuffer: output, pts: (prior.frame.pts + frame.pts) * 0.5,
             isBT709: frame.isBT709, colorSpaceCode: frame.colorSpaceCode, isFullRange: false, isInterpolated: true)
         return [middle, frame]

@@ -1,0 +1,12 @@
+2026-11-22 13:22:27.226 before[15555:11216154] [VTOpticalFlow] 推理 340x190，光流缓冲 180x135（Revision 1 四分之一像素位移，含填充），原尺寸合成 1920x1080
+Replay VT flow 192p: stable-edge MAE 2.7216 /255 samples 2731489, warm pair mean 30.178ms p95 37.768ms
+VT 光流 340×190 · 原尺寸合成 1920×1080 · 最近 22.4 ms
+2026-11-22 13:22:28.578 before[15555:11216154] [VTOpticalFlow] 推理 454x254，光流缓冲 180x135（Revision 1 四分之一像素位移，含填充），原尺寸合成 1920x1080
+Replay VT flow 256p: stable-edge MAE 1.8397 /255 samples 2731489, warm pair mean 26.726ms p95 38.514ms
+VT 光流 454×254 · 原尺寸合成 1920×1080 · 最近 20.0 ms
+2026-11-22 13:22:29.702 before[15555:11216154] [VTOpticalFlow] 推理 682x382，光流缓冲 180x135（Revision 1 四分之一像素位移，含填充），原尺寸合成 1920x1080
+Replay VT flow 384p: stable-edge MAE 1.3053 /255 samples 2731489, warm pair mean 20.737ms p95 25.257ms
+VT 光流 682×382 · 原尺寸合成 1920×1080 · 最近 21.8 ms
+2026-11-22 13:22:30.765 before[15555:11216154] [VTOpticalFlow] 推理 1024x576，光流缓冲 320x180（Revision 1 四分之一像素位移，含填充），原尺寸合成 1920x1080
+Replay VT flow 576p: stable-edge MAE 0.9546 /255 samples 2731489, warm pair mean 30.516ms p95 34.914ms
+VT 光流 1024×576 · 原尺寸合成 1920×1080 · 最近 29.5 ms

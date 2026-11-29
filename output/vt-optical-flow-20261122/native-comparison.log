@@ -1,0 +1,7 @@
+2026-11-22 12:53:01.144 test[12077:11182562] [AppleInterpolation] 会话就绪: 1280x720 → 1920x1080（原帧保留）
+2026-11-22 12:53:02.942 test[12077:11182562] [AppleInterpolation] 会话就绪: 1920x1080 → 1920x1080（原帧保留）
+scaled720 full-frame stable-edge MAE 18.2747 /255 (2731489 samples), model pair mean 8.551ms p95 10.107ms
+Apple 1280x720 补帧 → 1920x1080 · 处理均耗 9.0 ms · 系统真实中间帧
+source-resolution full-frame stable-edge MAE 4.9779 /255 (2731489 samples), model pair mean 94.068ms p95 96.275ms
+Apple 1920x1080 补帧 → 1920x1080 · 处理均耗 98.2 ms · 全画面源分辨率补帧
+PASS: entire-frame source resolution, original identity/pixels, true generated frames and reduced stable-edge error; no text masks

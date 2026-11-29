@@ -1,0 +1,68 @@
+{
+  "date": "2026-11-17",
+  "user_choice": "Keep VideoToolbox; process complete capture source at native resolution; accept higher compute cost",
+  "changes": [
+    "Removed text detection, ROI/mask protection and stationary-text settings from all capture backends",
+    "Capture VideoToolbox uses exact source width/height regardless of stale 720p budget",
+    "No low-resolution intermediate upscaling in capture VideoToolbox",
+    "Hide capture VideoToolbox resolution selector; report actual source-sized processing",
+    "Video-file pipeline retains its independent configuration",
+    "CoreML all compute units and two instances retained"
+  ],
+  "hardware": {
+    "device": "USB3 Video MS2130",
+    "input": "1920x1080 YUVS 60FPS",
+    "content_mode": "Manual console30"
+  },
+  "actual_live_test": {
+    "duration_seconds": 25,
+    "input_fps": 60.21,
+    "output_fps_last_sample": 20.2,
+    "output_fps_overall": 19.78,
+    "generated_frames": 240,
+    "presented_frames": 486,
+    "dropped_frames": 492,
+    "pair_mean_ms": 94.1,
+    "app_latency_p50_ms": 112.5,
+    "app_latency_p95_ms": 125.9,
+    "latency_excludes": "Capture-card electronics, HDMI and display scanout",
+    "automatic_resolution_downgrade": false
+  },
+  "offline_actual_capture_replay": {
+    "input_frames": 16,
+    "width": 1920,
+    "height": 1080,
+    "stable_edge_samples": 2731489,
+    "whole_frame_stable_edge_mae_scaled720": 18.2747,
+    "whole_frame_stable_edge_mae_native1080": 4.9779,
+    "metric": "Luma absolute error vs source-pair mean on stable edges across full frame; no text ROI",
+    "native_pair_mean_ms": 104.503,
+    "native_pair_p95_ms": 121.499,
+    "limitations": "Lower error does not mean pixel-identical output or elimination of all system-model artifacts"
+  },
+  "validation": {
+    "release_arm64_build": "passed",
+    "codesign_deep_strict": "passed",
+    "git_diff_check": "passed",
+    "native_source_replay": "passed",
+    "native_motion_midpoint_and_original_identity": "passed",
+    "independent_file_capture_sessions": "passed",
+    "settings": "10 groups passed",
+    "capture_queue_clock": "19 cases passed",
+    "ui_runtime": "Final app running; user switched to RIFE 576p / 1080p30 during follow-up. Did not override user selection. New Apple settings layout not visually inspected due UI automation timeout."
+  },
+  "binary_sha256": "101ca5d5b4961f99b14c4381a0b709e7d261e8ee9566b6e60bdf74327a904fa5",
+  "artifacts": [
+    "native-live-capture.log",
+    "native-source-test.log",
+    "native-motion-regression.log",
+    "native-replay/native-comparison.png",
+    "player-source",
+    "release-build.log"
+  ],
+  "scope_limits": [
+    "Native capture VideoToolbox verified at 1080p only; other source sizes follow exact dimensions but require hardware/performance testing",
+    "No promise of native VideoToolbox 60FPS on this M1 Pro; measured about20FPS",
+    "MetalFX experimental source sizing was not redesigned in this turn; only obsolete ROI protection removed"
+  ]
+}

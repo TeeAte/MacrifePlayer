@@ -1,0 +1,49 @@
+2026-11-18 15:16:03.636 PipelineTests[62817:7024646] [CoreMLRIFE] Engine init: rife_426_fp16_256p_blocks 模型 512x256, 源 1920x1080
+2026-11-18 15:16:03.751 PipelineTests[62817:7024646] [CoreMLRIFE] Engine init: rife_426_fp16_256p_blocks 模型 512x256, 源 1920x1080
+2026-11-18 15:16:03.802 PipelineTests[62817:7024646] [CoreMLRIFE] 真模型引擎就绪 x2: rife_426_fp16_256p_blocks (1920x1080 源 BT.709)
+2026-11-18 15:16:05.096 PipelineTests[62817:7024647] [CoreMLRIFE] 每实例链路均耗 39.4 ms (准备 4.9; CoreML 23.5 [block 21.5]; Metal 14.0) → 25.4 次/秒
+2026-11-18 15:16:05.142 PipelineTests[62817:7024646] [CoreMLRIFE] 每实例链路均耗 40.3 ms (准备 3.8; CoreML 24.7 [block 22.8]; Metal 13.9) → 24.8 次/秒
+2026-11-18 15:16:06.329 PipelineTests[62817:7024651] [CoreMLRIFE] 每实例链路均耗 39.7 ms (准备 4.3; CoreML 23.9 [block 21.9]; Metal 14.3) → 25.2 次/秒
+2026-11-18 15:16:06.357 PipelineTests[62817:7024646] [CoreMLRIFE] 每实例链路均耗 39.6 ms (准备 4.0; CoreML 23.9 [block 21.8]; Metal 14.3) → 25.3 次/秒
+2026-11-18 15:16:07.925 PipelineTests[62817:7024651] [CoreMLRIFE] 每实例链路均耗 43.4 ms (准备 4.8; CoreML 26.4 [block 24.0]; Metal 15.0) → 23.0 次/秒
+2026-11-18 15:16:07.927 PipelineTests[62817:7024646] [CoreMLRIFE] 每实例链路均耗 43.3 ms (准备 4.0; CoreML 26.8 [block 24.6]; Metal 14.7) → 23.1 次/秒
+2026-11-18 15:16:09.255 PipelineTests[62817:7024651] [CoreMLRIFE] 每实例链路均耗 43.2 ms (准备 4.6; CoreML 26.5 [block 24.0]; Metal 14.7) → 23.2 次/秒
+2026-11-18 15:16:09.292 PipelineTests[62817:7024646] [CoreMLRIFE] 每实例链路均耗 43.3 ms (准备 3.9; CoreML 27.0 [block 24.9]; Metal 14.4) → 23.1 次/秒
+2026-11-18 15:16:10.778 PipelineTests[62817:7024651] [CoreMLRIFE] 每实例链路均耗 44.3 ms (准备 4.7; CoreML 27.2 [block 24.7]; Metal 15.0) → 22.6 次/秒
+2026-11-18 15:16:10.824 PipelineTests[62817:7024646] [CoreMLRIFE] 每实例链路均耗 44.4 ms (准备 4.0; CoreML 27.6 [block 25.3]; Metal 14.9) → 22.5 次/秒
+2026-11-18 15:16:12.311 PipelineTests[62817:7024651] [CoreMLRIFE] 每实例链路均耗 45.0 ms (准备 4.6; CoreML 27.7 [block 25.3]; Metal 15.1) → 22.2 次/秒
+2026-11-18 15:16:12.317 PipelineTests[62817:7024803] [CoreMLRIFE] 每实例链路均耗 44.9 ms (准备 4.3; CoreML 27.8 [block 25.3]; Metal 15.1) → 22.3 次/秒
+2026-11-18 15:16:12.686 PipelineTests[62817:7024651] [CoreMLRIFE] Engine init: rife_426_fp16_576p_blocks 模型 1024x576, 源 1920x1080
+2026-11-18 15:16:12.859 PipelineTests[62817:7024651] [CoreMLRIFE] Engine init: rife_426_fp16_576p_blocks 模型 1024x576, 源 1920x1080
+2026-11-18 15:16:12.937 PipelineTests[62817:7024651] [CoreMLRIFE] 真模型引擎就绪 x2: rife_426_fp16_576p_blocks (1920x1080 源 BT.709)
+2026-11-18 15:16:14.821 PipelineTests[62817:7024651] [CoreMLRIFE] 每实例链路均耗 58.2 ms (准备 3.6; CoreML 41.6 [block 39.3]; Metal 15.8) → 17.2 次/秒
+2026-11-18 15:16:14.880 PipelineTests[62817:7024804] [CoreMLRIFE] 每实例链路均耗 59.7 ms (准备 3.9; CoreML 43.5 [block 40.9]; Metal 15.6) → 16.7 次/秒
+2026-11-18 15:16:16.944 PipelineTests[62817:7024651] [CoreMLRIFE] 每实例链路均耗 63.6 ms (准备 4.2; CoreML 45.1 [block 42.3]; Metal 17.4) → 15.7 次/秒
+2026-11-18 15:16:16.988 PipelineTests[62817:7024804] [CoreMLRIFE] 每实例链路均耗 63.7 ms (准备 4.6; CoreML 45.2 [block 42.2]; Metal 17.4) → 15.7 次/秒
+2026-11-18 15:16:19.335 PipelineTests[62817:7024651] [CoreMLRIFE] 每实例链路均耗 68.3 ms (准备 4.3; CoreML 47.9 [block 45.2]; Metal 19.1) → 14.6 次/秒
+2026-11-18 15:16:19.374 PipelineTests[62817:7024804] [CoreMLRIFE] 每实例链路均耗 68.2 ms (准备 5.0; CoreML 47.9 [block 44.5]; Metal 19.0) → 14.7 次/秒
+2026-11-18 15:16:21.343 PipelineTests[62817:7024651] [CoreMLRIFE] 每实例链路均耗 67.6 ms (准备 4.2; CoreML 47.5 [block 44.8]; Metal 18.9) → 14.8 次/秒
+2026-11-18 15:16:21.390 PipelineTests[62817:7024804] [CoreMLRIFE] 每实例链路均耗 67.5 ms (准备 4.9; CoreML 47.4 [block 44.1]; Metal 18.9) → 14.8 次/秒
+2026-11-18 15:16:23.676 PipelineTests[62817:7024651] [CoreMLRIFE] 每实例链路均耗 69.2 ms (准备 4.4; CoreML 48.2 [block 45.5]; Metal 19.6) → 14.5 次/秒
+2026-11-18 15:16:23.704 PipelineTests[62817:7024804] [CoreMLRIFE] 每实例链路均耗 69.0 ms (准备 5.0; CoreML 48.4 [block 45.0]; Metal 19.3) → 14.5 次/秒
+2026-11-18 15:16:26.054 PipelineTests[62817:7024651] [CoreMLRIFE] 每实例链路均耗 70.5 ms (准备 4.5; CoreML 49.3 [block 46.4]; Metal 19.8) → 14.2 次/秒
+2026-11-18 15:16:26.071 PipelineTests[62817:7024804] [CoreMLRIFE] 每实例链路均耗 70.3 ms (准备 5.1; CoreML 49.1 [block 45.8]; Metal 19.8) → 14.2 次/秒
+2026-11-18 15:16:26.581 PipelineTests[62817:7024651] [CoreMLRIFE] Engine init: rife_426_fp16_blocks_extended 模型 1280x768, 源 1920x1080
+2026-11-18 15:16:26.789 PipelineTests[62817:7024651] [CoreMLRIFE] Engine init: rife_426_fp16_blocks_extended 模型 1280x768, 源 1920x1080
+2026-11-18 15:16:26.921 PipelineTests[62817:7024651] [CoreMLRIFE] 真模型引擎就绪 x2: rife_426_fp16_blocks_extended (1920x1080 源 BT.709)
+2026-11-18 15:16:30.005 PipelineTests[62817:7024646] [CoreMLRIFE] 每实例链路均耗 96.1 ms (准备 8.3; CoreML 73.3 [block 66.5]; Metal 21.4) → 10.4 次/秒
+2026-11-18 15:16:30.052 PipelineTests[62817:7024651] [CoreMLRIFE] 每实例链路均耗 97.7 ms (准备 5.7; CoreML 73.1 [block 68.9]; Metal 23.5) → 10.2 次/秒
+2026-11-18 15:16:33.378 PipelineTests[62817:7024646] [CoreMLRIFE] 每实例链路均耗 103.3 ms (准备 8.0; CoreML 76.6 [block 70.2]; Metal 24.9) → 9.7 次/秒
+2026-11-18 15:16:33.427 PipelineTests[62817:7024651] [CoreMLRIFE] 每实例链路均耗 103.9 ms (准备 5.9; CoreML 76.7 [block 72.2]; Metal 25.7) → 9.6 次/秒
+2026-11-18 15:16:36.661 PipelineTests[62817:7024646] [CoreMLRIFE] 每实例链路均耗 104.7 ms (准备 7.8; CoreML 76.8 [block 70.5]; Metal 26.1) → 9.6 次/秒
+2026-11-18 15:16:36.721 PipelineTests[62817:7024651] [CoreMLRIFE] 每实例链路均耗 105.2 ms (准备 6.3; CoreML 77.3 [block 72.6]; Metal 26.4) → 9.5 次/秒
+2026-11-18 15:16:40.026 PipelineTests[62817:7024646] [CoreMLRIFE] 每实例链路均耗 106.0 ms (准备 7.9; CoreML 77.5 [block 71.1]; Metal 26.8) → 9.4 次/秒
+2026-11-18 15:16:40.093 PipelineTests[62817:7024651] [CoreMLRIFE] 每实例链路均耗 106.6 ms (准备 6.2; CoreML 78.3 [block 73.5]; Metal 26.7) → 9.4 次/秒
+2026-11-18 15:16:43.277 PipelineTests[62817:7024646] [CoreMLRIFE] 每实例链路均耗 106.0 ms (准备 7.8; CoreML 77.6 [block 71.2]; Metal 26.7) → 9.4 次/秒
+2026-11-18 15:16:43.363 PipelineTests[62817:7024651] [CoreMLRIFE] 每实例链路均耗 106.6 ms (准备 6.3; CoreML 78.0 [block 73.0]; Metal 27.0) → 9.4 次/秒
+2026-11-18 15:16:46.596 PipelineTests[62817:7024646] [CoreMLRIFE] 每实例链路均耗 106.4 ms (准备 7.6; CoreML 77.9 [block 71.9]; Metal 26.8) → 9.4 次/秒
+2026-11-18 15:16:46.670 PipelineTests[62817:7024651] [CoreMLRIFE] 每实例链路均耗 106.8 ms (准备 6.7; CoreML 78.2 [block 72.9]; Metal 27.1) → 9.4 次/秒
+["meanPairMS": 47.03588912266746, "pairsPerSecond": 42.47508557254177, "tier": "p256", "p95PairMS": 70.4298333148472, "poolStats": "E0:取367/新2/复用365/转换197 E1:取370/新5/复用365/转换197 帧准备393/复用343/缓存2", "seconds": 8.475556791643612, "pairs": 360]
+["pairs": 360, "meanPairMS": 72.75169583283261, "poolStats": "E0:取367/新2/复用365/转换196 E1:取370/新5/复用365/转换198 帧准备393/复用343/缓存2", "tier": "p576", "pairsPerSecond": 27.476905223811293, "seconds": 13.101912208367139, "p95PairMS": 101.28637502202764]
+["poolStats": "E0:取367/新2/复用365/转换198 E1:取370/新5/复用365/转换196 帧准备393/复用343/缓存2", "p95PairMS": 132.87354167550802, "pairs": 360, "pairsPerSecond": 18.272781217212223, "seconds": 19.701434375019744, "tier": "p720", "meanPairMS": 109.11077754604372]
+PASS: real two-worker CoreML inference, original pixels, full-size midpoints, reset determinism

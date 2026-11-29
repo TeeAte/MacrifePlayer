@@ -1,0 +1,30 @@
+2026-11-22 13:34:29.525 Macrife Player[17599:11238033] [ModelPackageManager] 缓存模型包已就绪: /Users/teeate/Library/Application Support/MacrifePlayer/Models
+
+===== 性能监看（MP_DUMP_STATS）=====
+① 源视频参数
+未打开文件
+② 补帧后（输出）
+补帧  RIFE 2X (RIFE)  ·  目标 48 fps
+模型  RIFE 4.26 · 光流 720p
+精度  FP16 模型（当前模型包）
+保护  转场保护 开 (30%)  ·  静帧跳过 开
+输出  —  （插帧管线就绪）
+视频缓存  0/120帧 · 累计回填0次
+增强  MetalFX 关闭  ·  Anime4K 关闭
+解码  硬解
+状态  正在预计算并填充视频缓存 · 目标 48 fps
+③ 性能参数
+渲染    0.0 fps    解码    0.0 fps
+帧    已解码 0  已上屏 0  丢帧 0
+队列  视频包 0/200  音频包 0/128  帧 0/120
+音画  时钟 0.00s  末帧 0.00s  偏差 +0.000s  ·  墙钟
+资源  CPU 0.0%  内存 RSS 129 / 足迹 95 / 压缩 3 MB  ·  GPU Apple M1 Pro
+状态  空闲
+
+  panelVisible: true
+
+---- 字幕层 ----
+引擎    无字幕
+已上传  （尚未绘制过字幕层）
+
+===== 结束 =====

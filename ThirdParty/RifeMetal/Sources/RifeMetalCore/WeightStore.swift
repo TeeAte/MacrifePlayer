@@ -25,12 +25,20 @@ public final class WeightStore {
         }
 
         let version = data.readUInt32LE(at: 4)
-        guard version == 1 else { throw WeightStoreError.unsupportedVersion(version) }
+        guard version == 1 || version == 2 else { throw WeightStoreError.unsupportedVersion(version) }
 
         let headerLen = Int(data.readUInt32LE(at: 8))
         guard data.count >= 12 + headerLen else { throw WeightStoreError.fileTooSmall }
         let headerData = data.subdata(in: 12..<(12 + headerLen))
 
+        if version == 2 {
+            let raw = try JSONSerialization.jsonObject(with: headerData) as? [String: Any] ?? [:]
+            let payloadStart = ((12 + headerLen + 15) / 16) * 16
+            guard data.count >= payloadStart else { throw WeightStoreError.fileTooSmall }
+            try FourStageGraphContract.validate(raw: raw,
+                alignment: data.subdata(in: (12 + headerLen)..<payloadStart),
+                payloadBytes: data.count - payloadStart)
+        }
         let decoder = JSONDecoder()
         do {
             self.header = try decoder.decode(RifeWeightHeader.self, from: headerData)

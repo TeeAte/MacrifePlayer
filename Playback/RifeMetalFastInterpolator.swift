@@ -3,10 +3,24 @@ import CoreVideo
 import VideoToolbox
 import QuartzCore
 import RifeMetal
+import CryptoKit
+
+enum RifeMetalModelProfile {
+    case rife425, odfVFI
+    var name: String { self == .odfVFI ? "ODF-VFI" : "RifeMetal Fast" }
+    var detail: String { self == .odfVFI ? "RIFE 4.25 四阶段 FP16" : "RIFE 4.25 FP16" }
+    var resource: String { self == .odfVFI ? "odf-vfi-fourstage" : "rife-v4.25" }
+}
 
 /// Owned by the video processing thread. A stream retains the previous frame's
 /// encoder features; UI/display threads only read the separately locked snapshot.
 final class RifeMetalFastInterpolator {
+    private let model: RifeMetalModelProfile
+    init(model: RifeMetalModelProfile = .rife425) {
+        self.model = model
+        status = model.name + " 待命"
+    }
+
     private let processingLock = NSLock()
     private let statsLock = NSLock()
     private var session: RifeMetalFastSession?
@@ -27,7 +41,7 @@ final class RifeMetalFastInterpolator {
         processingLock.lock(); defer { processingLock.unlock() }
         session = nil; configurationKey = ""; failures.removeAll()
         statsLock.lock()
-        generated = 0; elapsed = 0; status = "RifeMetal Fast 待命"; active = false
+        generated = 0; elapsed = 0; status = model.name + " 待命"; active = false
         processingWindow.reset()
         statsLock.unlock()
     }
@@ -46,7 +60,7 @@ final class RifeMetalFastInterpolator {
         guard AppleLowLatencyInterpolator.supports(sourceFPS: sourceFPS, targetFPS: targetFPS),
               !frame.isHDR else {
             session?.discardPreviousFrame()
-            setStatus("RifeMetal Fast 仅支持 SDR 2X，使用 Core ML RIFE 回退")
+            setStatus(model.name + " 仅支持 SDR 2X，使用 Core ML RIFE 回退")
             return nil
         }
         let width = CVPixelBufferGetWidth(frame.pixelBuffer)
@@ -57,7 +71,7 @@ final class RifeMetalFastInterpolator {
             if configurationKey != key {
                 session = nil
                 session = try RifeMetalFastSession(sourceWidth: width, sourceHeight: height,
-                    maxInputHeight: maxInputHeight, colorSpaceCode: frame.colorSpaceCode)
+                    maxInputHeight: maxInputHeight, colorSpaceCode: frame.colorSpaceCode, model: model)
                 configurationKey = key
                 statsLock.lock(); processingWindow.reset(); statsLock.unlock()
             }
@@ -72,13 +86,13 @@ final class RifeMetalFastInterpolator {
                 elapsed += duration; processingWindow.record(duration / Double(count))
             }
             active = true
-            status = "RifeMetal Fast · RIFE 4.25 FP16 · 原尺寸合成 \(session.width)×\(session.height) · 光流 \(session.flowWidth)×\(session.flowHeight)"
+            status = "\(model.name) · \(model.detail) · 原尺寸合成 \(session.width)×\(session.height) · 光流 \(session.flowWidth)×\(session.flowHeight)"
             status += count > 0 ? String(format: " · 处理均耗 %.1f ms", elapsed * 1000 / Double(generated)) : " · 首帧缓存就绪"
             statsLock.unlock()
             return frames
         } catch {
             session = nil; configurationKey = ""
-            let failure = "RifeMetal Fast 不可用，使用 Core ML RIFE 回退：\(error.localizedDescription)"
+            let failure = "\(model.name) 不可用，使用 Core ML RIFE 回退：\(error.localizedDescription)"
             failures[key] = failure
             setStatus(failure)
             NSLog("[RifeMetalFast] %@", error.localizedDescription)
@@ -94,9 +108,10 @@ final class RifeMetalFastInterpolator {
 private final class RifeMetalFastSession {
     let width: Int
     let height: Int
-    private let inferenceDivisor: Int
-    var flowWidth: Int { ((width + 64 * inferenceDivisor - 1) / (64 * inferenceDivisor)) * 64 }
-    var flowHeight: Int { ((height + 64 * inferenceDivisor - 1) / (64 * inferenceDivisor)) * 64 }
+    private let inferenceDivisor: Double
+    private var paddingMultiple: Int { Int((64 * inferenceDivisor).rounded()) }
+    var flowWidth: Int { ((width + paddingMultiple - 1) / paddingMultiple) * 64 }
+    var flowHeight: Int { ((height + paddingMultiple - 1) / paddingMultiple) * 64 }
     private let stream: RifeStream
     private let inputPool: CVPixelBufferPool
     private let middlePool: CVPixelBufferPool
@@ -105,10 +120,12 @@ private final class RifeMetalFastSession {
     private let outputTransfer: VTPixelTransferSession
     private var previousPTS: Double?
 
-    init(sourceWidth: Int, sourceHeight: Int, maxInputHeight: Int, colorSpaceCode: Int32) throws {
+    init(sourceWidth: Int, sourceHeight: Int, maxInputHeight: Int, colorSpaceCode: Int32, model: RifeMetalModelProfile) throws {
         let size = InferenceGeometry.fit(sourceWidth: sourceWidth, sourceHeight: sourceHeight, maxHeight: maxInputHeight)
         width = sourceWidth; height = sourceHeight
-        inferenceDivisor = min(16, max(4, Int(ceil(4.0 * Double(sourceHeight) / Double(size.height)))))
+        // The UI budget already specifies the inference grid. Applying Fast's
+        // default 4x reduction again turned a 576p choice into a 192p flow map.
+        inferenceDivisor = min(16, max(1, ceil(64 * Double(sourceHeight) / Double(size.height)) / 64))
         inputPool = try Self.pool(width: sourceWidth, height: sourceHeight, format: kCVPixelFormatType_32BGRA)
         middlePool = try Self.pool(width: sourceWidth, height: sourceHeight, format: kCVPixelFormatType_32BGRA)
         outputPool = try Self.pool(width: sourceWidth, height: sourceHeight,
@@ -117,10 +134,19 @@ private final class RifeMetalFastSession {
         // force unwrap, so a malformed app can use the normal RIFE fallback.
         guard let resources = Bundle.main.resourceURL,
               let weights = Bundle(url: resources.appendingPathComponent("RifeMetal_RifeMetal.bundle")),
-              let modelURL = weights.url(forResource: "rife-v4.25", withExtension: "rmw"),
+              let modelURL = weights.url(forResource: model.resource, withExtension: "rmw"),
               let kernels = Bundle(url: resources.appendingPathComponent("RifeMetal_RifeMetalCore.bundle")),
               kernels.url(forResource: "default", withExtension: "metallib") != nil else {
             throw Failure.unavailable("缺少内置 RIFE 4.25 权重或 Metal 内核")
+        }
+        if model == .odfVFI {
+            // Freeze the evaluated upstream candidate; arbitrary four-stage
+            // containers must not masquerade as the ODF model.
+            let digest = SHA256.hash(data: try Data(contentsOf: modelURL, options: .alwaysMapped))
+                .map { String(format: "%02x", $0) }.joined()
+            guard digest == "729ea555016da98e207bc4570e0be81dddbbd37302f7330c89696da798fba22d" else {
+                throw Failure.unavailable("ODF-VFI 四阶段权重校验失败")
+            }
         }
         let configuration = RifeConfiguration(modelURL: modelURL, qualityTier: .fast,
                                               inferenceDivisor: inferenceDivisor)

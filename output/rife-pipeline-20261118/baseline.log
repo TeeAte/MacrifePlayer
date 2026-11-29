@@ -1,0 +1,46 @@
+Tests/CoreMLPipelineTests.swift:89:38: warning: call to main actor-isolated local function 'pair(_:worker:)' in a synchronous nonisolated context [#ActorIsolatedCall]
+ 69 |             precondition(engine.isReady(settings: settings, sourceWidth: width, sourceHeight: height,
+ 70 |                 fullRange: full, colorSpaceCode: matrix, is10Bit: false), engine.activeStateText)
+ 71 |             func pair(_ index: Int, worker: Int) -> [DecodedVideoFrame] {
+    |                  |- note: calls to local function 'pair(_:worker:)' from outside of its actor context are implicitly asynchronous
+    |                  `- note: main actor isolation inferred from enclosing context
+ 72 |                 let i = index % 15, f0 = frames[i], f1 = frames[i + 1]
+ 73 |                 return engine.runPair(workerIndex: worker, f0: f0, f1: f1,
+    :
+ 87 |                     autoreleasepool {
+ 88 |                         let t = CACurrentMediaTime()
+ 89 |                         let result = pair(index, worker: index % 2)
+    |                                      `- warning: call to main actor-isolated local function 'pair(_:worker:)' in a synchronous nonisolated context [#ActorIsolatedCall]
+ 90 |                         let elapsed = (CACurrentMediaTime() - t) * 1000
+ 91 |                         precondition(result.count == 2 && result[1].isInterpolated, "A real neural midpoint must be produced")
+
+Tests/CoreMLPipelineTests.swift:95:48: warning: call to main actor-isolated local function 'pixels' in a synchronous nonisolated context [#ActorIsolatedCall]
+ 38 |                 isBT709: matrix != 0, colorSpaceCode: matrix, isFullRange: full)
+ 39 |         }
+ 40 |         func pixels(_ pb: CVPixelBuffer) -> Data {
+    |              |- note: calls to local function 'pixels' from outside of its actor context are implicitly asynchronous
+    |              `- note: main actor isolation inferred from enclosing context
+ 41 |             CVPixelBufferLockBaseAddress(pb, .readOnly)
+ 42 |             defer { CVPixelBufferUnlockBaseAddress(pb, .readOnly) }
+    :
+ 93 |                         precondition(CVPixelBufferGetWidth(result[1].pixelBuffer) == width)
+ 94 |                         precondition(CVPixelBufferGetHeight(result[1].pixelBuffer) == height)
+ 95 |                         let dump = index < 4 ? pixels(result[1].pixelBuffer) : nil
+    |                                                `- warning: call to main actor-isolated local function 'pixels' in a synchronous nonisolated context [#ActorIsolatedCall]
+ 96 |                         resultLock.lock(); times.append(elapsed)
+ 97 |                         if let dump { outputs[index] = dump }
+
+[#ActorIsolatedCall]: <https://docs.swift.org/compiler/documentation/diagnostics/actor-isolated-call>
+2026-11-18 14:58:34.178 PipelineTests[61178:7008439] [CoreMLRIFE] Engine init: rife_426_fp16_256p_blocks 模型 512x256, 源 1920x1080
+2026-11-18 14:58:34.258 PipelineTests[61178:7008439] [CoreMLRIFE] Engine init: rife_426_fp16_256p_blocks 模型 512x256, 源 1920x1080
+2026-11-18 14:58:34.260 PipelineTests[61178:7008439] [CoreMLRIFE] 真模型引擎就绪 x2: rife_426_fp16_256p_blocks (1920x1080 源 BT.709)
+2026-11-18 14:58:36.813 PipelineTests[61178:7008582] [CoreMLRIFE] Engine init: rife_426_fp16_576p_blocks 模型 1024x576, 源 1920x1080
+2026-11-18 14:58:36.894 PipelineTests[61178:7008582] [CoreMLRIFE] Engine init: rife_426_fp16_576p_blocks 模型 1024x576, 源 1920x1080
+2026-11-18 14:58:36.898 PipelineTests[61178:7008582] [CoreMLRIFE] 真模型引擎就绪 x2: rife_426_fp16_576p_blocks (1920x1080 源 BT.709)
+2026-11-18 14:58:40.805 PipelineTests[61178:7008440] [CoreMLRIFE] Engine init: rife_426_fp16_blocks_extended 模型 1280x768, 源 1920x1080
+2026-11-18 14:58:40.885 PipelineTests[61178:7008440] [CoreMLRIFE] Engine init: rife_426_fp16_blocks_extended 模型 1280x768, 源 1920x1080
+2026-11-18 14:58:40.890 PipelineTests[61178:7008440] [CoreMLRIFE] 真模型引擎就绪 x2: rife_426_fp16_blocks_extended (1920x1080 源 BT.709)
+["seconds": 0.3213658749591559, "pairs": 30, "meanPairMS": 21.160087497749675, "poolStats": "E0:取36/新2/复用34/转换54 E1:取34/新2/复用32/转换51", "tier": "p256", "p95PairMS": 24.606999999377877, "pairsPerSecond": 93.35154208209835]
+["meanPairMS": 62.48476944941407, "p95PairMS": 74.94508335366845, "poolStats": "E0:取36/新2/复用34/转换54 E1:取34/新2/复用32/转换51", "tier": "p576", "pairs": 30, "pairsPerSecond": 31.05442585781852, "seconds": 0.9660458749858662]
+["pairsPerSecond": 18.236670956180294, "meanPairMS": 108.03157638874836, "pairs": 30, "p95PairMS": 126.32283329730853, "poolStats": "E0:取36/新2/复用34/转换54 E1:取34/新2/复用32/转换51", "tier": "p720", "seconds": 1.6450370833626948]
+PASS: real two-worker CoreML inference, original pixels, full-size midpoints, reset determinism

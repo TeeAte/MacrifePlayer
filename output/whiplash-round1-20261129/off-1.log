@@ -1,0 +1,69 @@
+sandbox_extension_issue_file_to_process failed for /tmp/macrife-round1-1129/dd/Build/Products/Release/Macrife Player.app: 1 (Operation not permitted)
+2026-11-29 21:56:33.651 Macrife Player[63713:417519] [ModelPackageManager] 缓存模型包已就绪: /Users/teeate/Library/Application Support/MacrifePlayer/Models
+[PlaybackEngine] 字幕：这个文件没有字幕轨
+[PlaybackEngine] 视频解码器已建立: h264 (硬解 VideoToolbox) [MTS/隔行提示: false, 时间轴重建: false]
+[PlaybackEngine] 音频输出已启动: 48000.0Hz / 2ch
+[PlaybackEngine] 已打开 aespa - Whiplash.mp4 — mov,mp4,m4a,3gp,3g2,mj2 · 03:10 · h264 4096x2304 @24.000 fps · aac 48000 Hz / 2 ch
+[PlaybackEngine] 状态变迁: opening -> playing
+[PlaybackEngine] 保活：已持有电源断言（MacrifePlayer 播放中）
+[PlaybackEngine] 首帧上屏 pts=0.000s (音视频时钟基准已绝对对齐)
+2026-11-29 21:56:36.379 Macrife Player[63713:417517] [CPU] 14.6% | RSS 316 MB | 足迹 272 MB | 上屏 49 | 时钟 2.00s
+2026-11-29 21:56:38.378 Macrife Player[63713:417517] [MEM] 足迹 280 MB | RSS 324 MB | 压缩 0 MB | 帧队列 56 视频包 22 | 上屏 97 插帧 0 | 
+2026-11-29 21:56:38.380 Macrife Player[63713:417517] [CPU] 15.1% | RSS 324 MB | 足迹 280 MB | 上屏 97 | 时钟 4.01s
+2026-11-29 21:56:40.578 Macrife Player[63713:417517] [CPU] 15.7% | RSS 361 MB | 足迹 317 MB | 上屏 150 | 时钟 6.21s
+2026-11-29 21:56:42.380 Macrife Player[63713:417517] [MEM] 足迹 327 MB | RSS 371 MB | 压缩 0 MB | 帧队列 56 视频包 16 | 上屏 193 插帧 0 | 
+2026-11-29 21:56:42.778 Macrife Player[63713:417517] [CPU] 14.4% | RSS 373 MB | 足迹 329 MB | 上屏 203 | 时钟 8.40s
+2026-11-29 21:56:44.778 Macrife Player[63713:417517] [CPU] 10.0% | RSS 382 MB | 足迹 338 MB | 上屏 251 | 时钟 10.42s
+2026-11-29 21:56:46.578 Macrife Player[63713:417517] [MEM] 足迹 337 MB | RSS 380 MB | 压缩 0 MB | 帧队列 56 视频包 25 | 上屏 294 插帧 0 | 
+2026-11-29 21:56:46.778 Macrife Player[63713:417517] [CPU] 14.7% | RSS 381 MB | 足迹 338 MB | 上屏 299 | 时钟 12.42s
+2026-11-29 21:56:48.978 Macrife Player[63713:417517] [CPU] 14.3% | RSS 392 MB | 足迹 348 MB | 上屏 352 | 时钟 14.61s
+2026-11-29 21:56:50.781 Macrife Player[63713:417517] [MEM] 足迹 350 MB | RSS 393 MB | 压缩 0 MB | 帧队列 56 视频包 24 | 上屏 395 插帧 0 | 
+2026-11-29 21:56:51.178 Macrife Player[63713:417517] [CPU] 15.1% | RSS 393 MB | 足迹 350 MB | 上屏 405 | 时钟 16.82s
+2026-11-29 21:56:53.378 Macrife Player[63713:417517] [CPU] 14.1% | RSS 396 MB | 足迹 353 MB | 上屏 457 | 时钟 19.02s
+2026-11-29 21:56:54.978 Macrife Player[63713:417517] [MEM] 足迹 354 MB | RSS 397 MB | 压缩 0 MB | 帧队列 56 视频包 23 | 上屏 496 插帧 0 | 
+2026-11-29 21:56:55.578 Macrife Player[63713:417517] [CPU] 17.2% | RSS 397 MB | 足迹 354 MB | 上屏 510 | 时钟 21.23s
+2026-11-29 21:56:57.778 Macrife Player[63713:417517] [CPU] 14.2% | RSS 396 MB | 足迹 353 MB | 上屏 563 | 时钟 23.42s
+2026-11-29 21:56:58.979 Macrife Player[63713:417517] [MEM] 足迹 355 MB | RSS 398 MB | 压缩 0 MB | 帧队列 56 视频包 17 | 上屏 592 插帧 0 | 
+2026-11-29 21:56:59.778 Macrife Player[63713:417517] [CPU] 16.0% | RSS 399 MB | 足迹 355 MB | 上屏 611 | 时钟 25.44s
+2026-11-29 21:57:01.978 Macrife Player[63713:417517] [CPU] 15.5% | RSS 399 MB | 足迹 356 MB | 上屏 664 | 时钟 27.63s
+2026-11-29 21:57:03.178 Macrife Player[63713:417517] [MEM] 足迹 354 MB | RSS 398 MB | 压缩 0 MB | 帧队列 56 视频包 16 | 上屏 693 插帧 0 | 
+2026-11-29 21:57:03.978 Macrife Player[63713:417517] [CPU] 14.4% | RSS 371 MB | 足迹 320 MB | 上屏 712 | 时钟 29.63s
+
+===== 性能监看（MP_DUMP_STATS）=====
+① 源视频参数
+aespa - Whiplash.mp4  ·  QuickTime / MOV
+03:10  ·  总码率 50.85 Mb/s  ·  1.21 GB  ·  流 2（V1/A1/S0）
+视频  h264 Main L5.1  4096x2304  24 fps
+像素 yuv420p  ·  码率 50.34 Mb/s  ·  色彩 bt709/bt709/bt709/tv
+音频  aac LC  48000 Hz · 2 ch (stereo) · fltp
+音轨  English · aac (2ch) [默认]
+② 补帧后（输出）
+补帧  关闭（原始帧率直通）
+模型  RIFE 4.26 · 光流 720p
+精度  FP16 模型（当前模型包）
+保护  转场保护 开 (30%)  ·  静帧跳过 开
+输出  4096x2304
+增强  MetalFX 关闭  ·  Anime4K 关闭
+解码  硬解（VideoToolbox · h264）
+反交错  智能反交错 (MTS 50i/60i 2X 倍频)
+状态  增强链路全关（输出 = 源帧率）
+③ 性能参数
+渲染   24.7 fps    解码   23.7 fps
+帧    已解码 815  已上屏 753  丢帧 0
+队列  视频包 16/200  音频包 128/128  帧 56/56
+音画  时钟 31.33s  末帧 31.33s  偏差 -0.004s  ·  音频主时钟
+资源  CPU 0.0%  内存 RSS 374 / 足迹 322 / 压缩 0 MB  ·  GPU Apple M1 Pro
+状态  播放中
+
+  panelVisible: true
+
+---- 字幕层 ----
+引擎    无字幕
+已上传  （尚未绘制过字幕层）
+主动     31.329s · 没有渲染器，取不到位图
+
+===== 结束 =====
+2026-11-29 21:57:05.978 Macrife Player[63713:417517] [CPU] 14.1% | RSS 374 MB | 足迹 322 MB | 上屏 760 | 时钟 31.64s
+[PlaybackEngine] 状态变迁: playing -> idle
+[PlaybackEngine] 保活：已释放电源断言
+2026-11-29 21:57:06.745 Macrife Player[63713:417517] [FilePlaybackTrace] events 7354 overflow 0

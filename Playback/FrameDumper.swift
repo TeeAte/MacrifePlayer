@@ -26,6 +26,49 @@ enum FrameDumper {
 
     private static let lock = NSLock()
     private static var alreadyDumped = false
+    private static let captureDirectory = ProcessInfo.processInfo.environment["MP_CAPTURE_SAMPLE_DIR"]
+    private static let captureSampleQueue = DispatchQueue(label: "macrife.capture.sample-export")
+    private static var captureSampleCount = 0
+    private static let captureConverter = Packed422GPUConverter()
+
+    /// Opt-in, bounded diagnostic of the actual Player input after cadence selection.
+    /// Export costs invalidate throughput measurements during this short sample.
+    static func sampleCaptureIfRequested(_ frame: DecodedVideoFrame) {
+        guard let folder = captureDirectory, !folder.isEmpty, frame.pts >= 3 else { return }
+        lock.lock()
+        guard captureSampleCount < 16 else { lock.unlock(); return }
+        let index = captureSampleCount
+        captureSampleCount += 1
+        lock.unlock()
+        captureSampleQueue.async {
+            do {
+                let source = frame.pixelBuffer
+                let pb = CVPixelBufferGetPixelFormatType(source) == kCVPixelFormatType_422YpCbCr8_yuvs
+                    ? try captureConverter.convert(source, fullRange: frame.isFullRange) : source
+                guard CVPixelBufferGetPlaneCount(pb) == 2,
+                      [kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, kCVPixelFormatType_420YpCbCr8BiPlanarFullRange]
+                        .contains(CVPixelBufferGetPixelFormatType(pb)) else { return }
+                try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+                CVPixelBufferLockBaseAddress(pb, .readOnly)
+                var bytes = Data()
+                for plane in 0..<2 {
+                    let width = CVPixelBufferGetWidthOfPlane(pb, plane) * (plane == 0 ? 1 : 2)
+                    let stride = CVPixelBufferGetBytesPerRowOfPlane(pb, plane)
+                    let base = CVPixelBufferGetBaseAddressOfPlane(pb, plane)!
+                    for row in 0..<CVPixelBufferGetHeightOfPlane(pb, plane) {
+                        bytes.append(base.advanced(by: row * stride).assumingMemoryBound(to: UInt8.self), count: width)
+                    }
+                }
+                CVPixelBufferUnlockBaseAddress(pb, .readOnly)
+                try bytes.write(to: URL(fileURLWithPath: "\(folder)/source-\(index).nv12"))
+                let info: [String: Any] = ["width": CVPixelBufferGetWidth(pb), "height": CVPixelBufferGetHeight(pb),
+                    "pts": frame.pts, "fullRange": frame.isFullRange, "colorSpaceCode": frame.colorSpaceCode]
+                try JSONSerialization.data(withJSONObject: info, options: .prettyPrinted)
+                    .write(to: URL(fileURLWithPath: "\(folder)/source-\(index).json"))
+                log("采集样本 \(index): \(CVPixelBufferGetWidth(pb))×\(CVPixelBufferGetHeight(pb))")
+            } catch { log("采集样本导出失败: \(error)") }
+        }
+    }
 
     /// 目标 pts（秒）。默认 0 = 导出第一帧。
     private static let targetPTS: Double = {

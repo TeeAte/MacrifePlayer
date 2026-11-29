@@ -8,9 +8,17 @@
 		<data>
 		A/vFQBPFUmKzZDtgXuH6yV18IjA=
 		</data>
+		<key>Resources/Notices/ODF-VFI-MIT.txt</key>
+		<data>
+		06vwbDw5P1HFeBJ1GW8n9QTVHMo=
+		</data>
 		<key>Resources/Notices/THIRD-PARTY.md</key>
 		<data>
 		k0PPLBgv1+uV94CHzgHJJlwmp58=
+		</data>
+		<key>Resources/odf-vfi-fourstage.rmw</key>
+		<data>
+		nXIBPlz2L49gyXbpLtA/uJFlhZ4=
 		</data>
 		<key>Resources/rife-v4.25.rmw</key>
 		<data>
@@ -26,11 +34,25 @@
 			rzbA8E7REfa0t0gQH6Xn9BsN+tAIJq3Mb6IN2LeQt6I=
 			</data>
 		</dict>
+		<key>Resources/Notices/ODF-VFI-MIT.txt</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			VCRCd/vYSf5269t7fd4xRHDmBjq951C2KmlWiyFZ7dg=
+			</data>
+		</dict>
 		<key>Resources/Notices/THIRD-PARTY.md</key>
 		<dict>
 			<key>hash2</key>
 			<data>
 			nePWE5GcLBVzRgGjxzgWtqiYrfbfIhNhz+gIZbkHMR0=
+			</data>
+		</dict>
+		<key>Resources/odf-vfi-fourstage.rmw</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			cp6lVQFtqY4ge8RXDgvoHd2703MC9zMMiWltp5j7oi0=
 			</data>
 		</dict>
 		<key>Resources/rife-v4.25.rmw</key>

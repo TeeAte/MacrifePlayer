@@ -4,6 +4,7 @@ import Foundation
 @main
 enum CaptureLatencyTests {
     static func main() {
+        testLatencyMeasurementSeparatesSelectionAndFrameAge()
         testNewestFramesAndCapacityChanges()
         testBlockingProducerWakesOnPop()
         testCloseWakesConsumerAndReopenClearsFrames()
@@ -23,7 +24,35 @@ enum CaptureLatencyTests {
         testCaptureTimestampEpochChanges()
         testFileAndCaptureFrameContexts()
         testProcessingCostRecoversAfterColdStart()
-        print("PASS: 19 capture/context regression tests")
+        print("PASS: 20 capture/context regression tests")
+    }
+
+    static func testLatencyMeasurementSeparatesSelectionAndFrameAge() {
+        var tracker = CaptureLatencyTracker()
+        assert(tracker.snapshot(hostTime: 100).selectedMS == nil)
+        tracker.receive(pts: 10, hostTime: 100)
+        tracker.select(pts: 9.98, hostTime: 100.01)
+        let first = tracker.snapshot(hostTime: 100.01)
+        assert(abs(first.selectedMS! - 30) < 0.000001)
+        // No new input or display selection: stale picture age grows, but the
+        // measured delay and its percentiles must not grow with panel polling.
+        let stalled = tracker.snapshot(hostTime: 105)
+        assert(abs(stalled.heldFrameAgeMS! - 5020) < 0.000001)
+        assert(stalled.selectedMS == first.selectedMS && stalled.p95MS == first.p95MS)
+        for _ in 0..<100 { _ = tracker.snapshot(hostTime: 110) }
+        assert(tracker.snapshot(hostTime: 110).p50MS == first.p50MS)
+        // A genuinely delayed selected frame stays visible in the diagnostics.
+        tracker.receive(pts: 11, hostTime: 101)
+        tracker.select(pts: 10.8, hostTime: 101.02)
+        assert(abs(tracker.snapshot(hostTime: 101.02).selectedMS! - 220) < 0.000001)
+        // Frame ages at selection preserve the existing capture-clock estimate.
+        tracker.reset(); tracker.receive(pts: 20, hostTime: 200)
+        tracker.select(pts: 19.98, hostTime: 200.008)
+        assert(abs(tracker.snapshot(hostTime: 200.008).selectedMS! - 28) < 0.000001)
+        tracker.receive(pts: 0, hostTime: 201) // input epoch restart
+        assert(tracker.snapshot(hostTime: 201).selectedMS == nil)
+        tracker.receive(pts: .nan, hostTime: .infinity)
+        assert(tracker.snapshot(hostTime: 201).p95MS == nil)
     }
 
     static func testProcessingCostRecoversAfterColdStart() {

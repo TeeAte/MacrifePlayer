@@ -1,0 +1,78 @@
+{
+  "encode": {
+    "feat": {
+      "mae": 0.0,
+      "mean_abs_reference": 0.25168725848197937
+    }
+  },
+  "block0": {
+    "flow": {
+      "mae": 0.0,
+      "mean_abs_reference": 2.0724847316741943
+    },
+    "mask": {
+      "mae": 0.0,
+      "mean_abs_reference": 2.8868041038513184
+    },
+    "feat": {
+      "mae": 0.0,
+      "mean_abs_reference": 0.21301540732383728
+    }
+  },
+  "block1": {
+    "flow": {
+      "mae": 0.0,
+      "mean_abs_reference": 0.010760027915239334
+    },
+    "mask": {
+      "mae": 0.0,
+      "mean_abs_reference": 1.8790318965911865
+    },
+    "feat": {
+      "mae": 0.0,
+      "mean_abs_reference": 0.0953761488199234
+    }
+  },
+  "block2": {
+    "flow": {
+      "mae": 0.0,
+      "mean_abs_reference": 0.09689709544181824
+    },
+    "mask": {
+      "mae": 0.0,
+      "mean_abs_reference": 3.4418294429779053
+    },
+    "feat": {
+      "mae": 0.0,
+      "mean_abs_reference": 0.22113607823848724
+    }
+  },
+  "block3": {
+    "flow": {
+      "mae": 0.0,
+      "mean_abs_reference": 0.021597227081656456
+    },
+    "mask": {
+      "mae": 0.0,
+      "mean_abs_reference": 2.860630989074707
+    },
+    "feat": {
+      "mae": 0.0,
+      "mean_abs_reference": 0.3525707721710205
+    }
+  },
+  "block4": {
+    "flow": {
+      "mae": 0.0,
+      "mean_abs_reference": 0.46665704250335693
+    },
+    "mask": {
+      "mae": 0.0,
+      "mean_abs_reference": 3.8940954208374023
+    },
+    "feat": {
+      "mae": 0.0,
+      "mean_abs_reference": 0.36056211590766907
+    }
+  }
+}

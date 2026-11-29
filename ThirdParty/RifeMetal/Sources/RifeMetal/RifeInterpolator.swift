@@ -7,17 +7,18 @@ public final class RifeInterpolator: @unchecked Sendable {
     private let context: InferenceContext
     private let weights: WeightStore
     private let qualityTier: RifeQualityTier
-    private let inferenceDivisor: Int
-    private var paddingMultiple: Int { 64 * inferenceDivisor }
+    private let inferenceDivisor: Double
+    private var paddingMultiple: Int { Int((64 * inferenceDivisor).rounded()) }
     private var internalScale: Double { 1.0 / Double(inferenceDivisor) }
     internal let queue = DispatchQueue(label: "rife.metal.interpolator", qos: .userInitiated)
     internal var graph: IFNetGraph?
     private var graphResolution: (Int, Int)?
 
     public init(configuration: RifeConfiguration) throws {
-        let divisor = configuration.inferenceDivisor ?? Int(1.0 / configuration.qualityTier.internalScale)
-        guard (1...16).contains(divisor) else {
-            throw RifeError.inferenceFailed("Inference divisor must be in 1...16")
+        let divisor = configuration.inferenceDivisor ?? (1.0 / configuration.qualityTier.internalScale)
+        guard divisor.isFinite, (1...16).contains(divisor),
+              abs(divisor * 64 - (divisor * 64).rounded()) < 0.000001 else {
+            throw RifeError.inferenceFailed("Inference divisor must be in 1...16 in increments of 1/64")
         }
         self.inferenceDivisor = divisor
         do {

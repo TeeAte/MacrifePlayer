@@ -30,8 +30,13 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
 
     /// 向引擎取「此刻该显示的帧」。没有则返回 nil（继续显示上一帧）。
     var frameProvider: (() -> DecodedVideoFrame?)?
+    var traceAudioProvider: (() -> Double?)?
+    private var traceSequence = 0
+    private var traceFrame: (generation: Int, sequence: Int, pts: Double)?
     var captureModeProvider: (() -> Bool)?
-    private let captureGPUInFlight = DispatchSemaphore(value: 2)
+    // A second queued capture draw can sit behind a busy interpolation GPU
+    // batch. Keep only one display submission; the next tick pulls fresh input.
+    private let captureGPUInFlight = DispatchSemaphore(value: 1)
     private let fileGPUInFlight = DispatchSemaphore(value: 3)
     private var usingCaptureLatency = false
     private var redrawRequested = true
@@ -272,8 +277,19 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
         // 先看有没有新帧要上屏（引擎负责按音视频时钟决定「该不该显示」）
         // 注意：不使用 pointer !== heldPixelBuffer 校验，因为 CVPixelBufferPool 会在同一内存地址快速复用指针，
         // 校验指针会导致回收复用的新帧被误判为旧帧而丢弃，产生高频跳帧与周期性卡顿。
+        let trace = traceAudioProvider == nil || captureModeProvider?() == true ? nil : FilePlaybackTrace.active
+        let previousSequence = traceSequence
         if let frame = frameProvider?() {
-            upload(frame)
+            if let trace {
+                traceSequence += 1
+                trace.record("select", generation: frame.playbackGeneration, sequence: traceSequence,
+                             pts: frame.pts, value: frame.isInterpolated ? 1 : 0)
+                if upload(frame) {
+                    traceFrame = (frame.playbackGeneration, traceSequence, frame.pts)
+                }
+            } else {
+                _ = upload(frame)
+            }
             redrawRequested = true
         }
 
@@ -402,6 +418,23 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
         commandBuffer.addCompletedHandler { _ in
             withExtendedLifetime(resources) {}
             permit.signal()
+        }
+        if let trace, let frame = traceFrame {
+            if frame.sequence == 1 && previousSequence == 0 {
+                trace.record("drawableWidth", value: Double(drawable.texture.width))
+                trace.record("drawableHeight", value: Double(drawable.texture.height))
+                trace.record("displayMaximumHz", value: Double(window?.screen?.maximumFramesPerSecond ?? 0))
+            }
+            trace.record("submit", generation: frame.generation, sequence: frame.sequence,
+                         pts: frame.pts, value: traceAudioProvider?())
+            drawable.addPresentedHandler { shown in
+                trace.record("present", generation: frame.generation, sequence: frame.sequence,
+                             pts: frame.pts, time: shown.presentedTime)
+            }
+            commandBuffer.addCompletedHandler { buffer in
+                trace.record("renderGPU", generation: frame.generation, sequence: frame.sequence,
+                             value: buffer.gpuEndTime - buffer.gpuStartTime)
+            }
         }
         commandBuffer.present(drawable)
         committed = true
@@ -545,12 +578,12 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
 
     // MARK: - 视频上传
 
-    private func upload(_ frame: DecodedVideoFrame) {
+    private func upload(_ frame: DecodedVideoFrame) -> Bool {
         let pixelBuffer = frame.pixelBuffer
         let width = CVPixelBufferGetWidth(pixelBuffer)
         let height = CVPixelBufferGetHeight(pixelBuffer)
         guard width > 0, height > 0,
-              let cache = textureCache else { return }
+              let cache = textureCache else { return false }
 
         // CVMetalTextureCache 会保留已创建的纹理条目（纹理→IOSurface→像素缓冲）。
         // RIFE 补帧后上屏帧率 48-120fps，且插帧来自自建缓冲池 —— 缓存若长期
@@ -575,7 +608,7 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
         // 需要另一套映射 —— 没有实测样本，不放进来（见 isRenderablePixelFormat 的注释）。
         if fmt == kCVPixelFormatType_422YpCbCr8_yuvs {
             let bytesPerRow = CVPixelBufferGetBytesPerRow(pixelBuffer)
-            guard bytesPerRow >= width * 2 else { return }
+            guard bytesPerRow >= width * 2 else { return false }
             var packedRefOut: CVMetalTexture?
             let rc = CVMetalTextureCacheCreateTextureFromImage(
                 kCFAllocatorDefault, cache, pixelBuffer, nil,
@@ -583,7 +616,7 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
             guard rc == kCVReturnSuccess, let ref = packedRefOut,
                   let tex = CVMetalTextureGetTexture(ref) else {
                 Self.log("打包 4:2:2 纹理创建失败: rc=\(rc)")
-                return
+                return false
             }
             lumaRef = nil; chromaRef = nil
             lumaTexture = nil; chromaTexture = nil
@@ -596,7 +629,7 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
                                        frame.isFullRange ? 1.0 : 0.0,
                                        Float(width), 0)
             hasFrame = true
-            return
+            return true
         }
 
         let lumaFormat: MTLPixelFormat = is10Bit ? .r16Unorm : .r8Unorm
@@ -615,7 +648,7 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
               let lumaRefOut = luma, let chromaRefOut = chroma,
               let lumaTextureOut = CVMetalTextureGetTexture(lumaRefOut),
               let chromaTextureOut = CVMetalTextureGetTexture(chromaRefOut) else {
-            return
+            return false
         }
 
         lumaRef = lumaRefOut
@@ -629,10 +662,12 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
         heldPixelBuffer = pixelBuffer
         colorParams = SIMD4<Float>(Float(frame.colorSpaceCode), frame.isFullRange ? 1.0 : 0.0, 0, Float(frame.transferFunction.rawValue))
         hasFrame = true
+        return true
     }
 
     /// 清掉当前画面（停止播放 / 换文件时用）。
     func clearFrame() {
+        traceFrame = nil
         redrawRequested = true
         lumaRef = nil
         chromaRef = nil

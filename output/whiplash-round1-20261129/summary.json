@@ -1,0 +1,1803 @@
+{
+  "control-1": {
+    "segmentCpuPct": 56.0,
+    "estimatedSegmentCPUSeconds": 6.554,
+    "peakSampledFootprintMB": 3396.0,
+    "panelDecodeSelectDrop": [
+      756,
+      1399,
+      0
+    ]
+  },
+  "control-2": {
+    "segmentCpuPct": 55.35,
+    "estimatedSegmentCPUSeconds": 6.547,
+    "peakSampledFootprintMB": 3415.0,
+    "panelDecodeSelectDrop": [
+      755,
+      1398,
+      0
+    ]
+  },
+  "control-3": {
+    "segmentCpuPct": 51.1,
+    "estimatedSegmentCPUSeconds": 6.214,
+    "peakSampledFootprintMB": 3409.0,
+    "panelDecodeSelectDrop": [
+      756,
+      1398,
+      0
+    ]
+  },
+  "fps60-1": {
+    "segmentCpuPct": 54.15,
+    "estimatedSegmentCPUSeconds": 11.545,
+    "peakSampledFootprintMB": 3598.0,
+    "panelDecodeSelectDrop": [
+      435,
+      991,
+      15
+    ],
+    "eventCount": 8139,
+    "openToFirstPresentMs": 3294.36,
+    "openToFirstSyncMs": 3294.36,
+    "firstPresentedPTS": 0.016666666666666666,
+    "openToFirstDecodedMs": 691.74,
+    "openToFirstJobMs": 1404.02,
+    "openToBufferReadyMs": 3257.8,
+    "sourceProbeMs": 313.49,
+    "displayMaximumHz": 120,
+    "drawablePixels": [
+      2560,
+      1440
+    ],
+    "sampledPTS": [
+      2.9999999999999942,
+      14.983333333333658
+    ],
+    "segmentFrames": 706,
+    "segmentDecoded": 288,
+    "segmentOutputReady": 730,
+    "segmentSelected": 715,
+    "segmentSubmitted": 715,
+    "segmentPresentedFPS": 31.96,
+    "segmentFrameIntervalMs": {
+      "p50": 16.67,
+      "p95": 33.33,
+      "p99": 50.0
+    },
+    "segmentSelectionIntervalMs": {
+      "p50": 16.67,
+      "p95": 25.64,
+      "p99": 51.12
+    },
+    "segmentMaxIntervalMs": 1816.71,
+    "segmentLateDisplayIntervals": 221,
+    "segmentMissingTargetTicks": 17,
+    "segmentInterpolatedFrames": 545,
+    "segmentUnconfirmedCallbacks": 9,
+    "segmentAbsAVMs": {
+      "p50": 8.598,
+      "p95": 18.648,
+      "p99": 25.466
+    },
+    "segmentRenderGPUMs": {
+      "p50": 0.313,
+      "p95": 1.173,
+      "p99": 1.902
+    },
+    "segmentSelectToPresentMs": {
+      "p50": 11.58,
+      "p95": 27.15,
+      "p99": 27.35
+    },
+    "segmentPacketWaitMs": {
+      "p50": 3589.633,
+      "p95": 4381.174,
+      "p99": 4623.21
+    },
+    "segmentDecodeMs": {
+      "p50": 11.443,
+      "p95": 16.311,
+      "p99": 20.498
+    },
+    "segmentWorkerWaitMs": {
+      "p50": 674.162,
+      "p95": 717.583,
+      "p99": 735.7
+    },
+    "segmentWorkerRunMs": {
+      "p50": 231.916,
+      "p95": 247.14,
+      "p99": 260.178
+    },
+    "wholeRunUnconfirmedCallbacks": 12,
+    "wholeRunRepeatPresentations": 0,
+    "wholeRunSelected": 991,
+    "wholeRunSubmitted": 991,
+    "wholeRunConfirmed": 979,
+    "segmentRefillDurationsMs": [
+      1641.46,
+      1650.4,
+      1699.78,
+      1741.78,
+      1733.38,
+      1433.36
+    ],
+    "refillDurationsMs": [
+      1623.4,
+      1641.46,
+      1650.4,
+      1699.78,
+      1741.78,
+      1733.38,
+      1433.36,
+      null
+    ],
+    "seeks": []
+  },
+  "fps60-2": {
+    "segmentCpuPct": 54.1,
+    "estimatedSegmentCPUSeconds": 12.176,
+    "peakSampledFootprintMB": 3584.0,
+    "panelDecodeSelectDrop": [
+      435,
+      991,
+      15
+    ],
+    "eventCount": 8141,
+    "openToFirstPresentMs": 3258.24,
+    "openToFirstSyncMs": 3258.24,
+    "firstPresentedPTS": 0.03333333333333333,
+    "openToFirstDecodedMs": 693.88,
+    "openToFirstJobMs": 1357.25,
+    "openToBufferReadyMs": 3197.46,
+    "sourceProbeMs": 317.67,
+    "displayMaximumHz": 120,
+    "drawablePixels": [
+      2560,
+      1440
+    ],
+    "sampledPTS": [
+      2.9999999999999942,
+      14.983333333333658
+    ],
+    "segmentFrames": 707,
+    "segmentDecoded": 288,
+    "segmentOutputReady": 730,
+    "segmentSelected": 715,
+    "segmentSubmitted": 715,
+    "segmentPresentedFPS": 31.9,
+    "segmentFrameIntervalMs": {
+      "p50": 16.67,
+      "p95": 33.33,
+      "p99": 50.0
+    },
+    "segmentSelectionIntervalMs": {
+      "p50": 16.65,
+      "p95": 26.1,
+      "p99": 50.02
+    },
+    "segmentMaxIntervalMs": 1858.38,
+    "segmentLateDisplayIntervals": 232,
+    "segmentMissingTargetTicks": 16,
+    "segmentInterpolatedFrames": 546,
+    "segmentUnconfirmedCallbacks": 8,
+    "segmentAbsAVMs": {
+      "p50": 6.589,
+      "p95": 16.599,
+      "p99": 20.138
+    },
+    "segmentRenderGPUMs": {
+      "p50": 0.342,
+      "p95": 1.27,
+      "p99": 2.031
+    },
+    "segmentSelectToPresentMs": {
+      "p50": 10.72,
+      "p95": 19.44,
+      "p99": 27.02
+    },
+    "segmentPacketWaitMs": {
+      "p50": 3589.008,
+      "p95": 4346.269,
+      "p99": 4582.68
+    },
+    "segmentDecodeMs": {
+      "p50": 11.48,
+      "p95": 16.436,
+      "p99": 22.294
+    },
+    "segmentWorkerWaitMs": {
+      "p50": 666.006,
+      "p95": 715.178,
+      "p99": 737.984
+    },
+    "segmentWorkerRunMs": {
+      "p50": 231.792,
+      "p95": 249.002,
+      "p99": 266.308
+    },
+    "wholeRunUnconfirmedCallbacks": 12,
+    "wholeRunRepeatPresentations": 0,
+    "wholeRunSelected": 991,
+    "wholeRunSubmitted": 991,
+    "wholeRunConfirmed": 979,
+    "segmentRefillDurationsMs": [
+      1659.11,
+      1649.03,
+      1781.73,
+      1725.01,
+      1658.54,
+      1474.84
+    ],
+    "refillDurationsMs": [
+      1609.13,
+      1659.11,
+      1649.03,
+      1781.73,
+      1725.01,
+      1658.54,
+      1474.84,
+      null
+    ],
+    "seeks": []
+  },
+  "fps60-3": {
+    "segmentCpuPct": 54.7,
+    "estimatedSegmentCPUSeconds": 12.248,
+    "peakSampledFootprintMB": 3578.0,
+    "panelDecodeSelectDrop": [
+      426,
+      985,
+      15
+    ],
+    "eventCount": 8147,
+    "openToFirstPresentMs": 3278.04,
+    "openToFirstSyncMs": 3278.04,
+    "firstPresentedPTS": 0.03333333333333333,
+    "openToFirstDecodedMs": 703.58,
+    "openToFirstJobMs": 1388.13,
+    "openToBufferReadyMs": 3233.93,
+    "sourceProbeMs": 321.07,
+    "displayMaximumHz": 120,
+    "drawablePixels": [
+      2560,
+      1440
+    ],
+    "sampledPTS": [
+      2.9999999999999942,
+      14.983333333333658
+    ],
+    "segmentFrames": 704,
+    "segmentDecoded": 288,
+    "segmentOutputReady": 730,
+    "segmentSelected": 715,
+    "segmentSubmitted": 715,
+    "segmentPresentedFPS": 31.06,
+    "segmentFrameIntervalMs": {
+      "p50": 16.67,
+      "p95": 33.33,
+      "p99": 58.33
+    },
+    "segmentSelectionIntervalMs": {
+      "p50": 16.66,
+      "p95": 26.0,
+      "p99": 51.51
+    },
+    "segmentMaxIntervalMs": 1875.05,
+    "segmentLateDisplayIntervals": 212,
+    "segmentMissingTargetTicks": 19,
+    "segmentInterpolatedFrames": 547,
+    "segmentUnconfirmedCallbacks": 11,
+    "segmentAbsAVMs": {
+      "p50": 6.688,
+      "p95": 18.495,
+      "p99": 24.102
+    },
+    "segmentRenderGPUMs": {
+      "p50": 0.33,
+      "p95": 1.197,
+      "p99": 1.908
+    },
+    "segmentSelectToPresentMs": {
+      "p50": 10.76,
+      "p95": 20.51,
+      "p99": 27.81
+    },
+    "segmentPacketWaitMs": {
+      "p50": 3597.78,
+      "p95": 4389.626,
+      "p99": 4741.323
+    },
+    "segmentDecodeMs": {
+      "p50": 11.599,
+      "p95": 16.933,
+      "p99": 21.606
+    },
+    "segmentWorkerWaitMs": {
+      "p50": 685.289,
+      "p95": 728.162,
+      "p99": 740.805
+    },
+    "segmentWorkerRunMs": {
+      "p50": 235.093,
+      "p95": 251.629,
+      "p99": 258.287
+    },
+    "wholeRunUnconfirmedCallbacks": 15,
+    "wholeRunRepeatPresentations": 0,
+    "wholeRunSelected": 998,
+    "wholeRunSubmitted": 998,
+    "wholeRunConfirmed": 983,
+    "segmentRefillDurationsMs": [
+      1618.01,
+      1682.9,
+      834.65,
+      1449.84,
+      1506.89,
+      1783.36,
+      1549.13
+    ],
+    "refillDurationsMs": [
+      1600.04,
+      1618.01,
+      1682.9,
+      834.65,
+      1449.84,
+      1506.89,
+      1783.36,
+      1549.13,
+      null
+    ],
+    "seeks": []
+  },
+  "off-1": {
+    "segmentCpuPct": 14.55,
+    "estimatedSegmentCPUSeconds": 1.681,
+    "peakSampledFootprintMB": 356.0,
+    "panelDecodeSelectDrop": [
+      815,
+      753,
+      0
+    ],
+    "eventCount": 7354,
+    "openToFirstPresentMs": 735.06,
+    "openToFirstSyncMs": 735.06,
+    "firstPresentedPTS": 0,
+    "openToFirstDecodedMs": 716.36,
+    "openToFirstJobMs": null,
+    "openToBufferReadyMs": null,
+    "sourceProbeMs": 311.36,
+    "displayMaximumHz": 120,
+    "drawablePixels": [
+      2560,
+      1440
+    ],
+    "sampledPTS": [
+      3,
+      14.958333333333334
+    ],
+    "segmentFrames": 288,
+    "segmentDecoded": 288,
+    "segmentOutputReady": 288,
+    "segmentSelected": 288,
+    "segmentSubmitted": 288,
+    "segmentPresentedFPS": 24.07,
+    "segmentFrameIntervalMs": {
+      "p50": 41.67,
+      "p95": 58.33,
+      "p99": 66.67
+    },
+    "segmentSelectionIntervalMs": {
+      "p50": 41.82,
+      "p95": 50.39,
+      "p99": 50.94
+    },
+    "segmentMaxIntervalMs": 66.67,
+    "segmentLateDisplayIntervals": 91,
+    "segmentMissingTargetTicks": 0,
+    "segmentInterpolatedFrames": 0,
+    "segmentUnconfirmedCallbacks": 0,
+    "segmentAbsAVMs": {
+      "p50": 5.424,
+      "p95": 13.285,
+      "p99": 15.194
+    },
+    "segmentRenderGPUMs": {
+      "p50": 0.314,
+      "p95": 0.664,
+      "p99": 0.753
+    },
+    "segmentSelectToPresentMs": {
+      "p50": 19.0,
+      "p95": 27.59,
+      "p99": 28.24
+    },
+    "segmentPacketWaitMs": {
+      "p50": 855.047,
+      "p95": 1034.462,
+      "p99": 1048.587
+    },
+    "segmentDecodeMs": {
+      "p50": 13.073,
+      "p95": 18.931,
+      "p99": 21.807
+    },
+    "segmentWorkerWaitMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentWorkerRunMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "wholeRunUnconfirmedCallbacks": 0,
+    "wholeRunRepeatPresentations": 0,
+    "wholeRunSelected": 777,
+    "wholeRunSubmitted": 777,
+    "wholeRunConfirmed": 777,
+    "segmentRefillDurationsMs": [],
+    "refillDurationsMs": [],
+    "seeks": []
+  },
+  "off-2": {
+    "segmentCpuPct": 16.0,
+    "estimatedSegmentCPUSeconds": 1.81,
+    "peakSampledFootprintMB": 330.0,
+    "panelDecodeSelectDrop": [
+      815,
+      753,
+      0
+    ],
+    "eventCount": 7355,
+    "openToFirstPresentMs": 725.22,
+    "openToFirstSyncMs": 725.22,
+    "firstPresentedPTS": 0,
+    "openToFirstDecodedMs": 711.25,
+    "openToFirstJobMs": null,
+    "openToBufferReadyMs": null,
+    "sourceProbeMs": 317.73,
+    "displayMaximumHz": 120,
+    "drawablePixels": [
+      2560,
+      1440
+    ],
+    "sampledPTS": [
+      3,
+      14.958333333333334
+    ],
+    "segmentFrames": 288,
+    "segmentDecoded": 288,
+    "segmentOutputReady": 288,
+    "segmentSelected": 288,
+    "segmentSubmitted": 288,
+    "segmentPresentedFPS": 24.05,
+    "segmentFrameIntervalMs": {
+      "p50": 41.67,
+      "p95": 58.33,
+      "p99": 66.67
+    },
+    "segmentSelectionIntervalMs": {
+      "p50": 41.62,
+      "p95": 50.36,
+      "p99": 51.31
+    },
+    "segmentMaxIntervalMs": 75.0,
+    "segmentLateDisplayIntervals": 103,
+    "segmentMissingTargetTicks": 0,
+    "segmentInterpolatedFrames": 0,
+    "segmentUnconfirmedCallbacks": 0,
+    "segmentAbsAVMs": {
+      "p50": 4.685,
+      "p95": 11.652,
+      "p99": 16.538
+    },
+    "segmentRenderGPUMs": {
+      "p50": 0.309,
+      "p95": 0.721,
+      "p99": 0.862
+    },
+    "segmentSelectToPresentMs": {
+      "p50": 18.08,
+      "p95": 27.02,
+      "p99": 27.98
+    },
+    "segmentPacketWaitMs": {
+      "p50": 847.914,
+      "p95": 1030.054,
+      "p99": 1047.038
+    },
+    "segmentDecodeMs": {
+      "p50": 13.754,
+      "p95": 19.195,
+      "p99": 25.629
+    },
+    "segmentWorkerWaitMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentWorkerRunMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "wholeRunUnconfirmedCallbacks": 0,
+    "wholeRunRepeatPresentations": 0,
+    "wholeRunSelected": 777,
+    "wholeRunSubmitted": 777,
+    "wholeRunConfirmed": 777,
+    "segmentRefillDurationsMs": [],
+    "refillDurationsMs": [],
+    "seeks": []
+  },
+  "off-3": {
+    "segmentCpuPct": 13.9,
+    "estimatedSegmentCPUSeconds": 1.673,
+    "peakSampledFootprintMB": 374.0,
+    "panelDecodeSelectDrop": [
+      816,
+      753,
+      0
+    ],
+    "eventCount": 7330,
+    "openToFirstPresentMs": 716.5,
+    "openToFirstSyncMs": 716.5,
+    "firstPresentedPTS": 0,
+    "openToFirstDecodedMs": 704.5,
+    "openToFirstJobMs": null,
+    "openToBufferReadyMs": null,
+    "sourceProbeMs": 320.95,
+    "displayMaximumHz": 120,
+    "drawablePixels": [
+      2560,
+      1440
+    ],
+    "sampledPTS": [],
+    "segmentFrames": 0,
+    "segmentDecoded": 288,
+    "segmentOutputReady": 288,
+    "segmentSelected": 288,
+    "segmentSubmitted": 288,
+    "segmentPresentedFPS": null,
+    "segmentFrameIntervalMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentSelectionIntervalMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentMaxIntervalMs": null,
+    "segmentLateDisplayIntervals": 0,
+    "segmentMissingTargetTicks": 0,
+    "segmentInterpolatedFrames": 0,
+    "segmentUnconfirmedCallbacks": 288,
+    "segmentAbsAVMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentRenderGPUMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentSelectToPresentMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentPacketWaitMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentDecodeMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentWorkerWaitMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentWorkerRunMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "wholeRunUnconfirmedCallbacks": 333,
+    "wholeRunRepeatPresentations": 0,
+    "wholeRunSelected": 774,
+    "wholeRunSubmitted": 774,
+    "wholeRunConfirmed": 441,
+    "segmentRefillDurationsMs": [],
+    "refillDurationsMs": [],
+    "seeks": []
+  },
+  "off-4": {
+    "segmentCpuPct": 15.0,
+    "estimatedSegmentCPUSeconds": 1.755,
+    "peakSampledFootprintMB": 351.0,
+    "panelDecodeSelectDrop": [
+      816,
+      753,
+      0
+    ],
+    "eventCount": 7355,
+    "openToFirstPresentMs": 714.95,
+    "openToFirstSyncMs": 714.95,
+    "firstPresentedPTS": 0,
+    "openToFirstDecodedMs": 701.5,
+    "openToFirstJobMs": null,
+    "openToBufferReadyMs": null,
+    "sourceProbeMs": 320.31,
+    "displayMaximumHz": 120,
+    "drawablePixels": [
+      2560,
+      1440
+    ],
+    "sampledPTS": [
+      3,
+      14.958333333333334
+    ],
+    "segmentFrames": 288,
+    "segmentDecoded": 288,
+    "segmentOutputReady": 288,
+    "segmentSelected": 288,
+    "segmentSubmitted": 288,
+    "segmentPresentedFPS": 24.07,
+    "segmentFrameIntervalMs": {
+      "p50": 41.67,
+      "p95": 58.33,
+      "p99": 58.33
+    },
+    "segmentSelectionIntervalMs": {
+      "p50": 41.73,
+      "p95": 50.48,
+      "p99": 51.69
+    },
+    "segmentMaxIntervalMs": 66.67,
+    "segmentLateDisplayIntervals": 101,
+    "segmentMissingTargetTicks": 0,
+    "segmentInterpolatedFrames": 0,
+    "segmentUnconfirmedCallbacks": 0,
+    "segmentAbsAVMs": {
+      "p50": 4.691,
+      "p95": 12.141,
+      "p99": 14.614
+    },
+    "segmentRenderGPUMs": {
+      "p50": 0.302,
+      "p95": 0.727,
+      "p99": 0.782
+    },
+    "segmentSelectToPresentMs": {
+      "p50": 18.91,
+      "p95": 27.8,
+      "p99": 28.4
+    },
+    "segmentPacketWaitMs": {
+      "p50": 848.874,
+      "p95": 1036.414,
+      "p99": 1046.899
+    },
+    "segmentDecodeMs": {
+      "p50": 13.374,
+      "p95": 19.043,
+      "p99": 24.353
+    },
+    "segmentWorkerWaitMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentWorkerRunMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "wholeRunUnconfirmedCallbacks": 0,
+    "wholeRunRepeatPresentations": 0,
+    "wholeRunSelected": 777,
+    "wholeRunSubmitted": 777,
+    "wholeRunConfirmed": 777,
+    "segmentRefillDurationsMs": [],
+    "refillDurationsMs": [],
+    "seeks": []
+  },
+  "pilot": {
+    "segmentCpuPct": 58.05,
+    "estimatedSegmentCPUSeconds": 1.503,
+    "peakSampledFootprintMB": 3133.0,
+    "panelDecodeSelectDrop": [
+      201,
+      311,
+      0
+    ],
+    "eventCount": 3495,
+    "openToFirstPresentMs": 5654.21,
+    "openToFirstSyncMs": 5654.21,
+    "firstPresentedPTS": 0.041666666666666664,
+    "openToFirstDecodedMs": 774.87,
+    "openToFirstJobMs": 4437.17,
+    "openToBufferReadyMs": 5584.37,
+    "sourceProbeMs": 320.64,
+    "displayMaximumHz": 120,
+    "drawablePixels": [
+      2560,
+      1440
+    ],
+    "sampledPTS": [
+      3,
+      7.458333333333333
+    ],
+    "segmentFrames": 215,
+    "segmentDecoded": 156,
+    "segmentOutputReady": 273,
+    "segmentSelected": 215,
+    "segmentSubmitted": 215,
+    "segmentPresentedFPS": 47.91,
+    "segmentFrameIntervalMs": {
+      "p50": 25.0,
+      "p95": 33.33,
+      "p99": 33.33
+    },
+    "segmentSelectionIntervalMs": {
+      "p50": 24.9,
+      "p95": 25.59,
+      "p99": 25.91
+    },
+    "segmentMaxIntervalMs": 33.33,
+    "segmentLateDisplayIntervals": 13,
+    "segmentMissingTargetTicks": 0,
+    "segmentInterpolatedFrames": 107,
+    "segmentUnconfirmedCallbacks": 0,
+    "segmentAbsAVMs": {
+      "p50": 4.304,
+      "p95": 14.432,
+      "p99": 16.511
+    },
+    "segmentRenderGPUMs": {
+      "p50": 0.307,
+      "p95": 1.245,
+      "p99": 1.627
+    },
+    "segmentSelectToPresentMs": {
+      "p50": 11.43,
+      "p95": 20.11,
+      "p99": 20.51
+    },
+    "segmentPacketWaitMs": {
+      "p50": 1589.89,
+      "p95": 1801.943,
+      "p99": 1809.89
+    },
+    "segmentDecodeMs": {
+      "p50": 10.542,
+      "p95": 15.276,
+      "p99": 20.834
+    },
+    "segmentWorkerWaitMs": {
+      "p50": 60.995,
+      "p95": 151.355,
+      "p99": 167.366
+    },
+    "segmentWorkerRunMs": {
+      "p50": 114.814,
+      "p95": 125.862,
+      "p99": 130.582
+    },
+    "wholeRunUnconfirmedCallbacks": 2,
+    "wholeRunRepeatPresentations": 0,
+    "wholeRunSelected": 359,
+    "wholeRunSubmitted": 359,
+    "wholeRunConfirmed": 357,
+    "segmentRefillDurationsMs": [],
+    "refillDurationsMs": [],
+    "seeks": []
+  },
+  "seek-1": {
+    "segmentCpuPct": 54.9,
+    "estimatedSegmentCPUSeconds": 4.764,
+    "peakSampledFootprintMB": 3406.0,
+    "panelDecodeSelectDrop": [
+      1469,
+      1951,
+      8
+    ],
+    "eventCount": 20964,
+    "openToFirstPresentMs": 2502.95,
+    "openToFirstSyncMs": 2502.95,
+    "firstPresentedPTS": 0.041666666666666664,
+    "openToFirstDecodedMs": 703.67,
+    "openToFirstJobMs": 1357.97,
+    "openToBufferReadyMs": 2449.75,
+    "sourceProbeMs": 323.21,
+    "displayMaximumHz": 120,
+    "drawablePixels": [
+      2560,
+      1440
+    ],
+    "sampledPTS": [
+      3,
+      4.875
+    ],
+    "segmentFrames": 91,
+    "segmentDecoded": 90,
+    "segmentOutputReady": 148,
+    "segmentSelected": 91,
+    "segmentSubmitted": 91,
+    "segmentPresentedFPS": 47.79,
+    "segmentFrameIntervalMs": {
+      "p50": 16.67,
+      "p95": 33.33,
+      "p99": 33.33
+    },
+    "segmentSelectionIntervalMs": {
+      "p50": 24.58,
+      "p95": 25.72,
+      "p99": 26.72
+    },
+    "segmentMaxIntervalMs": 33.33,
+    "segmentLateDisplayIntervals": 10,
+    "segmentMissingTargetTicks": 0,
+    "segmentInterpolatedFrames": 45,
+    "segmentUnconfirmedCallbacks": 0,
+    "segmentAbsAVMs": {
+      "p50": 5.087,
+      "p95": 14.824,
+      "p99": 17.189
+    },
+    "segmentRenderGPUMs": {
+      "p50": 0.306,
+      "p95": 1.558,
+      "p99": 2.459
+    },
+    "segmentSelectToPresentMs": {
+      "p50": 11.6,
+      "p95": 20.47,
+      "p99": 28.02
+    },
+    "segmentPacketWaitMs": {
+      "p50": 1631.179,
+      "p95": 1792.734,
+      "p99": 1798.386
+    },
+    "segmentDecodeMs": {
+      "p50": 9.462,
+      "p95": 12.105,
+      "p99": 15.218
+    },
+    "segmentWorkerWaitMs": {
+      "p50": 164.961,
+      "p95": 229.887,
+      "p99": 252.116
+    },
+    "segmentWorkerRunMs": {
+      "p50": 117.442,
+      "p95": 129.37,
+      "p99": 130.11
+    },
+    "wholeRunUnconfirmedCallbacks": 21,
+    "wholeRunRepeatPresentations": 0,
+    "wholeRunSelected": 1986,
+    "wholeRunSubmitted": 1986,
+    "wholeRunConfirmed": 1965,
+    "segmentRefillDurationsMs": [],
+    "refillDurationsMs": [
+      1283.17,
+      1158.48,
+      1533.31,
+      1391.53
+    ],
+    "seeks": [
+      {
+        "targetPTS": 22.385000039999998,
+        "firstNewMs": 1371.78,
+        "firstNewOffsetMs": -10.0,
+        "targetFrameMs": 1371.78
+      },
+      {
+        "targetPTS": 65.28958345,
+        "firstNewMs": 1238.43,
+        "firstNewOffsetMs": -247.92,
+        "targetFrameMs": 1446.76
+      },
+      {
+        "targetPTS": 115.65583353999999,
+        "firstNewMs": 1672.41,
+        "firstNewOffsetMs": -218.33,
+        "targetFrameMs": 1822.41
+      },
+      {
+        "targetPTS": 52.23166676,
+        "firstNewMs": 1839.17,
+        "firstNewOffsetMs": -210.83,
+        "targetFrameMs": 2039.17
+      },
+      {
+        "targetPTS": 149.2333336,
+        "firstNewMs": 1371.88,
+        "firstNewOffsetMs": -191.67,
+        "targetFrameMs": 1538.55
+      },
+      {
+        "targetPTS": 83.94375015,
+        "firstNewMs": 1530.17,
+        "firstNewOffsetMs": -235.42,
+        "targetFrameMs": 1738.51
+      },
+      {
+        "targetPTS": 9.32708335,
+        "firstNewMs": 1771.92,
+        "firstNewOffsetMs": -222.92,
+        "targetFrameMs": 1955.26
+      },
+      {
+        "targetPTS": 130.5791669,
+        "firstNewMs": 1472.15,
+        "firstNewOffsetMs": -204.17,
+        "targetFrameMs": 1630.48
+      }
+    ]
+  },
+  "seek-2": {
+    "segmentCpuPct": 56.6,
+    "estimatedSegmentCPUSeconds": 3.763,
+    "peakSampledFootprintMB": 3481.0,
+    "panelDecodeSelectDrop": [
+      1465,
+      1941,
+      39
+    ],
+    "eventCount": 20897,
+    "openToFirstPresentMs": 2449.65,
+    "openToFirstSyncMs": 2449.65,
+    "firstPresentedPTS": 0.020833333333333332,
+    "openToFirstDecodedMs": 702.31,
+    "openToFirstJobMs": 1332.57,
+    "openToBufferReadyMs": 2412.23,
+    "sourceProbeMs": 318.8,
+    "displayMaximumHz": 120,
+    "drawablePixels": [
+      2560,
+      1440
+    ],
+    "sampledPTS": [
+      3,
+      4.916666666666667
+    ],
+    "segmentFrames": 93,
+    "segmentDecoded": 92,
+    "segmentOutputReady": 151,
+    "segmentSelected": 93,
+    "segmentSubmitted": 93,
+    "segmentPresentedFPS": 48.0,
+    "segmentFrameIntervalMs": {
+      "p50": 25.0,
+      "p95": 33.33,
+      "p99": 41.67
+    },
+    "segmentSelectionIntervalMs": {
+      "p50": 24.69,
+      "p95": 25.57,
+      "p99": 26.98
+    },
+    "segmentMaxIntervalMs": 41.67,
+    "segmentLateDisplayIntervals": 11,
+    "segmentMissingTargetTicks": 0,
+    "segmentInterpolatedFrames": 46,
+    "segmentUnconfirmedCallbacks": 0,
+    "segmentAbsAVMs": {
+      "p50": 4.279,
+      "p95": 14.473,
+      "p99": 22.863
+    },
+    "segmentRenderGPUMs": {
+      "p50": 0.319,
+      "p95": 1.199,
+      "p99": 2.039
+    },
+    "segmentSelectToPresentMs": {
+      "p50": 11.43,
+      "p95": 20.09,
+      "p99": 28.04
+    },
+    "segmentPacketWaitMs": {
+      "p50": 1642.931,
+      "p95": 1800.063,
+      "p99": 1813.596
+    },
+    "segmentDecodeMs": {
+      "p50": 8.902,
+      "p95": 13.678,
+      "p99": 15.61
+    },
+    "segmentWorkerWaitMs": {
+      "p50": 164.308,
+      "p95": 224.154,
+      "p99": 247.009
+    },
+    "segmentWorkerRunMs": {
+      "p50": 115.497,
+      "p95": 132.773,
+      "p99": 134.724
+    },
+    "wholeRunUnconfirmedCallbacks": 18,
+    "wholeRunRepeatPresentations": 0,
+    "wholeRunSelected": 1976,
+    "wholeRunSubmitted": 1976,
+    "wholeRunConfirmed": 1958,
+    "segmentRefillDurationsMs": [],
+    "refillDurationsMs": [
+      1316.69,
+      1200.01,
+      1583.15,
+      1316.74,
+      1358.36
+    ],
+    "seeks": [
+      {
+        "targetPTS": 22.385000039999998,
+        "firstNewMs": 1403.87,
+        "firstNewOffsetMs": -10.0,
+        "targetFrameMs": 1403.87
+      },
+      {
+        "targetPTS": 65.28958345,
+        "firstNewMs": 1287.16,
+        "firstNewOffsetMs": -247.92,
+        "targetFrameMs": 1495.5
+      },
+      {
+        "targetPTS": 115.65583353999999,
+        "firstNewMs": 1703.85,
+        "firstNewOffsetMs": -218.33,
+        "targetFrameMs": 1887.19
+      },
+      {
+        "targetPTS": 52.23166676,
+        "firstNewMs": 1762.21,
+        "firstNewOffsetMs": -231.67,
+        "targetFrameMs": 1970.55
+      },
+      {
+        "targetPTS": 149.2333336,
+        "firstNewMs": 1394.94,
+        "firstNewOffsetMs": -191.67,
+        "targetFrameMs": 1561.61
+      },
+      {
+        "targetPTS": 83.94375015,
+        "firstNewMs": 1611.75,
+        "firstNewOffsetMs": -235.42,
+        "targetFrameMs": 1820.09
+      },
+      {
+        "targetPTS": 9.32708335,
+        "firstNewMs": 1771.25,
+        "firstNewOffsetMs": -243.75,
+        "targetFrameMs": 1979.59
+      },
+      {
+        "targetPTS": 130.5791669,
+        "firstNewMs": 1438.36,
+        "firstNewOffsetMs": -204.17,
+        "targetFrameMs": 1613.37
+      }
+    ]
+  },
+  "seek-3": {
+    "segmentCpuPct": 52.45,
+    "estimatedSegmentCPUSeconds": 3.851,
+    "peakSampledFootprintMB": 3471.0,
+    "panelDecodeSelectDrop": [
+      1444,
+      1929,
+      15
+    ],
+    "eventCount": 20325,
+    "openToFirstPresentMs": 2533.77,
+    "openToFirstSyncMs": 2533.77,
+    "firstPresentedPTS": 0.041666666666666664,
+    "openToFirstDecodedMs": 703.54,
+    "openToFirstJobMs": 1369.97,
+    "openToBufferReadyMs": 2472.23,
+    "sourceProbeMs": 322.26,
+    "displayMaximumHz": 120,
+    "drawablePixels": [
+      2560,
+      1440
+    ],
+    "sampledPTS": [
+      3,
+      4.895833333333334
+    ],
+    "segmentFrames": 92,
+    "segmentDecoded": 92,
+    "segmentOutputReady": 149,
+    "segmentSelected": 92,
+    "segmentSubmitted": 92,
+    "segmentPresentedFPS": 47.89,
+    "segmentFrameIntervalMs": {
+      "p50": 25.0,
+      "p95": 33.33,
+      "p99": 33.33
+    },
+    "segmentSelectionIntervalMs": {
+      "p50": 24.87,
+      "p95": 25.49,
+      "p99": 26.31
+    },
+    "segmentMaxIntervalMs": 33.33,
+    "segmentLateDisplayIntervals": 9,
+    "segmentMissingTargetTicks": 0,
+    "segmentInterpolatedFrames": 46,
+    "segmentUnconfirmedCallbacks": 0,
+    "segmentAbsAVMs": {
+      "p50": 3.043,
+      "p95": 13.338,
+      "p99": 15.503
+    },
+    "segmentRenderGPUMs": {
+      "p50": 0.302,
+      "p95": 1.37,
+      "p99": 2.57
+    },
+    "segmentSelectToPresentMs": {
+      "p50": 11.42,
+      "p95": 19.76,
+      "p99": 20.11
+    },
+    "segmentPacketWaitMs": {
+      "p50": 1626.434,
+      "p95": 1787.901,
+      "p99": 1799.848
+    },
+    "segmentDecodeMs": {
+      "p50": 9.328,
+      "p95": 14.091,
+      "p99": 15.48
+    },
+    "segmentWorkerWaitMs": {
+      "p50": 192.845,
+      "p95": 251.825,
+      "p99": 259.737
+    },
+    "segmentWorkerRunMs": {
+      "p50": 117.754,
+      "p95": 130.115,
+      "p99": 135.553
+    },
+    "wholeRunUnconfirmedCallbacks": 17,
+    "wholeRunRepeatPresentations": 0,
+    "wholeRunSelected": 1929,
+    "wholeRunSubmitted": 1929,
+    "wholeRunConfirmed": 1912,
+    "segmentRefillDurationsMs": [],
+    "refillDurationsMs": [
+      1241.76,
+      1125.0,
+      1558.12,
+      1366.68,
+      1508.3,
+      null
+    ],
+    "seeks": [
+      {
+        "targetPTS": 22.385000039999998,
+        "firstNewMs": 1377.52,
+        "firstNewOffsetMs": -10.0,
+        "targetFrameMs": 1377.52
+      },
+      {
+        "targetPTS": 65.28958345,
+        "firstNewMs": 1210.9,
+        "firstNewOffsetMs": -247.92,
+        "targetFrameMs": 1427.58
+      },
+      {
+        "targetPTS": 115.65583353999999,
+        "firstNewMs": 1661.12,
+        "firstNewOffsetMs": -218.33,
+        "targetFrameMs": 1844.45
+      },
+      {
+        "targetPTS": 52.23166676,
+        "firstNewMs": 1778.91,
+        "firstNewOffsetMs": -231.67,
+        "targetFrameMs": 1987.25
+      },
+      {
+        "targetPTS": 149.2333336,
+        "firstNewMs": 1470.56,
+        "firstNewOffsetMs": -191.67,
+        "targetFrameMs": 1637.23
+      },
+      {
+        "targetPTS": 83.94375015,
+        "firstNewMs": 1603.92,
+        "firstNewOffsetMs": -235.42,
+        "targetFrameMs": 1812.26
+      },
+      {
+        "targetPTS": 9.32708335,
+        "firstNewMs": 1703.24,
+        "firstNewOffsetMs": -243.75,
+        "targetFrameMs": 1911.57
+      },
+      {
+        "targetPTS": 130.5791669,
+        "firstNewMs": null,
+        "firstNewOffsetMs": null,
+        "targetFrameMs": null
+      }
+    ]
+  },
+  "warm-1": {
+    "segmentCpuPct": 52.8,
+    "estimatedSegmentCPUSeconds": 4.598,
+    "peakSampledFootprintMB": 3372.0,
+    "panelDecodeSelectDrop": [
+      430,
+      673,
+      0
+    ],
+    "eventCount": 6986,
+    "openToFirstPresentMs": 2534.08,
+    "openToFirstSyncMs": 2534.08,
+    "firstPresentedPTS": 0.041666666666666664,
+    "openToFirstDecodedMs": 720.66,
+    "openToFirstJobMs": 1383.29,
+    "openToBufferReadyMs": 2472.54,
+    "sourceProbeMs": 326.43,
+    "displayMaximumHz": 120,
+    "drawablePixels": [
+      2560,
+      1440
+    ],
+    "sampledPTS": [],
+    "segmentFrames": 0,
+    "segmentDecoded": 12,
+    "segmentOutputReady": 0,
+    "segmentSelected": 0,
+    "segmentSubmitted": 0,
+    "segmentPresentedFPS": null,
+    "segmentFrameIntervalMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentSelectionIntervalMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentMaxIntervalMs": null,
+    "segmentLateDisplayIntervals": 0,
+    "segmentMissingTargetTicks": 0,
+    "segmentInterpolatedFrames": 0,
+    "segmentUnconfirmedCallbacks": 0,
+    "segmentAbsAVMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentRenderGPUMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentSelectToPresentMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentPacketWaitMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentDecodeMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentWorkerWaitMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentWorkerRunMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "wholeRunUnconfirmedCallbacks": 4,
+    "wholeRunRepeatPresentations": 0,
+    "wholeRunSelected": 721,
+    "wholeRunSubmitted": 721,
+    "wholeRunConfirmed": 717,
+    "segmentRefillDurationsMs": [],
+    "refillDurationsMs": [],
+    "seeks": [
+      {
+        "targetPTS": 0.001,
+        "firstNewMs": 1449.79,
+        "firstNewOffsetMs": 40.67,
+        "targetFrameMs": 1449.79
+      }
+    ]
+  },
+  "warm-2": {
+    "segmentCpuPct": 53.1,
+    "estimatedSegmentCPUSeconds": 4.956,
+    "peakSampledFootprintMB": 3403.0,
+    "panelDecodeSelectDrop": [
+      430,
+      674,
+      0
+    ],
+    "eventCount": 6996,
+    "openToFirstPresentMs": 2504.21,
+    "openToFirstSyncMs": 2504.21,
+    "firstPresentedPTS": 0.020833333333333332,
+    "openToFirstDecodedMs": 700.02,
+    "openToFirstJobMs": 1367.88,
+    "openToBufferReadyMs": 2467.21,
+    "sourceProbeMs": 315.23,
+    "displayMaximumHz": 120,
+    "drawablePixels": [
+      2560,
+      1440
+    ],
+    "sampledPTS": [],
+    "segmentFrames": 0,
+    "segmentDecoded": 12,
+    "segmentOutputReady": 0,
+    "segmentSelected": 0,
+    "segmentSubmitted": 0,
+    "segmentPresentedFPS": null,
+    "segmentFrameIntervalMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentSelectionIntervalMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentMaxIntervalMs": null,
+    "segmentLateDisplayIntervals": 0,
+    "segmentMissingTargetTicks": 0,
+    "segmentInterpolatedFrames": 0,
+    "segmentUnconfirmedCallbacks": 0,
+    "segmentAbsAVMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentRenderGPUMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentSelectToPresentMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentPacketWaitMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentDecodeMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentWorkerWaitMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentWorkerRunMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "wholeRunUnconfirmedCallbacks": 3,
+    "wholeRunRepeatPresentations": 0,
+    "wholeRunSelected": 722,
+    "wholeRunSubmitted": 722,
+    "wholeRunConfirmed": 719,
+    "segmentRefillDurationsMs": [],
+    "refillDurationsMs": [],
+    "seeks": [
+      {
+        "targetPTS": 0.001,
+        "firstNewMs": 1429.86,
+        "firstNewOffsetMs": 40.67,
+        "targetFrameMs": 1429.86
+      }
+    ]
+  },
+  "warm-3": {
+    "segmentCpuPct": 52.8,
+    "estimatedSegmentCPUSeconds": 4.603,
+    "peakSampledFootprintMB": 3360.0,
+    "panelDecodeSelectDrop": [
+      431,
+      672,
+      0
+    ],
+    "eventCount": 6988,
+    "openToFirstPresentMs": 2526.66,
+    "openToFirstSyncMs": 2526.66,
+    "firstPresentedPTS": 0.041666666666666664,
+    "openToFirstDecodedMs": 713.12,
+    "openToFirstJobMs": 1377.28,
+    "openToBufferReadyMs": 2465.13,
+    "sourceProbeMs": 317.75,
+    "displayMaximumHz": 120,
+    "drawablePixels": [
+      2560,
+      1440
+    ],
+    "sampledPTS": [],
+    "segmentFrames": 0,
+    "segmentDecoded": 14,
+    "segmentOutputReady": 0,
+    "segmentSelected": 0,
+    "segmentSubmitted": 0,
+    "segmentPresentedFPS": null,
+    "segmentFrameIntervalMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentSelectionIntervalMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentMaxIntervalMs": null,
+    "segmentLateDisplayIntervals": 0,
+    "segmentMissingTargetTicks": 0,
+    "segmentInterpolatedFrames": 0,
+    "segmentUnconfirmedCallbacks": 0,
+    "segmentAbsAVMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentRenderGPUMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentSelectToPresentMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentPacketWaitMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentDecodeMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentWorkerWaitMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "segmentWorkerRunMs": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    },
+    "wholeRunUnconfirmedCallbacks": 4,
+    "wholeRunRepeatPresentations": 0,
+    "wholeRunSelected": 720,
+    "wholeRunSubmitted": 720,
+    "wholeRunConfirmed": 716,
+    "segmentRefillDurationsMs": [],
+    "refillDurationsMs": [],
+    "seeks": [
+      {
+        "targetPTS": 0.001,
+        "firstNewMs": 1463.57,
+        "firstNewOffsetMs": 40.67,
+        "targetFrameMs": 1463.57
+      }
+    ]
+  },
+  "x2-1": {
+    "segmentCpuPct": 56.6,
+    "estimatedSegmentCPUSeconds": 6.706,
+    "peakSampledFootprintMB": 3397.0,
+    "panelDecodeSelectDrop": [
+      756,
+      1399,
+      0
+    ],
+    "eventCount": 12789,
+    "openToFirstPresentMs": 2541.51,
+    "openToFirstSyncMs": 2541.51,
+    "firstPresentedPTS": 0.020833333333333332,
+    "openToFirstDecodedMs": 675.92,
+    "openToFirstJobMs": 1380.22,
+    "openToBufferReadyMs": 2496.43,
+    "sourceProbeMs": 309.42,
+    "displayMaximumHz": 120,
+    "drawablePixels": [
+      2560,
+      1440
+    ],
+    "sampledPTS": [
+      3,
+      14.979166666666668
+    ],
+    "segmentFrames": 566,
+    "segmentDecoded": 288,
+    "segmentOutputReady": 566,
+    "segmentSelected": 566,
+    "segmentSubmitted": 566,
+    "segmentPresentedFPS": 47.21,
+    "segmentFrameIntervalMs": {
+      "p50": 25.0,
+      "p95": 33.33,
+      "p99": 41.67
+    },
+    "segmentSelectionIntervalMs": {
+      "p50": 23.72,
+      "p95": 26.8,
+      "p99": 40.2
+    },
+    "segmentMaxIntervalMs": 58.33,
+    "segmentLateDisplayIntervals": 67,
+    "segmentMissingTargetTicks": 10,
+    "segmentInterpolatedFrames": 277,
+    "segmentUnconfirmedCallbacks": 0,
+    "segmentAbsAVMs": {
+      "p50": 4.663,
+      "p95": 16.05,
+      "p99": 20.546
+    },
+    "segmentRenderGPUMs": {
+      "p50": 0.311,
+      "p95": 1.235,
+      "p99": 1.703
+    },
+    "segmentSelectToPresentMs": {
+      "p50": 11.88,
+      "p95": 23.44,
+      "p99": 27.92
+    },
+    "segmentPacketWaitMs": {
+      "p50": 1581.293,
+      "p95": 1784.914,
+      "p99": 1802.679
+    },
+    "segmentDecodeMs": {
+      "p50": 11.147,
+      "p95": 16.79,
+      "p99": 20.802
+    },
+    "segmentWorkerWaitMs": {
+      "p50": 7.396,
+      "p95": 180.919,
+      "p99": 215.581
+    },
+    "segmentWorkerRunMs": {
+      "p50": 112.717,
+      "p95": 129.431,
+      "p99": 137.882
+    },
+    "wholeRunUnconfirmedCallbacks": 1,
+    "wholeRunRepeatPresentations": 0,
+    "wholeRunSelected": 1445,
+    "wholeRunSubmitted": 1445,
+    "wholeRunConfirmed": 1444,
+    "segmentRefillDurationsMs": [],
+    "refillDurationsMs": [],
+    "seeks": []
+  },
+  "x2-2": {
+    "segmentCpuPct": 55.9,
+    "estimatedSegmentCPUSeconds": 6.612,
+    "peakSampledFootprintMB": 3416.0,
+    "panelDecodeSelectDrop": [
+      754,
+      1395,
+      0
+    ],
+    "eventCount": 12753,
+    "openToFirstPresentMs": 2621.45,
+    "openToFirstSyncMs": 2621.45,
+    "firstPresentedPTS": 0.041666666666666664,
+    "openToFirstDecodedMs": 716.23,
+    "openToFirstJobMs": 1408.61,
+    "openToBufferReadyMs": 2560.68,
+    "sourceProbeMs": 321.89,
+    "displayMaximumHz": 120,
+    "drawablePixels": [
+      2560,
+      1440
+    ],
+    "sampledPTS": [
+      3,
+      14.979166666666668
+    ],
+    "segmentFrames": 566,
+    "segmentDecoded": 288,
+    "segmentOutputReady": 566,
+    "segmentSelected": 566,
+    "segmentSubmitted": 566,
+    "segmentPresentedFPS": 47.21,
+    "segmentFrameIntervalMs": {
+      "p50": 25.0,
+      "p95": 33.33,
+      "p99": 41.67
+    },
+    "segmentSelectionIntervalMs": {
+      "p50": 24.42,
+      "p95": 26.26,
+      "p99": 41.41
+    },
+    "segmentMaxIntervalMs": 50.0,
+    "segmentLateDisplayIntervals": 54,
+    "segmentMissingTargetTicks": 10,
+    "segmentInterpolatedFrames": 277,
+    "segmentUnconfirmedCallbacks": 0,
+    "segmentAbsAVMs": {
+      "p50": 3.884,
+      "p95": 14.285,
+      "p99": 20.25
+    },
+    "segmentRenderGPUMs": {
+      "p50": 0.311,
+      "p95": 1.035,
+      "p99": 1.861
+    },
+    "segmentSelectToPresentMs": {
+      "p50": 10.78,
+      "p95": 19.93,
+      "p99": 27.34
+    },
+    "segmentPacketWaitMs": {
+      "p50": 1585.293,
+      "p95": 1786.465,
+      "p99": 1806.759
+    },
+    "segmentDecodeMs": {
+      "p50": 11.181,
+      "p95": 15.866,
+      "p99": 20.641
+    },
+    "segmentWorkerWaitMs": {
+      "p50": 0.275,
+      "p95": 223.513,
+      "p99": 251.74
+    },
+    "segmentWorkerRunMs": {
+      "p50": 108.986,
+      "p95": 128.902,
+      "p99": 136.61
+    },
+    "wholeRunUnconfirmedCallbacks": 2,
+    "wholeRunRepeatPresentations": 0,
+    "wholeRunSelected": 1441,
+    "wholeRunSubmitted": 1441,
+    "wholeRunConfirmed": 1439,
+    "segmentRefillDurationsMs": [],
+    "refillDurationsMs": [],
+    "seeks": []
+  },
+  "x2-3": {
+    "segmentCpuPct": 55.7,
+    "estimatedSegmentCPUSeconds": 6.537,
+    "peakSampledFootprintMB": 3417.0,
+    "panelDecodeSelectDrop": [
+      755,
+      1398,
+      0
+    ],
+    "eventCount": 12784,
+    "openToFirstPresentMs": 2556.23,
+    "openToFirstSyncMs": 2556.23,
+    "firstPresentedPTS": 0.041666666666666664,
+    "openToFirstDecodedMs": 697.94,
+    "openToFirstJobMs": 1371.37,
+    "openToBufferReadyMs": 2495.4,
+    "sourceProbeMs": 320.03,
+    "displayMaximumHz": 120,
+    "drawablePixels": [
+      2560,
+      1440
+    ],
+    "sampledPTS": [
+      3,
+      14.979166666666668
+    ],
+    "segmentFrames": 566,
+    "segmentDecoded": 288,
+    "segmentOutputReady": 566,
+    "segmentSelected": 566,
+    "segmentSubmitted": 566,
+    "segmentPresentedFPS": 47.21,
+    "segmentFrameIntervalMs": {
+      "p50": 25.0,
+      "p95": 33.33,
+      "p99": 41.67
+    },
+    "segmentSelectionIntervalMs": {
+      "p50": 24.55,
+      "p95": 26.32,
+      "p99": 41.61
+    },
+    "segmentMaxIntervalMs": 50.0,
+    "segmentLateDisplayIntervals": 80,
+    "segmentMissingTargetTicks": 10,
+    "segmentInterpolatedFrames": 277,
+    "segmentUnconfirmedCallbacks": 0,
+    "segmentAbsAVMs": {
+      "p50": 5.041,
+      "p95": 15.017,
+      "p99": 21.504
+    },
+    "segmentRenderGPUMs": {
+      "p50": 0.319,
+      "p95": 1.019,
+      "p99": 1.517
+    },
+    "segmentSelectToPresentMs": {
+      "p50": 11.19,
+      "p95": 20.19,
+      "p99": 27.36
+    },
+    "segmentPacketWaitMs": {
+      "p50": 1586.252,
+      "p95": 1788.149,
+      "p99": 1813.046
+    },
+    "segmentDecodeMs": {
+      "p50": 11.283,
+      "p95": 16.167,
+      "p99": 21.047
+    },
+    "segmentWorkerWaitMs": {
+      "p50": 0.032,
+      "p95": 125.455,
+      "p99": 158.361
+    },
+    "segmentWorkerRunMs": {
+      "p50": 108.553,
+      "p95": 125.829,
+      "p99": 131.157
+    },
+    "wholeRunUnconfirmedCallbacks": 2,
+    "wholeRunRepeatPresentations": 0,
+    "wholeRunSelected": 1444,
+    "wholeRunSubmitted": 1444,
+    "wholeRunConfirmed": 1442,
+    "segmentRefillDurationsMs": [],
+    "refillDurationsMs": [],
+    "seeks": []
+  }
+}

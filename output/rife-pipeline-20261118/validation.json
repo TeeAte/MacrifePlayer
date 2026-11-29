@@ -1,0 +1,185 @@
+{
+  "date": "2026-11-18",
+  "scope": "Video-file decode -> Core ML RIFE -> ordered buffer -> display",
+  "machine": "Apple M1 Pro, 16 GB",
+  "user_video": {
+    "path": "/Users/teeate/Desktop/aespa - Whiplash.mp4",
+    "width": 4096,
+    "height": 2304,
+    "fps": 24,
+    "duration_seconds": 190.541667,
+    "codec": "H.264 Main",
+    "bitrate_Mbps": 50.850727
+  },
+  "changes": [
+    "Bounded immutable RGB/encoder-feature cache across workers; recyclable exclusive frame storage",
+    "Fused four model-resolution warps and 24-channel concat; reuse source-size RGB for NV12 source roundtrip",
+    "Full network warmup; discard stale queued configuration loads",
+    "Round-robin file scheduling and 3 independent model instances for file 576p/720p on >=12 GiB machines; 2 instances elsewhere",
+    "Expose file buffer occupancy/refill count in stats",
+    "Fast/ODF internal warp reads packed flow and directly writes packed graph inputs"
+  ],
+  "user_video_runs": [
+    {
+      "log": "output/rife-pipeline-20261118/whiplash-576.log",
+      "observation_seconds": 22,
+      "workers": 2,
+      "flow_tier": "576p",
+      "render_fps_at_dump": 47.7,
+      "rebuffer_count": 0,
+      "decoded_frames": 520.0,
+      "presented_frames": 939.0,
+      "dropped_frames": 0.0,
+      "footprint_MB": 2490.0,
+      "rss_MB": 756.0,
+      "normal_exit": true,
+      "source_dimensions_preserved": true
+    },
+    {
+      "log": "output/rife-pipeline-20261118/whiplash-720.log",
+      "observation_seconds": 45,
+      "workers": 2,
+      "flow_tier": "720p",
+      "render_fps_at_dump": 47.3,
+      "rebuffer_count": 3,
+      "decoded_frames": 978.0,
+      "presented_frames": 1809.0,
+      "dropped_frames": 0.0,
+      "footprint_MB": 2607.0,
+      "rss_MB": 957.0,
+      "normal_exit": true,
+      "source_dimensions_preserved": true
+    },
+    {
+      "log": "output/rife-pipeline-20261118/whiplash-720-three.log",
+      "observation_seconds": 60,
+      "workers": 3,
+      "flow_tier": "720p",
+      "render_fps_at_dump": 47.6,
+      "rebuffer_count": 0,
+      "decoded_frames": 1425.0,
+      "presented_frames": 2699.0,
+      "dropped_frames": 0.0,
+      "footprint_MB": 3425.0,
+      "rss_MB": 1253.0,
+      "normal_exit": true,
+      "source_dimensions_preserved": true
+    }
+  ],
+  "recorded_1080p_replay": [
+    {
+      "tier": "p256",
+      "pairs_per_run": 360,
+      "baseline_pairs_per_second": 72.11855448966391,
+      "final_pairs_per_second": 86.42440538794379,
+      "gain_percent": 19.83657465060564,
+      "final_mean_pair_ms": 23.10291724667574,
+      "note": "Final 576p/720p uses 3 workers; individual pair latency rises while throughput improves."
+    },
+    {
+      "tier": "p576",
+      "pairs_per_run": 360,
+      "baseline_pairs_per_second": 33.89931469604263,
+      "final_pairs_per_second": 42.42684541336374,
+      "gain_percent": 25.15546639742723,
+      "final_mean_pair_ms": 70.58878796330343,
+      "note": "Final 576p/720p uses 3 workers; individual pair latency rises while throughput improves."
+    },
+    {
+      "tier": "p720",
+      "pairs_per_run": 360,
+      "baseline_pairs_per_second": 22.067483698409827,
+      "final_pairs_per_second": 23.913000849525428,
+      "gain_percent": 8.363061128027871,
+      "final_mean_pair_ms": 125.24657743213336,
+      "note": "Final 576p/720p uses 3 workers; individual pair latency rises while throughput improves."
+    }
+  ],
+  "coreml_quality": [
+    {
+      "tier": "p256",
+      "compared_full_NV12_frames": 4,
+      "byte_identical": true
+    },
+    {
+      "tier": "p576",
+      "compared_full_NV12_frames": 4,
+      "byte_identical": true
+    },
+    {
+      "tier": "p720",
+      "compared_full_NV12_frames": 4,
+      "byte_identical": true
+    }
+  ],
+  "fast_same_binary_AB": [
+    {
+      "tier": "192",
+      "reference_pair_ms": 21.265,
+      "packed_pair_ms": 20.629,
+      "compared_full_luma_frame_identical": true
+    },
+    {
+      "tier": "256",
+      "reference_pair_ms": 24.311,
+      "packed_pair_ms": 21.956,
+      "compared_full_luma_frame_identical": true
+    },
+    {
+      "tier": "320",
+      "reference_pair_ms": 25.666,
+      "packed_pair_ms": 24.318,
+      "compared_full_luma_frame_identical": true
+    },
+    {
+      "tier": "384",
+      "reference_pair_ms": 28.388,
+      "packed_pair_ms": 27.614,
+      "compared_full_luma_frame_identical": true
+    },
+    {
+      "tier": "480",
+      "reference_pair_ms": 40.196,
+      "packed_pair_ms": 39.46,
+      "compared_full_luma_frame_identical": true
+    },
+    {
+      "tier": "576",
+      "reference_pair_ms": 49.216,
+      "packed_pair_ms": 48.088,
+      "compared_full_luma_frame_identical": true
+    },
+    {
+      "tier": "720",
+      "reference_pair_ms": 76.246,
+      "packed_pair_ms": 74.924,
+      "compared_full_luma_frame_identical": true
+    }
+  ],
+  "checks": {
+    "metal_warp_concat": "24-channel equality at odd dimensions, 256p, 576p, 720p passed",
+    "coreml_reset_multitimestep_endpoint_source_pixels": "passed",
+    "file_buffer_and_2_3_worker_scheduling": "passed",
+    "capture_queue_context": "19 cases passed",
+    "settings": "10 groups passed",
+    "odf_contract_motion_detail_independent_histories": "passed",
+    "fast_motion_detail_original_pixels": "passed",
+    "release_build": "passed; BUILD SUCCEEDED",
+    "signature": "passed; codesign --verify --deep --strict",
+    "diff_whitespace": "passed; git diff --check"
+  },
+  "rejected_experiments": [
+    "Larger CoreML Metal threadgroups reduced replay throughput; reverted",
+    "Single CoreML instance reduced throughput; not shipped",
+    "Force CPU/ANE gave no clear benefit; .all retained"
+  ],
+  "limits": [
+    "60-second user-video playback test is not an all-scenes/all-load guarantee",
+    "Real-video runs resumed at different existing progress points, so content segments were not identical",
+    "RIFE rate was 2X (24 -> 48); 60/120 fps on this video not validated",
+    "3 instances increased 4K user-video footprint from 2607 to 3425 MB",
+    "Replay throughput and per-pair latency are not display fps or end-to-end latency",
+    "No new live-capture testing"
+  ],
+  "binary_sha256": "8749fdbcffa3241da712396b05ac971f420797bf43c052a094e778228c3f3a70"
+}

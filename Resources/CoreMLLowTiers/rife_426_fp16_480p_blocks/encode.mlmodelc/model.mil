@@ -1,0 +1,45 @@
+program(1.3)
+[buildInfo = dict<string, string>({{"coremlc-component-MIL", "3605.1.1"}, {"coremlc-version", "3600.25.1"}, {"coremltools-component-torch", "2.7.0"}, {"coremltools-source-dialect", "TorchScript"}, {"coremltools-version", "9.0"}})]
+{
+    func main<ios18>(tensor<fp16, [1, 3, 512, 896]> img) {
+            string input_1_pad_type_0 = const()[name = string("input_1_pad_type_0"), val = string("custom")];
+            tensor<int32, [4]> input_1_pad_0 = const()[name = string("input_1_pad_0"), val = tensor<int32, [4]>([1, 1, 1, 1])];
+            tensor<int32, [2]> input_1_strides_0 = const()[name = string("input_1_strides_0"), val = tensor<int32, [2]>([2, 2])];
+            tensor<int32, [2]> input_1_dilations_0 = const()[name = string("input_1_dilations_0"), val = tensor<int32, [2]>([1, 1])];
+            int32 input_1_groups_0 = const()[name = string("input_1_groups_0"), val = int32(1)];
+            tensor<fp16, [16, 3, 3, 3]> layers_0_weight_to_fp16 = const()[name = string("layers_0_weight_to_fp16"), val = tensor<fp16, [16, 3, 3, 3]>(BLOBFILE(path = string("@model_path/weights/weight.bin"), offset = uint64(64)))];
+            tensor<fp16, [16]> layers_0_bias_to_fp16 = const()[name = string("layers_0_bias_to_fp16"), val = tensor<fp16, [16]>(BLOBFILE(path = string("@model_path/weights/weight.bin"), offset = uint64(1024)))];
+            tensor<fp16, [1, 16, 256, 448]> input_1_cast_fp16 = conv(bias = layers_0_bias_to_fp16, dilations = input_1_dilations_0, groups = input_1_groups_0, pad = input_1_pad_0, pad_type = input_1_pad_type_0, strides = input_1_strides_0, weight = layers_0_weight_to_fp16, x = img)[name = string("input_1_cast_fp16")];
+            fp32 var_22 = const()[name = string("op_22"), val = fp32(0x1.99999ap-3)];
+            tensor<fp16, [1, 16, 256, 448]> input_3_cast_fp16 = leaky_relu(alpha = var_22, x = input_1_cast_fp16)[name = string("input_3_cast_fp16")];
+            string input_5_pad_type_0 = const()[name = string("input_5_pad_type_0"), val = string("custom")];
+            tensor<int32, [4]> input_5_pad_0 = const()[name = string("input_5_pad_0"), val = tensor<int32, [4]>([1, 1, 1, 1])];
+            tensor<int32, [2]> input_5_strides_0 = const()[name = string("input_5_strides_0"), val = tensor<int32, [2]>([1, 1])];
+            tensor<int32, [2]> input_5_dilations_0 = const()[name = string("input_5_dilations_0"), val = tensor<int32, [2]>([1, 1])];
+            int32 input_5_groups_0 = const()[name = string("input_5_groups_0"), val = int32(1)];
+            tensor<fp16, [16, 16, 3, 3]> layers_1_weight_to_fp16 = const()[name = string("layers_1_weight_to_fp16"), val = tensor<fp16, [16, 16, 3, 3]>(BLOBFILE(path = string("@model_path/weights/weight.bin"), offset = uint64(1152)))];
+            tensor<fp16, [16]> layers_1_bias_to_fp16 = const()[name = string("layers_1_bias_to_fp16"), val = tensor<fp16, [16]>(BLOBFILE(path = string("@model_path/weights/weight.bin"), offset = uint64(5824)))];
+            tensor<fp16, [1, 16, 256, 448]> input_5_cast_fp16 = conv(bias = layers_1_bias_to_fp16, dilations = input_5_dilations_0, groups = input_5_groups_0, pad = input_5_pad_0, pad_type = input_5_pad_type_0, strides = input_5_strides_0, weight = layers_1_weight_to_fp16, x = input_3_cast_fp16)[name = string("input_5_cast_fp16")];
+            fp32 var_35 = const()[name = string("op_35"), val = fp32(0x1.99999ap-3)];
+            tensor<fp16, [1, 16, 256, 448]> input_7_cast_fp16 = leaky_relu(alpha = var_35, x = input_5_cast_fp16)[name = string("input_7_cast_fp16")];
+            string input_9_pad_type_0 = const()[name = string("input_9_pad_type_0"), val = string("custom")];
+            tensor<int32, [4]> input_9_pad_0 = const()[name = string("input_9_pad_0"), val = tensor<int32, [4]>([1, 1, 1, 1])];
+            tensor<int32, [2]> input_9_strides_0 = const()[name = string("input_9_strides_0"), val = tensor<int32, [2]>([1, 1])];
+            tensor<int32, [2]> input_9_dilations_0 = const()[name = string("input_9_dilations_0"), val = tensor<int32, [2]>([1, 1])];
+            int32 input_9_groups_0 = const()[name = string("input_9_groups_0"), val = int32(1)];
+            tensor<fp16, [16, 16, 3, 3]> layers_2_weight_to_fp16 = const()[name = string("layers_2_weight_to_fp16"), val = tensor<fp16, [16, 16, 3, 3]>(BLOBFILE(path = string("@model_path/weights/weight.bin"), offset = uint64(5952)))];
+            tensor<fp16, [16]> layers_2_bias_to_fp16 = const()[name = string("layers_2_bias_to_fp16"), val = tensor<fp16, [16]>(BLOBFILE(path = string("@model_path/weights/weight.bin"), offset = uint64(10624)))];
+            tensor<fp16, [1, 16, 256, 448]> input_9_cast_fp16 = conv(bias = layers_2_bias_to_fp16, dilations = input_9_dilations_0, groups = input_9_groups_0, pad = input_9_pad_0, pad_type = input_9_pad_type_0, strides = input_9_strides_0, weight = layers_2_weight_to_fp16, x = input_7_cast_fp16)[name = string("input_9_cast_fp16")];
+            fp32 var_48 = const()[name = string("op_48"), val = fp32(0x1.99999ap-3)];
+            tensor<fp16, [1, 16, 256, 448]> input_cast_fp16 = leaky_relu(alpha = var_48, x = input_9_cast_fp16)[name = string("input_cast_fp16")];
+            string var_61_pad_type_0 = const()[name = string("op_61_pad_type_0"), val = string("custom")];
+            tensor<int32, [4]> var_61_pad_0 = const()[name = string("op_61_pad_0"), val = tensor<int32, [4]>([1, 1, 1, 1])];
+            tensor<int32, [2]> var_61_strides_0 = const()[name = string("op_61_strides_0"), val = tensor<int32, [2]>([2, 2])];
+            tensor<int32, [2]> var_61_dilations_0 = const()[name = string("op_61_dilations_0"), val = tensor<int32, [2]>([1, 1])];
+            int32 var_61_groups_0 = const()[name = string("op_61_groups_0"), val = int32(1)];
+            tensor<int32, [4]> var_61_has_output_shape_output_shape_0 = const()[name = string("op_61_has_output_shape_output_shape_0"), val = tensor<int32, [4]>([1, 4, 512, 896])];
+            tensor<fp16, [16, 4, 4, 4]> layers_3_weight_to_fp16 = const()[name = string("layers_3_weight_to_fp16"), val = tensor<fp16, [16, 4, 4, 4]>(BLOBFILE(path = string("@model_path/weights/weight.bin"), offset = uint64(10752)))];
+            tensor<fp16, [4]> layers_3_bias_to_fp16 = const()[name = string("layers_3_bias_to_fp16"), val = tensor<fp16, [4]>([0x1.fa4p-5, -0x1.c3cp-4, 0x1.504p-4, 0x1.53p-3])];
+            tensor<fp16, [1, 4, 512, 896]> feat = conv_transpose(bias = layers_3_bias_to_fp16, dilations = var_61_dilations_0, groups = var_61_groups_0, output_shape = var_61_has_output_shape_output_shape_0, pad = var_61_pad_0, pad_type = var_61_pad_type_0, strides = var_61_strides_0, weight = layers_3_weight_to_fp16, x = input_cast_fp16)[name = string("op_61_has_output_shape_cast_fp16")];
+        } -> (feat);
+}

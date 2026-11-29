@@ -1,0 +1,15 @@
+fast-192 full-frame stable-edge MAE 1.5674 /255 (2731489 samples), model pair mean 17.758ms p95 22.054ms
+RifeMetal Fast · RIFE 4.25 FP16 · 原尺寸合成 1920×1080 · 光流 384×192 · 处理均耗 20.1 ms
+fast-256 full-frame stable-edge MAE 1.4671 /255 (2731489 samples), model pair mean 21.641ms p95 24.766ms
+RifeMetal Fast · RIFE 4.25 FP16 · 原尺寸合成 1920×1080 · 光流 512×256 · 处理均耗 28.3 ms
+fast-320 full-frame stable-edge MAE 1.3746 /255 (2731489 samples), model pair mean 23.411ms p95 28.146ms
+RifeMetal Fast · RIFE 4.25 FP16 · 原尺寸合成 1920×1080 · 光流 576×320 · 处理均耗 33.6 ms
+fast-384 full-frame stable-edge MAE 1.3694 /255 (2731489 samples), model pair mean 27.481ms p95 28.454ms
+RifeMetal Fast · RIFE 4.25 FP16 · 原尺寸合成 1920×1080 · 光流 704×384 · 处理均耗 36.6 ms
+fast-480 full-frame stable-edge MAE 1.3187 /255 (2731489 samples), model pair mean 35.607ms p95 35.965ms
+RifeMetal Fast · RIFE 4.25 FP16 · 原尺寸合成 1920×1080 · 光流 896×512 · 处理均耗 48.9 ms
+fast-576 full-frame stable-edge MAE 1.2863 /255 (2731489 samples), model pair mean 42.865ms p95 43.079ms
+RifeMetal Fast · RIFE 4.25 FP16 · 原尺寸合成 1920×1080 · 光流 1024×576 · 处理均耗 61.1 ms
+fast-720 full-frame stable-edge MAE 1.2535 /255 (2731489 samples), model pair mean 66.927ms p95 68.074ms
+RifeMetal Fast · RIFE 4.25 FP16 · 原尺寸合成 1920×1080 · 光流 1280×768 · 处理均耗 93.2 ms
+PASS: RifeMetal original source identity/pixels and generated full-size output; no text masks

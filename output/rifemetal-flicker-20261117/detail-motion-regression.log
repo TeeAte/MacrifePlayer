@@ -1,0 +1,6 @@
+RifeMetal 576 budget / 1080p source: static fine-detail MAE 0.790, pair 490.12ms
+RifeMetal 576 budget / 1080p source: static fine-detail MAE 0.790, pair 71.40ms
+RifeMetal 576 budget / 1080p source: static fine-detail MAE 0.790, pair 70.21ms
+RifeMetal Fast · RIFE 4.25 FP16 · 原尺寸合成 1920×1080 · 光流 1024×576 · 处理均耗 209.2 ms
+Moving-object midpoint: 511.7929424580788 expected 511.5
+PASS: RifeMetal 576 inference budget, full-resolution warp/cropped output, static detail, original identity and actual generated frames

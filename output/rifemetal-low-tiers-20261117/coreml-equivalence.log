@@ -1,0 +1,23 @@
+encode feat 0.0 0.25168725848197937
+encode {'feat': {'mae': 0.0, 'mean_abs_reference': 0.25168725848197937}}
+block0 flow 0.0 2.0724847316741943
+block0 mask 0.0 2.8868041038513184
+block0 feat 0.0 0.21301540732383728
+block0 {'flow': {'mae': 0.0, 'mean_abs_reference': 2.0724847316741943}, 'mask': {'mae': 0.0, 'mean_abs_reference': 2.8868041038513184}, 'feat': {'mae': 0.0, 'mean_abs_reference': 0.21301540732383728}}
+block1 flow 0.0 0.010760027915239334
+block1 mask 0.0 1.8790318965911865
+block1 feat 0.0 0.0953761488199234
+block1 {'flow': {'mae': 0.0, 'mean_abs_reference': 0.010760027915239334}, 'mask': {'mae': 0.0, 'mean_abs_reference': 1.8790318965911865}, 'feat': {'mae': 0.0, 'mean_abs_reference': 0.0953761488199234}}
+block2 flow 0.0 0.09689709544181824
+block2 mask 0.0 3.4418294429779053
+block2 feat 0.0 0.22113607823848724
+block2 {'flow': {'mae': 0.0, 'mean_abs_reference': 0.09689709544181824}, 'mask': {'mae': 0.0, 'mean_abs_reference': 3.4418294429779053}, 'feat': {'mae': 0.0, 'mean_abs_reference': 0.22113607823848724}}
+block3 flow 0.0 0.021597227081656456
+block3 mask 0.0 2.860630989074707
+block3 feat 0.0 0.3525707721710205
+block3 {'flow': {'mae': 0.0, 'mean_abs_reference': 0.021597227081656456}, 'mask': {'mae': 0.0, 'mean_abs_reference': 2.860630989074707}, 'feat': {'mae': 0.0, 'mean_abs_reference': 0.3525707721710205}}
+block4 flow 0.0 0.46665704250335693
+block4 mask 0.0 3.8940954208374023
+block4 feat 0.0 0.36056211590766907
+block4 {'flow': {'mae': 0.0, 'mean_abs_reference': 0.46665704250335693}, 'mask': {'mae': 0.0, 'mean_abs_reference': 3.8940954208374023}, 'feat': {'mae': 0.0, 'mean_abs_reference': 0.36056211590766907}}
+PASS: recompiled convolution graph agrees with original RIFE4.26 model outputs at source canvas

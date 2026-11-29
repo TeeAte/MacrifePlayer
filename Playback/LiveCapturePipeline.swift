@@ -192,3 +192,42 @@ struct CapturePlayoutClock {
         anchorHostTime = hostTime
     }
 }
+
+/// Capture-clock estimate, NOT hardware/display end-to-end latency. A selected
+/// frame's measured delay is frozen at selection; its current age keeps growing
+/// while the renderer holds it. Polling the panel never creates delay samples.
+struct CaptureLatencyTracker {
+    struct Snapshot {
+        let selectedMS: Double?
+        let heldFrameAgeMS: Double?
+        let p50MS: Double?
+        let p95MS: Double?
+    }
+    private var input: (pts: Double, host: Double)?
+    private var selection: (pts: Double, measuredMS: Double)?
+    private var samples: [Double] = []
+
+    mutating func reset() { self = Self() }
+    mutating func receive(pts: Double, hostTime: Double) {
+        guard pts.isFinite, hostTime.isFinite else { return }
+        if let previous = input, pts < previous.pts || hostTime < previous.host { reset() }
+        input = (pts, hostTime)
+    }
+    mutating func select(pts: Double, hostTime: Double) {
+        guard let measured = age(pts: pts, hostTime: hostTime) else { return }
+        selection = (pts, measured)
+        samples.append(measured)
+        if samples.count > 240 { samples.removeFirst(samples.count - 240) }
+    }
+    func snapshot(hostTime: Double) -> Snapshot {
+        let sorted = samples.sorted()
+        return Snapshot(selectedMS: selection?.measuredMS,
+            heldFrameAgeMS: selection.flatMap { age(pts: $0.pts, hostTime: hostTime) },
+            p50MS: sorted.isEmpty ? nil : sorted[sorted.count / 2],
+            p95MS: sorted.isEmpty ? nil : sorted[Int(Double(sorted.count - 1) * 0.95)])
+    }
+    private func age(pts: Double, hostTime: Double) -> Double? {
+        guard let input, pts.isFinite, hostTime.isFinite, hostTime >= input.host else { return nil }
+        return max(0, input.pts - pts + hostTime - input.host) * 1000
+    }
+}

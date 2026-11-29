@@ -107,6 +107,12 @@ public final class ModelPackageManager {
     /// 获取特定模型的具体 CoreML 目录
     /// - Parameter variant: 如 "rife_426_fp16_1080p_blocks"
     public static func modelDirectory(for variant: String) -> URL? {
+        // Additional fixed low-resolution RIFE4.26 models ship independently of
+        // the legacy archive. Never rewrite the user's extracted model cache.
+        if let resources = Bundle.main.resourceURL {
+            let extra = resources.appendingPathComponent("CoreMLLowTiers/\(variant)", isDirectory: true)
+            if FileManager.default.fileExists(atPath: extra.appendingPathComponent("block4.mlmodelc").path) { return extra }
+        }
         guard let root = cachedModelsRootURLIfReady() ?? waitForModelsRootURL(timeout: 2.0) else {
             return nil
         }

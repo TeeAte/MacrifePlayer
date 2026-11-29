@@ -5,6 +5,64 @@ enum InterpolationSettingsTests {
     static func main() {
         testIndependentInputProfiles()
         withDefaults { defaults in
+            let file = PlaybackSettings(defaults: defaults)
+            let capture = PlaybackSettings(defaults: defaults, inputKind: .captureCard)
+            file.interpolationBackend = .vtOpticalFlow
+            precondition(file.interpolationFlowResolution == .p384)
+            precondition(file.availableFlowResolutions == FlowInferenceResolution.allCases)
+            precondition(file.availableComputePrecisions.isEmpty)
+            file.interpolationFlowResolution = .p192
+            capture.interpolationBackend = .vtOpticalFlow
+            capture.interpolationFlowResolution = .p384
+            file.interpolationBackend = .appleVideoToolbox
+            file.interpolationFlowResolution = .p720
+            file.interpolationBackend = .vtOpticalFlow
+            precondition(file.interpolationFlowResolution == .p192)
+            precondition(PlaybackSettings(defaults: defaults,inputKind: .captureCard).interpolationFlowResolution == .p384)
+            file.resetRIFEToDefaults()
+            file.interpolationBackend = .vtOpticalFlow
+            precondition(file.interpolationFlowResolution == .p384)
+            precondition(capture.interpolationFlowResolution == .p384)
+        }
+        withDefaults { defaults in
+            let file = PlaybackSettings(defaults: defaults)
+            file.interpolationBackend = .odfVFI
+            precondition(file.interpolationFlowResolution == .p256)
+            precondition(file.availableFlowResolutions.contains(.p192))
+            precondition(file.availableComputePrecisions.isEmpty)
+            precondition(file.computePrecisionDescription.contains("FP16"))
+            file.interpolationFlowResolution = .p192
+            file.interpolationBackend = .rifeMetalFast
+            file.interpolationFlowResolution = .p384
+            file.interpolationBackend = .odfVFI
+            precondition(file.interpolationFlowResolution == .p192)
+            let capture = PlaybackSettings(defaults: defaults, inputKind: .captureCard)
+            capture.interpolationBackend = .odfVFI
+            capture.interpolationFlowResolution = .p320
+            precondition(file.interpolationFlowResolution == .p192)
+            precondition(PlaybackSettings(defaults: defaults,inputKind: .captureCard).interpolationFlowResolution == .p320)
+        }
+
+        withDefaults { defaults in
+            let settings = PlaybackSettings(defaults: defaults)
+            settings.interpolationBackend = .rifeMetalFast
+            for tier in [FlowInferenceResolution.p192,.p256,.p320,.p384,.p480] {
+                precondition(settings.availableFlowResolutions.contains(tier))
+                settings.interpolationFlowResolution = tier
+                precondition(PlaybackSettings(defaults: defaults).interpolationFlowResolution == tier)
+                precondition(RIFEModelChoice.v426.compiledVariant(resolution: tier) == "rife_426_fp16_\(tier.height)p_blocks")
+                precondition(RIFEModelChoice.heavy426.compiledVariant(resolution: tier) == nil)
+            }
+            settings.interpolationBackend = .rifeCoreML
+            precondition(settings.availableFlowResolutions.contains(.p192))
+            settings.interpolationFlowResolution = .p192
+            precondition(settings.interpolationFlowResolution == .p192)
+            settings.rifeModel = .heavy426
+            precondition(!settings.availableFlowResolutions.contains(.p192))
+            settings.interpolationBackend = .appleVideoToolbox
+            precondition(!settings.availableFlowResolutions.contains(.p256))
+        }
+        withDefaults { defaults in
             defaults.set("appleLowLatency", forKey: PlaybackSettings.Key.rifeModel.rawValue)
             defaults.set("extreme", forKey: PlaybackSettings.Key.captureLowLatencyMode.rawValue)
             let settings = PlaybackSettings(defaults: defaults)
@@ -167,13 +225,11 @@ enum InterpolationSettingsTests {
             capture.hdrToneMapping = .aces
             precondition(file.hdrToneMapping == .off && capture.hdrToneMapping == .aces)
             capture.fake60FPSOptimization = .on
-            capture.captureTextStability = false
             file.fileBufferSeconds = 4
             file.fileBufferMemoryMB = 2048
             file.resetRIFEToDefaults()
             precondition(file.fileBufferSeconds == 2 && file.fileBufferMemoryMB == 1024)
             precondition(capture.fake60FPSOptimization == .on, "Video defaults must not change host30 settings")
-            precondition(!capture.captureTextStability, "Video defaults must not change capture text stabilization")
             precondition(capture.rifeRateMode == .fps120, "Reset only the chosen input's profile")
         }
     }

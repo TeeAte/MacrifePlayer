@@ -1,0 +1,30 @@
+2026-11-22 13:24:22.941 Macrife Player[15857:11219832] [ModelPackageManager] 缓存模型包已就绪: /Users/teeate/Library/Application Support/MacrifePlayer/Models
+2026-11-22 13:24:24.660 Macrife Player[15857:11219708] [Capture] 已跳过 1 个打包 4:2:2 规格（渲染器仅支持双平面 NV12/P010）
+2026-11-22 13:24:24.661 Macrife Player[15857:11219708] [Capture] 已跳过 1 个打包 4:2:2 规格（渲染器仅支持双平面 NV12/P010）
+
+[采集能力转储] 视频设备 3 个 · 音频设备 7 个
+  #0 FaceTime高清相机 | type=AVCaptureDeviceTypeBuiltInWideAngleCamera
+       model=FaceTime高清相机 mfr=Apple Inc. uid=47B4B64B-7067-4B9C-AD2B-AE273A71F4B5
+       active=1920x1080 sub=420v
+  #1 OBS Virtual Camera | type=AVCaptureDeviceTypeExternal
+       model=OBS Camera Extension mfr=OBS Project uid=7626645E-4425-469E-9D8B-97E0FA59AC75
+       active=1920x1080 sub=BGRA
+  #2 “iPhone 7s Pro Plus Max Ultra”的相机 | type=AVCaptureDeviceTypeContinuityCamera
+       model=iPhone18,3 mfr= uid=8F01D223-2A68-44CD-A60E-12A700000001
+       active=640x480 sub=420v
+  音频:
+       BlackHole 2ch | uid=BlackHole2ch_UID | model=BlackHole2ch_ModelUID | mfr=Existential Audio Inc.
+       MacBook Pro麦克风 | uid=BuiltInMicrophoneDevice | model=Digital Mic | mfr=Apple Inc.
+       MMAudio Device | uid=MMAudioDevice | model=MMAudioDeviceModelUID | mfr=MMAudio Device contributors
+       MMAudio Device (UI Sounds) | uid=MMAudioDevice_UISounds | model=MMAudioDeviceModelUID_UISounds | mfr=MMAudio Device contributors
+       “iPhone 7s Pro Plus Max Ultra”的麦克风 | uid=8F01D223-2A68-44CD-A60E-12A700000003 | model=iPhone Mic | mfr=Apple Inc.
+       iShotAudioPlugin | uid=iShotAudioPlugin_UID | model=iShotAudioPlugin_ModelUID | mfr=Existential Audio Inc.
+       内录 | uid=~:AMS2_Aggregate:0 | model= | mfr=Apple Inc.
+  VID:PID 解析: OBS Camera Extension → 无（非 USB UVC 命名）
+  音频自动匹配 → 未命中
+  规格列表（formatPopup 2 项 / 模型 1 条）:
+    →[0] 设备当前默认 (Native)
+     [1] 该设备无可用规格（仅提供 UYVY/RGB 等暂不支持格式）
+  帧率列表（fpsPopup 0 项，随分辨率联动）:
+  回显: ⚠️ 渲染器当前支持 NV12 / P010 / YUY2，该设备未提供这类规格
+  音频: 未匹配到同源音频，将仅采集视频

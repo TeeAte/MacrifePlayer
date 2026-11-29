@@ -1,0 +1,98 @@
+{
+  "date": "2026-11-18",
+  "backend": "ODF-VFI (Swift/Metal; GPU)",
+  "source_repository": "https://github.com/Jun-Rex/OpenDuckFrame",
+  "source_commit": "944ee933832e76a08f3b8348e634e6a15e6d44fa",
+  "model": {
+    "graph_id": "odf-ifnet425-fourstage-acc-v1",
+    "container_version": 2,
+    "stages": 4,
+    "scales": [
+      16,
+      8,
+      4,
+      2
+    ],
+    "channels": [
+      192,
+      128,
+      96,
+      64
+    ],
+    "tensors": 128,
+    "mask_update": "accumulate",
+    "trained": false,
+    "bytes": 11124664,
+    "sha256": "729ea555016da98e207bc4570e0be81dddbbd37302f7330c89696da798fba22d",
+    "official_frozen_hash_matches": true,
+    "bundled_hash_matches": true
+  },
+  "implementation": {
+    "runtime": "Existing RifeMetal streaming runtime, shared implementation with separately owned ODF model sessions",
+    "original_size_warp_blend": true,
+    "text_roi_protection": false,
+    "added_presentation_buffer": false,
+    "file_capture_sessions_and_settings_independent": true,
+    "sdr_2x_native": true,
+    "unsupported_fallback": "Existing CoreML RIFE",
+    "default_flow_tier": 256,
+    "available_tiers": [
+      192,
+      256,
+      320,
+      384,
+      480,
+      576,
+      720,
+      1080,
+      1440
+    ]
+  },
+  "checks": {
+    "release_arm64_build": "passed",
+    "codesign_deep_strict": "passed",
+    "git_diff_check": "passed",
+    "four_stage_canonical_contract": "passed",
+    "malformed_contract_rejection": "passed",
+    "legacy_five_stage_loading": "passed",
+    "true_motion_midpoint": "passed; 510.994 vs expected511.5",
+    "original_source_identity_pixels_dimensions": "passed",
+    "independent_file_and_capture_histories": "passed",
+    "settings_persistence_and_profiles": "passed",
+    "capture_queue_clock_regression": "19 cases passed",
+    "final_app_file_playback": {
+      "input": "0.5sec1080p24 local fixture",
+      "target_fps": 48,
+      "decoded": 12,
+      "interpolated": 11,
+      "presented": 23,
+      "dropped": 0,
+      "completed": true
+    },
+    "ui": "ODF selected in capture settings, 256p/2X displayed; fixed FP16 and four-stage model explained"
+  },
+  "same_run_replay_comparison": {
+    "source": "16 previously recorded 1080p MS2130 NV12 frames; 2,731,489 stable-edge samples",
+    "256p": {
+      "fast_pair_mean_ms": 20.956,
+      "odf_pair_mean_ms": 18.065,
+      "fast_stable_edge_mae": 1.4671,
+      "odf_stable_edge_mae": 1.7926
+    },
+    "384p": {
+      "fast_pair_mean_ms": 30.201,
+      "odf_pair_mean_ms": 23.638,
+      "fast_stable_edge_mae": 1.3694,
+      "odf_stable_edge_mae": 1.5849
+    },
+    "metric": "Stable-edge luma absolute error vs source-pair mean, across full frame, 0-255 units; not perceptual ground truth"
+  },
+  "limits": [
+    "USB3 Video absent during current device discovery; no new live UVC performance or HDMI/USB-to-display latency measurements",
+    "Four stages were faster but stable-edge error was somewhat higher; no claim of improved sharpness or elimination of flicker",
+    "Model-stage replay times are not sustained display FPS",
+    "Runtime uses this application source-warp corrections, so matching official weight bytes does not assert bit-identical OpenDuckFrame runtime output",
+    "GPU backend; ANE occupancy is not a utilization metric for ODF"
+  ],
+  "binary_sha256": "20ca6b4fd7de6eea6a4d1cb50bf0d46a0fdede1030e4ea06318617332ca69305"
+}

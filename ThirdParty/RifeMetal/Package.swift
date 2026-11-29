@@ -8,7 +8,7 @@ let package = Package(
     products: [.library(name: "RifeMetal", targets: ["RifeMetal", "RifeMetalCore"])],
     targets: [
         .target(name: "RifeMetal", dependencies: ["RifeMetalCore"],
-                resources: [.copy("Resources/rife-v4.25.rmw"), .copy("Resources/Notices")]),
+                resources: [.copy("Resources/rife-v4.25.rmw"), .copy("Resources/odf-vfi-fourstage.rmw"), .copy("Resources/Notices")]),
         .target(name: "RifeMetalCore", exclude: ["Shaders"],
                 plugins: [.plugin(name: "CompileMetalShaders")]),
         .plugin(name: "CompileMetalShaders", capability: .buildTool()),

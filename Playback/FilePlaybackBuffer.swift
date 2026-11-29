@@ -14,10 +14,10 @@ struct FilePlaybackBufferPolicy {
     }
     var readyFrames: Int { max(1, min(capacity - 2, max(4, Int(ceil(max(1, targetFPS) * seconds))))) }
 
-    /// Consecutive jobs on each CoreML engine reuse the previous frame's
-    /// conversion/features. Round-robin pairs lose that cache on every job.
+    /// Prepared RGB/features are now shared across engines. Distribute adjacent
+    /// pairs immediately instead of serializing four jobs on one model instance.
     static func workerIndex(sequence: Int, workers: Int) -> Int {
-        (sequence / 4) % max(1, workers)
+        sequence % max(1, workers)
     }
 }
 
@@ -25,6 +25,24 @@ struct FilePlaybackBufferState {
     enum Transition { case wait, play, pause, none }
     private(set) var isBuffering = true
     private(set) var rebufferCount = 0
+
+    private var firstSupply: (time: Double, frames: Int)?
+
+    /// Only use the smaller initial reservoir after observing production at
+    /// realtime speed. A genuine underrun still waits for the full reservoir.
+    mutating func initialThreshold(available: Int, policy: FilePlaybackBufferPolicy,
+                                   now: Double) -> Int {
+        let full = policy.readyFrames
+        guard isBuffering, rebufferCount == 0, available > 0 else { return full }
+        guard let firstSupply else {
+            firstSupply = (now, available)
+            return full
+        }
+        let elapsed = now - firstSupply.time
+        guard elapsed >= 0.3,
+              Double(available - firstSupply.frames) >= elapsed * policy.targetFPS else { return full }
+        return min(full, max(2, Int(ceil(0.35 * policy.targetFPS))))
+    }
 
     mutating func update(available: Int, readyFrames: Int, drained: Bool,
                          ranOut: Bool) -> Transition {

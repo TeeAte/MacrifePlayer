@@ -53,7 +53,7 @@ final class AppleLowLatencyInterpolator {
     /// nil 表示当前格式/帧率/系统不支持，由播放引擎继续走 RIFE。
     func interpolate(_ frame: DecodedVideoFrame, sourceFPS: Double,
                      targetFPS: Double, maxInferenceHeight: Int = 720, restoreSourceSize: Bool = true,
-                     textStabilizer: CaptureTextStabilizer? = nil) -> [DecodedVideoFrame]? {
+                     preserveSourceResolution: Bool = false) -> [DecodedVideoFrame]? {
         processingLock.lock(); defer { processingLock.unlock() }
         guard Self.supports(sourceFPS: sourceFPS, targetFPS: targetFPS), !frame.isHDR else {
             setStatus("当前帧率或 HDR 使用 RIFE 回退")
@@ -65,21 +65,22 @@ final class AppleLowLatencyInterpolator {
         }
         let width = CVPixelBufferGetWidth(frame.pixelBuffer)
         let height = CVPixelBufferGetHeight(frame.pixelBuffer)
-        let inferenceHeight = max(2, maxInferenceHeight)
-        let key = "\(width)x\(height)|\(inferenceHeight)|\(restoreSourceSize)|\(CVPixelBufferGetPixelFormatType(frame.pixelBuffer))|\(frame.colorSpaceCode)|\(frame.isFullRange)"
+        let inferenceHeight = preserveSourceResolution ? height : max(2, maxInferenceHeight)
+        let key = "\(width)x\(height)|\(inferenceHeight)|\(restoreSourceSize)|\(preserveSourceResolution)|\(CVPixelBufferGetPixelFormatType(frame.pixelBuffer))|\(frame.colorSpaceCode)|\(frame.isFullRange)"
         guard !failedKeys.contains(key) else { return nil }
         do {
             if configurationKey != key {
                 storage = nil
                 storage = try AppleInterpolationSession(width: width, height: height,
                                                          colorSpaceCode: frame.colorSpaceCode,
-                                                         maxInferenceHeight: inferenceHeight, restoreSourceSize: restoreSourceSize)
+                                                         maxInferenceHeight: inferenceHeight, restoreSourceSize: restoreSourceSize,
+                                                         preserveSourceResolution: preserveSourceResolution)
                 configurationKey = key
                 statsLock.lock(); processingWindow.reset(); statsLock.unlock()
             }
             guard let session = storage as? AppleInterpolationSession else { return nil }
             let start = CACurrentMediaTime()
-            let frames = try session.interpolate(frame, textStabilizer: textStabilizer)
+            let frames = try session.interpolate(frame)
             let count = frames.filter(\.isInterpolated).count
             statsLock.lock()
             generated += count
@@ -91,7 +92,7 @@ final class AppleLowLatencyInterpolator {
             status = generated > 0
                 ? String(format: "Apple %dx%d 补帧 → %dx%d · 处理均耗 %.1f ms", session.width, session.height,
                          width, height, processingMS / Double(generated))
-                    + (session.hudProtectionActive ? " · 系统真实中间帧" : "")
+                    + (session.preservesSourceResolution ? " · 全画面源分辨率补帧" : " · 系统真实中间帧")
                 : "Apple 低延迟预热完成"
             statsLock.unlock()
             return frames
@@ -122,15 +123,17 @@ private final class AppleInterpolationSession {
     private let resizer: NV12GPUResizer?
     private let packedConverter = Packed422GPUConverter()
     private let restoreSourceSize: Bool
+    let preservesSourceResolution: Bool
     private var previous: (frame: DecodedVideoFrame, small: CVPixelBuffer)?
-    private(set) var hudProtectionActive = false
 
     init(width sourceWidth: Int, height sourceHeight: Int, colorSpaceCode: Int32, maxInferenceHeight: Int,
-         restoreSourceSize: Bool) throws {
-        self.restoreSourceSize = restoreSourceSize
+         restoreSourceSize: Bool, preserveSourceResolution: Bool) throws {
+        self.preservesSourceResolution = preserveSourceResolution
         guard VTLowLatencyFrameInterpolationConfiguration.isSupported else { throw Failure.unsupported }
-        let dimensions = InferenceGeometry.fit(sourceWidth: sourceWidth, sourceHeight: sourceHeight,
-                                               maxHeight: maxInferenceHeight)
+        let dimensions = preserveSourceResolution
+            ? (width: sourceWidth, height: sourceHeight)
+            : InferenceGeometry.fit(sourceWidth: sourceWidth, sourceHeight: sourceHeight, maxHeight: maxInferenceHeight)
+        self.restoreSourceSize = restoreSourceSize && (dimensions.width != sourceWidth || dimensions.height != sourceHeight)
         width = dimensions.width
         height = dimensions.height
         guard let configuration = VTLowLatencyFrameInterpolationConfiguration(
@@ -167,10 +170,9 @@ private final class AppleInterpolationSession {
 
     func discardPreviousFrame() {
         previous = nil
-
     }
 
-    func interpolate(_ frame: DecodedVideoFrame, textStabilizer: CaptureTextStabilizer?) throws -> [DecodedVideoFrame] {
+    func interpolate(_ frame: DecodedVideoFrame) throws -> [DecodedVideoFrame] {
         let detail = CVPixelBufferGetPixelFormatType(frame.pixelBuffer) == kCVPixelFormatType_422YpCbCr8_yuvs
             ? try packedConverter.convert(frame.pixelBuffer, fullRange: frame.isFullRange) : frame.pixelBuffer
         let small = try Self.buffer(from: sourcePool)
@@ -191,7 +193,6 @@ private final class AppleInterpolationSession {
         previous = (frame, small)
         guard let prior, frame.pts - prior.frame.pts > 0.001,
               frame.pts - prior.frame.pts < 0.15 else {
-            hudProtectionActive = false
 
             if let command, let resizer { try resizer.finish(command, retaining: textureReferences) }
             return [frame]
@@ -216,16 +217,11 @@ private final class AppleInterpolationSession {
                 textureReferences += try resizer.encodeResize(intermediate, to: output,
                     fullRange: false, command: command)
             }
-            if let textStabilizer {
-                _ = try? textStabilizer.encode(previous: prior.frame,current: frame,output: output,
-                    outputFullRange: false,command: command)
-            }
+
             try withExtendedLifetime((parameters, frame, prior, detail, small, intermediate, output)) {
                 try resizer.finish(command, retaining: textureReferences)
             }
-            hudProtectionActive = true
         } else {
-            hudProtectionActive = false
             let done = DispatchSemaphore(value: 0)
             var failure: Error?
             processor.process(parameters: parameters) { _, error in

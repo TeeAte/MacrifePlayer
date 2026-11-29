@@ -28,7 +28,7 @@ struct DecodedVideoFrame {
     /// NV12 / P010 像素缓冲，带 IOSurface，可直接建 Metal 纹理。
     let pixelBuffer: CVPixelBuffer
     /// 显示时间（秒）。
-    let pts: Double
+    var pts: Double
     /// 色度矩阵：true = BT.709，false = BT.601。
     /// 由解码器给出的色彩空间元数据决定，缺失时按分辨率猜（≥720p 判 709）。
     let isBT709: Bool
@@ -38,6 +38,7 @@ struct DecodedVideoFrame {
     var isFullRange: Bool = false
     /// 是否为 RIFE 补帧生成的插值帧
     var isInterpolated: Bool = false
+    var playbackGeneration = 0
     /// 传输特性：0 = SDR, 1 = SMPTE ST 2084 (PQ), 2 = ARIB STD-B67 (HLG)
     var transferFunction: VideoTransferFunction = .sdr
     /// 目标最大亮度 (nits)，默认 1000.0 (HDR10 标准基准)

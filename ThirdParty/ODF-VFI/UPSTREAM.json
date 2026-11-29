@@ -1,0 +1,22 @@
+{
+  "repository": "https://github.com/Jun-Rex/OpenDuckFrame",
+  "commit": "944ee933832e76a08f3b8348e634e6a15e6d44fa",
+  "model": {
+    "name": "ODF-VFI",
+    "graph_id": "odf-ifnet425-fourstage-acc-v1",
+    "sha256": "729ea555016da98e207bc4570e0be81dddbbd37302f7330c89696da798fba22d",
+    "source_sha256": "ef29a643a76a9202600458a23dddce16919337ef01743d0fbe817684ec990f74",
+    "container_version": 2,
+    "stage_count": 4,
+    "tensor_count": 128,
+    "mask_update": "accumulate",
+    "trained": false
+  },
+  "derivation": "Official derive(source,specification); unchanged upstream weights, no retraining",
+  "files_sha256": {
+    "derive_fourstage_model.py": "e2acd4342cc68bec08a49578e7493c3799d886c938562dc70d598f56c9e9e39a",
+    "production-model.json": "8aba8b9b3606e457410f0fbc7bc5be5874aeed2a5a5c156fae4d5ae9e2d0231e",
+    "FourStageGraphContract.swift": "2b619e172406e292d50b8b84549ac3181c4cc9936a953444d61d32f87b6bb9fa",
+    "LICENSE": "54244277fbd849fe76ebdb7b7dde314470e6063abde750b62a69568b2159edd8"
+  }
+}

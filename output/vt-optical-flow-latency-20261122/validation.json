@@ -1,0 +1,116 @@
+{
+  "date": "2026-11-22",
+  "changes": [
+    "Compute four inverse-flow iterations and bidirectional weights on inference grid; interpolate FP32 displacement/weights and sample original-size Y/UV.",
+    "Capture GPU display submissions capped at one instead of two; file remains three, synchronized presentation retained.",
+    "Capture input callback-to-processing wait P50/P95 added to Tab diagnostics."
+  ],
+  "comparison": {
+    "same_source_and_test": true,
+    "concurrent_build_during_comparison": false,
+    "input": "16 saved real 1080p NV12 capture frames, replayed at 30-to-60 timestamps",
+    "before": [
+      {
+        "tier": 192,
+        "stable_edge_mae_255": 2.7216,
+        "samples": 2731489,
+        "mean_ms": 30.178,
+        "p95_ms": 37.768
+      },
+      {
+        "tier": 256,
+        "stable_edge_mae_255": 1.8397,
+        "samples": 2731489,
+        "mean_ms": 26.726,
+        "p95_ms": 38.514
+      },
+      {
+        "tier": 384,
+        "stable_edge_mae_255": 1.3053,
+        "samples": 2731489,
+        "mean_ms": 20.737,
+        "p95_ms": 25.257
+      },
+      {
+        "tier": 576,
+        "stable_edge_mae_255": 0.9546,
+        "samples": 2731489,
+        "mean_ms": 30.516,
+        "p95_ms": 34.914
+      }
+    ],
+    "after": [
+      {
+        "tier": 192,
+        "stable_edge_mae_255": 2.7025,
+        "samples": 2731489,
+        "mean_ms": 23.847,
+        "p95_ms": 30.371
+      },
+      {
+        "tier": 256,
+        "stable_edge_mae_255": 1.8278,
+        "samples": 2731489,
+        "mean_ms": 16.703,
+        "p95_ms": 18.278
+      },
+      {
+        "tier": 384,
+        "stable_edge_mae_255": 1.2969,
+        "samples": 2731489,
+        "mean_ms": 17.181,
+        "p95_ms": 18.712
+      },
+      {
+        "tier": 576,
+        "stable_edge_mae_255": 0.949,
+        "samples": 2731489,
+        "mean_ms": 25.505,
+        "p95_ms": 27.364
+      }
+    ],
+    "timing_scope": "warm per-pair preparation + VT flow + full-source synthesis; not end-to-end latency",
+    "edge_metric": "stable-edge luma MAE vs source-pair mean; not true intermediate-frame ground truth"
+  },
+  "quality": {
+    "zero_flow_luma_chroma_both_ranges": "pixel-exact",
+    "signed_xy_midpoint": "passed",
+    "actual_motion_midpoint_mae_255": 0.11351535295979741,
+    "unwarped_blend_mae_255": 2.2712258626147515,
+    "YUVS_original_pixel_identity": "passed",
+    "1440p_4k_output_geometry_and_range": "passed",
+    "no_low_resolution_image_upscale": true,
+    "no_text_roi": true,
+    "ai_interpolation_retained": true
+  },
+  "validation": {
+    "release_build": "passed",
+    "codesign_deep_strict": "passed",
+    "git_diff_check": "passed",
+    "capture_scheduling_tests": "19 passed",
+    "settings_tests": "passed",
+    "gpu_model_tests": "passed",
+    "file_smoke": {
+      "decoded": 12,
+      "generated": 11,
+      "presented": 23,
+      "dropped": 0,
+      "ended": true
+    },
+    "normal_app_relaunched": true
+  },
+  "live_capture": {
+    "USB3_Video_present": false,
+    "capture_started": false,
+    "input_wait_diagnostics_live_verified": false,
+    "one_display_submission_live_verified": false,
+    "end_to_end_latency_measured": false
+  },
+  "limits": [
+    "Per-pair compute improvement is about 3.6ms at 384p in this comparison; this alone does not establish that perceived latency is resolved.",
+    "Real hardware, USB delivery and display scanout latency remain unmeasured.",
+    "VT minimum internal model size limits the speed benefit of 192/256/384p tiers.",
+    "Displacement-grid interpolation can change local flow slightly; measured stable-edge error did not increase."
+  ],
+  "source_sha256": "41a90bf925d20fe4c6dc21aebcd3771a39753e52ab912be677d9052e2b17844a"
+}

@@ -1,0 +1,30 @@
+{
+  "date": "2026-11-22",
+  "scope": "Tab capture latency semantics and sampling",
+  "changes": [
+    "Freeze selection lag at each actual renderer frame selection.",
+    "Keep held-frame age as a separate continuously increasing value.",
+    "P50/P95 sample only actual selections; panel polling adds no samples.",
+    "Clarify exclusions: capture-card hardware, USB, GPU presentation and screen scanout."
+  ],
+  "regression": {
+    "tests": "20 capture/context tests passed",
+    "example": {
+      "initial_selection_lag_ms": 30,
+      "after_5_seconds_held_age_ms": 5020,
+      "after_5_seconds_selection_lag_ms": 30,
+      "polling_keeps_percentiles": true,
+      "real_backlog_220ms_still_reported": true,
+      "timestamp_epoch_resets_history": true
+    }
+  },
+  "release_build": "passed",
+  "codesign_deep_strict": "passed",
+  "git_diff_check": "passed",
+  "actual_user_high_value_explained": false,
+  "limits": [
+    "User has not yet identified whether the high value was held-frame age or P50/P95.",
+    "This is a diagnostic distinction, not a claim that real latency has been reduced.",
+    "No live capture measurement in this run."
+  ]
+}

@@ -272,6 +272,9 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
             guard let engine = self?.engine else { return false }
             return engine.selectedSubtitleStreamIndex >= 0 || engine.externalSubtitleName != nil
         }
+        if FilePlaybackTrace.active != nil {
+            renderView.traceAudioProvider = { [weak self] in self?.engine.traceAudioTime }
+        }
         renderView.frameProvider = { [weak self] in self?.engine.nextFrameForDisplay() }
         renderView.captureModeProvider = { [weak self] in self?.engine.isCaptureMode ?? false }
         // 字幕层：按**视频原始尺寸**渲染，之后与画面共用同一组 letterbox 顶点。
@@ -754,6 +757,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
                 "[PlayerContainer] 丢弃重复打开请求（2s 窗口内）: \(url.lastPathComponent)\n".utf8))
             return
         }
+        FilePlaybackTrace.active?.record("open")
         lastOpenRequestURL = url
         lastOpenRequestTime = now
         saveCurrentProgressIfNeeded()
@@ -1064,7 +1068,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
            let key = note.userInfo?["key"] as? PlaybackSettings.Key,
            key.rawValue.hasPrefix("macrife.rife") || key.rawValue.hasPrefix("macrife.interpolation")
                 || [.hdrToneMapping, .deinterlaceMode, .captureLowLatencyMode, .fake60FPSOptimization,
-                    .captureColorRange, .captureColorMatrix, .captureTextStability].contains(key) { return }
+                    .captureColorRange, .captureColorMatrix].contains(key) { return }
         overlay.refreshFromSettings()
         // ② 那一节直接读设置，改完当场就要反映出来 —— 否则面板上还写着旧档位
         refreshStatsPanel()

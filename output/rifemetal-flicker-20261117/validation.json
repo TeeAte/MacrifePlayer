@@ -1,0 +1,76 @@
+{
+  "date": "2026-11-17",
+  "model": "RifeMetal RIFE4.25 FP16; weights unchanged",
+  "reference": "Application CoreML RIFE4.26 source-resolution warp/blend conventions",
+  "changes": [
+    "Removed duplicate quarter-resolution factor from selected inference budget",
+    "Fractional divisor in 1/64 increments, with model-grid alignment preserved",
+    "Final full-resolution warp uses explicit FP32 bilinear weights; final sigmoid/blend use FP32 arithmetic",
+    "No text/ROI masks, source-pixel replacement or sharpening"
+  ],
+  "input": "16 actual Player-captured 1920x1080 NV12 frames converted from MS2130 YUVS",
+  "replay": {
+    "576p": {
+      "old_grid": [
+        256,
+        192
+      ],
+      "new_grid": [
+        1024,
+        576
+      ],
+      "stable_edge_mae_before": 1.8981,
+      "stable_edge_mae_after": 1.2863,
+      "new_pair_mean_ms": 73.121
+    },
+    "720p": {
+      "old_grid": [
+        320,
+        192
+      ],
+      "new_grid": [
+        1280,
+        768
+      ],
+      "stable_edge_mae_before": 1.5739,
+      "stable_edge_mae_after": 1.2535,
+      "new_pair_mean_ms": 102.708
+    },
+    "stable_edge_samples": 2731489
+  },
+  "regression": {
+    "static_texture_mae": 0.79,
+    "moving_midpoint": 511.793,
+    "expected_midpoint": 511.5,
+    "source_identity_and_pixels": "passed",
+    "full_source_dimensions": "passed",
+    "release_arm64_build": "passed",
+    "codesign_deep_strict": "passed",
+    "git_diff_check": "passed"
+  },
+  "live_576p": {
+    "seconds": 20,
+    "input": "1920x1080 YUVS30",
+    "actual_flow": [
+      1024,
+      576
+    ],
+    "pair_mean_ms": 47.2,
+    "capture_fps": 30.45,
+    "render_fps_last_sample": 28.58,
+    "render_fps_overall": 26.51,
+    "generated": 413,
+    "presented": 524,
+    "dropped": 482,
+    "application_latency_p50_ms": 69.2,
+    "application_latency_p95_ms": 85.8,
+    "note": "Excludes hardware HDMI/USB and display latency. Existing spatial enhancement preference was retained."
+  },
+  "limitations": [
+    "Improved stable-edge error does not establish elimination of all visible flicker",
+    "Larger honest inference grids cost more; this machine did not sustain60FPS",
+    "RIFE4.25 weights can still estimate different subpixel motion than4.26",
+    "Replay timings may include contention from the running Player; live test was separate"
+  ],
+  "binary_sha256": "430ea7e211e3e48a71579372a6fa12409bb6967ddb20bc55ce0ac981b9b7f2ba"
+}

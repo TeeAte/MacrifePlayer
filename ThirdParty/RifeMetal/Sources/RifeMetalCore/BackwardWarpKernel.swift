@@ -12,6 +12,7 @@ public final class BackwardWarpKernel {
     /// Same warp but writes a packed fp16 RGB MTLBuffer instead of an RGBA texture.
     /// Used for the FINAL full-res warps so we can feed rifeBlendAndPack directly.
     public let bufferPipeline: MTLComputePipelineState
+    private let packedPipeline: MTLComputePipelineState
 
     public init(device: MTLDevice) throws {
         let library: MTLLibrary
@@ -26,12 +27,34 @@ public final class BackwardWarpKernel {
         guard let bufFunction = library.makeFunction(name: "rifeBackwardWarpToBuffer") else {
             throw BackwardWarpError.shaderNotFound
         }
+        guard let packedFunction = library.makeFunction(name: "rifeBackwardWarpPacked") else {
+            throw BackwardWarpError.shaderNotFound
+        }
         do {
             self.pipeline = try device.makeComputePipelineState(function: function)
             self.bufferPipeline = try device.makeComputePipelineState(function: bufFunction)
+            self.packedPipeline = try device.makeComputePipelineState(function: packedFunction)
         } catch {
             throw BackwardWarpError.pipelineCompilationFailed(String(describing: error))
         }
+    }
+
+    /// Internal RGB/feature warp with the same sampler/rounding as encode().
+    /// Flow stays NHWC; components 0/1 belong to the previous frame, 2/3 to current.
+    public func encodePacked(into encoder: MTLComputeCommandEncoder, source: MTLTexture,
+                             flow: MTLBuffer, output: MTLBuffer, channels: Int, flowComponent: Int) {
+        precondition((channels == 3 || channels == 4) && (flowComponent == 0 || flowComponent == 2))
+        encoder.setComputePipelineState(packedPipeline)
+        encoder.setTexture(source, index: 0)
+        encoder.setBuffer(flow, offset: 0, index: 0)
+        encoder.setBuffer(output, offset: 0, index: 1)
+        var p = SIMD4<UInt32>(UInt32(source.width), UInt32(source.height), UInt32(channels), UInt32(flowComponent))
+        encoder.setBytes(&p, length: MemoryLayout<SIMD4<UInt32>>.size, index: 2)
+        let w = packedPipeline.threadExecutionWidth
+        let h = max(1, packedPipeline.maxTotalThreadsPerThreadgroup / w)
+        encoder.dispatchThreadgroups(MTLSize(width: (source.width + w - 1) / w,
+                                             height: (source.height + h - 1) / h, depth: 1),
+                                     threadsPerThreadgroup: MTLSize(width: w, height: h, depth: 1))
     }
 
     /// Encodes the warp into the given encoder. Caller is responsible for setting up textures and dispatch.

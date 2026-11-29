@@ -1,0 +1,10 @@
+2026-11-17 13:18:23.812 apple-interpolation-tests[62496:5505010] [AppleInterpolation] 会话就绪: 1920x1080 → 1920x1080（原帧保留）
+2026-11-17 13:18:27.075 apple-interpolation-tests[62496:5505010] [AppleInterpolation] 会话就绪: 1920x1080 → 1920x1080（原帧保留）
+2026-11-17 13:18:30.320 apple-interpolation-tests[62496:5505010] [AppleInterpolation] 会话就绪: 1280x720 → 1920x1080（原帧保留）
+2026-11-17 13:18:30.400 apple-interpolation-tests[62496:5505010] [AppleInterpolation] 会话就绪: 1920x1080 → 1920x1080（原帧保留）
+2026-11-17 13:18:30.608 apple-interpolation-tests[62496:5505010] [AppleInterpolation] 会话就绪: 1280x720 → 1920x1080（原帧保留）
+Apple 1920x1080 补帧 → 1920x1080 · 处理均耗 92.7 ms · 全画面源分辨率补帧
+PASS: Apple native 1080p source → 1080p AI → 1080p output; mean 90.54 ms, p95 91.82 ms (full-resolution AI, 30 samples)
+PASS: 1080p60 capture / console30 → actual AI60; 35 original + 34 AI frames, correct first-copy PTS and 60Hz spacing
+PASS: independent file24→48 and capture30→60 model histories; closing capture preserves file interpolation
+PASS: buffered file native-size AI output, 4:2:0 lifetime, PTS and unchanged original frame

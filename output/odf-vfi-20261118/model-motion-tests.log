@@ -1,0 +1,8 @@
+PASS: official four-stage contract, legacy five-stage loading and malformed four-stage rejection
+ODF-VFI 256 budget / 1080p source: static fine-detail MAE 6.771, pair 96.15ms
+ODF-VFI 256 budget / 1080p source: static fine-detail MAE 6.771, pair 17.82ms
+ODF-VFI 256 budget / 1080p source: static fine-detail MAE 6.771, pair 20.13ms
+ODF-VFI · RIFE 4.25 四阶段 FP16 · 原尺寸合成 1920×1080 · 光流 512×256 · 处理均耗 43.2 ms
+Moving-object midpoint: 510.9943281830628 expected 511.5
+PASS: independent ODF file24→48/capture30→60 histories and source dimensions
+PASS: ODF-VFI 256 inference budget, full-resolution warp/cropped output, static detail, original identity and actual generated frames

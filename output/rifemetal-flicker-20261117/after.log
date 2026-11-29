@@ -1,0 +1,5 @@
+fast-576 full-frame stable-edge MAE 1.2863 /255 (2731489 samples), model pair mean 73.121ms p95 83.283ms
+RifeMetal Fast · RIFE 4.25 FP16 · 原尺寸合成 1920×1080 · 光流 1024×576 · 处理均耗 95.9 ms
+fast-720 full-frame stable-edge MAE 1.2535 /255 (2731489 samples), model pair mean 102.708ms p95 111.154ms
+RifeMetal Fast · RIFE 4.25 FP16 · 原尺寸合成 1920×1080 · 光流 1280×768 · 处理均耗 153.1 ms
+PASS: RifeMetal original source identity/pixels and generated full-size output; no text masks

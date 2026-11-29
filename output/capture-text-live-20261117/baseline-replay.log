@@ -1,0 +1,9 @@
+2026-11-17 13:09:02.076 macrife-capture-text-live-replay[59899:5491955] [AppleInterpolation] 会话就绪: 1280x720 → 1920x1080（原帧保留）
+2026-11-17 13:09:02.260 macrife-capture-text-live-replay[59899:5491955] [AppleInterpolation] 会话就绪: 1280x720 → 1920x1080（原帧保留）
+Detected real-game regions 13
+Real title static-stroke MAE 52.269 → 0.105 /255 (29525 samples)
+Real game static-stroke MAE 30.564 → 30.564 /255 (17907 samples)
+Real media static-stroke MAE 34.040 → 0.157 /255 (8262 samples)
+Real clock static-stroke MAE 43.352 → 0.086 /255 (9451 samples)
+Real play static-stroke MAE 37.903 → 0.040 /255 (24774 samples)
+Apple720 real replay model: baseline mean 8.382ms p95 9.319ms; text-stable mean 10.912ms p95 13.015ms

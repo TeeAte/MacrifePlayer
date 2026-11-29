@@ -30,7 +30,7 @@ enum AppleInterpolationSmokeTests {
             CVBufferSetAttachment(source, kCVImageBufferYCbCrMatrixKey, kCVImageBufferYCbCrMatrix_ITU_R_709_2, .shouldPropagate)
             let frame = DecodedVideoFrame(pixelBuffer: source, pts: Double(index) / 30)
             let start = CACurrentMediaTime()
-            guard let output = engine.interpolate(frame, sourceFPS: 30, targetFPS: 60) else {
+            guard let output = engine.interpolate(frame, sourceFPS: 30, targetFPS: 60, preserveSourceResolution: true) else {
                 fatalError("Native interpolation failed: \(engine.snapshot.status)")
             }
             if index >= 5 { times.append((CACurrentMediaTime() - start) * 1000) }
@@ -64,7 +64,7 @@ enum AppleInterpolationSmokeTests {
         print(engine.snapshot.status)
         precondition(engine.interpolate(DecodedVideoFrame(pixelBuffer: makeTinyBuffer(), pts: 9), sourceFPS: 24, targetFPS: 60) == nil)
         let ordered = times.sorted()
-        print(String(format: "PASS: Apple native 1080p source → 720p AI → 1080p output; mean %.2f ms, p95 %.2f ms (downscale + AI + upscale, 30 samples)", times.reduce(0, +) / Double(times.count), ordered[28]))
+        print(String(format: "PASS: Apple native 1080p source → 1080p AI → 1080p output; mean %.2f ms, p95 %.2f ms (full-resolution AI, 30 samples)", times.reduce(0, +) / Double(times.count), ordered[28]))
         engine.reset()
         precondition(engine.snapshot.frames == 0)
         try testConsole30Capture(engine)
@@ -96,9 +96,9 @@ enum AppleInterpolationSmokeTests {
         let file=AppleLowLatencyInterpolator(), capture=AppleLowLatencyInterpolator()
         let a=makeConsoleBuffer(index:0),b=makeConsoleBuffer(index:1),c=makeConsoleBuffer(index:2)
         precondition(file.interpolate(DecodedVideoFrame(pixelBuffer:a,pts:0),sourceFPS:24,targetFPS:48)!.count==1)
-        precondition(capture.interpolate(DecodedVideoFrame(pixelBuffer:a,pts:100),sourceFPS:30,targetFPS:60)!.count==1)
+        precondition(capture.interpolate(DecodedVideoFrame(pixelBuffer:a,pts:100),sourceFPS:30,targetFPS:60,preserveSourceResolution:true)!.count==1)
         let fileFrames=file.interpolate(DecodedVideoFrame(pixelBuffer:b,pts:1.0/24),sourceFPS:24,targetFPS:48)!
-        let captureFrames=capture.interpolate(DecodedVideoFrame(pixelBuffer:b,pts:100+1.0/30),sourceFPS:30,targetFPS:60)!
+        let captureFrames=capture.interpolate(DecodedVideoFrame(pixelBuffer:b,pts:100+1.0/30),sourceFPS:30,targetFPS:60,preserveSourceResolution:true)!
         precondition(abs(fileFrames[0].pts-1.0/48)<0.00001)
         precondition(abs(captureFrames[0].pts-(100+1.0/60))<0.00001)
         capture.reset()
@@ -119,7 +119,7 @@ enum AppleInterpolationSmokeTests {
             let selection = selector.select(pts: pts, captureFPS: 60, enabled: true)
             guard selection.keep else { continue }
             guard let output = engine.interpolate(DecodedVideoFrame(pixelBuffer: source, pts: pts),
-                sourceFPS: selection.contentFPS, targetFPS: 60) else { fatalError(engine.snapshot.status) }
+                sourceFPS: selection.contentFPS, targetFPS: 60, preserveSourceResolution: true) else { fatalError(engine.snapshot.status) }
             precondition(output.last!.pixelBuffer === source)
             for frame in output {
                 if lastPTS >= 0 { precondition(abs(frame.pts - lastPTS - 1.0 / 60) < 0.00001) }
@@ -130,7 +130,7 @@ enum AppleInterpolationSmokeTests {
         precondition(delivered == 69 && engine.snapshot.frames == 34)
         engine.discardPreviousFrame()
         let source = makeConsoleBuffer(index: 36)
-        let next = engine.interpolate(DecodedVideoFrame(pixelBuffer: source, pts: 2), sourceFPS: 30, targetFPS: 60)!
+        let next = engine.interpolate(DecodedVideoFrame(pixelBuffer: source, pts: 2), sourceFPS: 30, targetFPS: 60, preserveSourceResolution: true)!
         precondition(next.count == 1 && !next[0].isInterpolated)
         precondition(engine.snapshot.frames == 34, "Reset pair history without reloading model or resetting counters")
         print("PASS: 1080p60 capture / console30 → actual AI60; 35 original + 34 AI frames, correct first-copy PTS and 60Hz spacing")

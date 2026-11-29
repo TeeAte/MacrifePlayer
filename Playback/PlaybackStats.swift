@@ -16,6 +16,7 @@
 
 import Foundation
 import Metal
+import QuartzCore
 
 // MARK: - 队列容量（三条管线队列，用于显示 `12/200` 这样的占用）
 
@@ -59,6 +60,9 @@ struct PlaybackCounters {
     var interpolationTargetFPS = 0.0
     var rifeStatusText = "待命"
     var isFileBuffering = false
+    var fileBufferFrames = 0
+    var fileBufferCapacity = 0
+    var fileRebufferCount = 0
     /// MetalFX 空间超分辨率
     var metalFXActive = false
     var metalFXStatusText = "MetalFX 关闭"
@@ -69,8 +73,11 @@ struct PlaybackCounters {
     var captureDeliveredFPS: Double = 0
     /// 采集卡：本次解析出的色彩信息（矩阵 / 范围 / 来源）
     var captureColorInfo = ""
-    /// 最新采集回调到显示取帧的滞后估计；不含采集卡、USB 传输或屏幕扫描延迟。
+    /// 当前持有画面的帧龄，包含等待下一帧的时间；不是模型耗时。
     var capturePipelineLatencyMS: Double?
+    /// 渲染器实际取到该帧时的滞后估计，刷新面板不改变此值。
+    /// 不含采集卡、USB、GPU 呈现和屏幕扫描延迟。
+    var captureSelectionLatencyMS: Double?
     var captureLatencyP50MS: Double?
     var captureLatencyP95MS: Double?
     var captureProcessingDepth = ""
@@ -103,6 +110,9 @@ struct PlaybackRuntimeStats {
     var interpolationTargetFPS = 0.0
     var rifeStatusText = "待命"
     var isFileBuffering = false
+    var fileBufferFrames = 0
+    var fileBufferCapacity = 0
+    var fileRebufferCount = 0
     var metalFXActive = false
     var metalFXStatusText = "MetalFX 关闭"
     var anime4kActive = false
@@ -112,8 +122,11 @@ struct PlaybackRuntimeStats {
     var captureDeliveredFPS: Double = 0
     /// 采集卡解析出的色彩信息（矩阵 / 范围 / 来源）
     var captureColorInfo = ""
-    /// 最新采集回调到显示取帧的滞后估计；不含采集卡、USB 传输或屏幕扫描延迟。
+    /// 当前持有画面的帧龄，包含等待下一帧的时间；不是模型耗时。
     var capturePipelineLatencyMS: Double?
+    /// 渲染器实际取到该帧时的滞后估计，刷新面板不改变此值。
+    /// 不含采集卡、USB、GPU 呈现和屏幕扫描延迟。
+    var captureSelectionLatencyMS: Double?
     var captureLatencyP50MS: Double?
     var captureLatencyP95MS: Double?
     var captureProcessingDepth = ""
@@ -167,6 +180,9 @@ final class StatsSampler {
         out.interpolationTargetFPS = counters.interpolationTargetFPS
         out.rifeStatusText = counters.rifeStatusText
         out.isFileBuffering = counters.isFileBuffering
+        out.fileBufferFrames = counters.fileBufferFrames
+        out.fileBufferCapacity = counters.fileBufferCapacity
+        out.fileRebufferCount = counters.fileRebufferCount
         out.metalFXActive = counters.metalFXActive
         out.metalFXStatusText = counters.metalFXStatusText
         out.anime4kActive = counters.anime4kActive
@@ -174,6 +190,7 @@ final class StatsSampler {
         out.captureDeliveredFPS = counters.captureDeliveredFPS
         out.captureColorInfo = counters.captureColorInfo
         out.capturePipelineLatencyMS = counters.capturePipelineLatencyMS
+        out.captureSelectionLatencyMS = counters.captureSelectionLatencyMS
         out.captureLatencyP50MS = counters.captureLatencyP50MS
         out.captureLatencyP95MS = counters.captureLatencyP95MS
         out.captureProcessingDepth = counters.captureProcessingDepth
@@ -274,5 +291,54 @@ final class SystemMetricsSampler {
         }
         guard kr == KERN_SUCCESS else { return 0 }
         return Double(info.resident_size) / (1024 * 1024)
+    }
+}
+
+// Opt-in file playback measurements. Keep numeric events in memory during
+// playback and serialize once on exit so disk I/O stays off the render path.
+final class FilePlaybackTrace {
+    static let active = ProcessInfo.processInfo.environment["MP_FILE_TRACE"]
+        .flatMap { $0.isEmpty ? nil : FilePlaybackTrace(destination: URL(fileURLWithPath: $0)) }
+
+    private struct Event: Encodable {
+        let name: String
+        let time: Double
+        let generation: Int
+        let sequence: Int
+        let pts: Double?
+        let value: Double?
+    }
+
+    private let destination: URL
+    private let lock = NSLock()
+    private var events = [Event]()
+    private var overflow = 0
+
+    private init(destination: URL) {
+        self.destination = destination
+        events.reserveCapacity(8192)
+    }
+
+    func record(_ name: String, generation: Int = 0, sequence: Int = 0,
+                pts: Double? = nil, value: Double? = nil,
+                time: Double = CACurrentMediaTime()) {
+        let event = Event(name: name, time: time, generation: generation, sequence: sequence,
+                          pts: pts, value: value)
+        lock.lock()
+        defer { lock.unlock() }
+        if events.count < 120_000 { events.append(event) } else { overflow += 1 }
+    }
+
+    func save() {
+        lock.lock()
+        let snapshot = events
+        let lost = overflow
+        lock.unlock()
+        do {
+            try JSONEncoder().encode(snapshot).write(to: destination, options: .atomic)
+            NSLog("[FilePlaybackTrace] events %d overflow %d", snapshot.count, lost)
+        } catch {
+            NSLog("[FilePlaybackTrace] %@", error.localizedDescription)
+        }
     }
 }

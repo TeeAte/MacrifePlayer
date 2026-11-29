@@ -73,11 +73,24 @@ kernel void rifeBackwardWarp(
     output.write(c, gid);
 }
 
-/// Same as rifeBackwardWarp but writes to a packed RGB MTLBuffer (NHWC, drops alpha)
-/// instead of an RGBA texture. Used for the FINAL full-res warps so we can feed
-/// rifeBlendAndPack directly without an intermediate RGBA→RGB pack kernel.
-///
-/// Saves one full-res RGBA read + RGB write (~32 MB bandwidth at 4K) per warp call.
+// Internal stages keep the original hardware sampler and FP16 quantization.
+// Read packed flow and write the next graph's packed input directly, avoiding
+// flow-split textures and the RGBA intermediate/pack pass.
+kernel void rifeBackwardWarpPacked(
+    texture2d<half, access::sample> source [[texture(0)]],
+    device const half *flow [[buffer(0)]],
+    device half *output [[buffer(1)]],
+    constant uint4 &p [[buffer(2)]], // width, height, channels, flow component (0/2)
+    uint2 gid [[thread_position_in_grid]]) {
+    if (gid.x >= p.x || gid.y >= p.y) return;
+    uint i = gid.y * p.x + gid.x, base = i * 4 + p.w;
+    float2 displacement = float2(flow[base], flow[base + 1]);
+    constexpr sampler s(coord::pixel, address::clamp_to_edge, filter::linear);
+    half4 value = source.sample(s, float2(gid) + float2(0.5, 0.5) + displacement);
+    for (uint c = 0; c < p.z; ++c) output[i * p.z + c] = value[c];
+}
+
+/// Full-size warp writes packed RGB using explicit FP32 bilinear weights.
 kernel void rifeBackwardWarpToBuffer(
     texture2d<half, access::sample> source [[texture(0)]],
     texture2d<half, access::sample> flow   [[texture(1)]],
@@ -86,11 +99,18 @@ kernel void rifeBackwardWarpToBuffer(
     uint2 gid                              [[thread_position_in_grid]]
 ) {
     if (gid.x >= outDim.x || gid.y >= outDim.y) return;
-    constexpr sampler s(coord::pixel, address::clamp_to_edge, filter::linear);
     half4 fRead = flow.read(gid);
     float2 d = float2(fRead.rg);
     float2 srcCoord = float2(gid) + float2(0.5, 0.5) + d;
-    half4 c = source.sample(s, srcCoord);
+    // Match the RIFE 4.26 source-size path: explicit FP32 bilinear weights.
+    // The texture sampler's interpolation precision is implementation-dependent;
+    // tiny flow changes must not quantize the final source-detail sampling.
+    float2 p = clamp(srcCoord - 0.5f, float2(0), float2(source.get_width()-1, source.get_height()-1));
+    uint2 p0 = uint2(floor(p)), p1 = min(p0 + 1, uint2(source.get_width()-1, source.get_height()-1));
+    float2 f = p - float2(p0);
+    float4 top = mix(float4(source.read(p0)), float4(source.read(uint2(p1.x,p0.y))), f.x);
+    float4 bottom = mix(float4(source.read(uint2(p0.x,p1.y))), float4(source.read(p1)), f.x);
+    half4 c = half4(mix(top,bottom,f.y));
     uint base = (gid.y * outDim.x + gid.x) * 3;
     output[base + 0] = c.r;
     output[base + 1] = c.g;
@@ -183,9 +203,9 @@ kernel void rifeBlendAndPack(
 
     half m = mask[flatIdx];
     // sigmoid(x) = 1 / (1 + exp(-x))
-    half mSig = 1.0h / (1.0h + exp(-m));
+    float mSig = 1.0f / (1.0f + exp(-float(m)));
 
-    half3 blended = w0 * mSig + w1 * (1.0h - mSig);
+    half3 blended = half3(float3(w0) * mSig + float3(w1) * (1.0f - mSig));
 
     output.write(half4(blended.r, blended.g, blended.b, 1.0h), gid);
 }
@@ -231,9 +251,9 @@ kernel void rifeBlendUpsampleMaskAndPack(
     float m = mix(mix(m00, m01, du), mix(m10, m11, du), dv);
 
     half mh = half(m);
-    half mSig = 1.0h / (1.0h + exp(-mh));
+    float mSig = 1.0f / (1.0f + exp(-float(mh)));
 
-    half3 blended = w0 * mSig + w1 * (1.0h - mSig);
+    half3 blended = half3(float3(w0) * mSig + float3(w1) * (1.0f - mSig));
     output.write(half4(blended.r, blended.g, blended.b, 1.0h), gid);
 }
 
@@ -276,9 +296,9 @@ kernel void rifeBlendUpsampleMaskAndPackCropped(
     float m = mix(mix(m00, m01, du), mix(m10, m11, du), dv);
 
     half mh = half(m);
-    half mSig = 1.0h / (1.0h + exp(-mh));
+    float mSig = 1.0f / (1.0f + exp(-float(mh)));
 
-    half3 blended = w0 * mSig + w1 * (1.0h - mSig);
+    half3 blended = half3(float3(w0) * mSig + float3(w1) * (1.0f - mSig));
     output.write(half4(blended.r, blended.g, blended.b, 1.0h), gid);
 }
 

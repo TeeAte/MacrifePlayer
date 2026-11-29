@@ -14,8 +14,8 @@
 //      （卷积成本不变），warp/blend 用原始源分辨率帧做 —— 输出细节来自原图，
 //      一套 576p 模型服务任意源分辨率（含 4K，离线工程实测 4K 过 576p 档
 //      若无此路径只剩 55% 锐度）；
-//    · 逐对复用：cur 帧的转换 + encode 结果在下一对里当作 prev 复用，每对省
-//      一次转换 + 一次 encode（实时性的关键，x2@24fps 每秒只付 25 次 encode）。
+//    · 跨 worker 复用：不可变源帧 RGB/encode 特征由配置内的有界缓存共享，
+//      相邻帧对即使轮流交给不同实例，也只需转换和编码一次源帧。
 //
 //  与离线工程的差异（本文件适配点）：
 //    · 输入是解码器直出的 NV12 CVPixelBuffer（离线工程是 BGRA 文件帧），
@@ -24,7 +24,7 @@
 //    · 档位映射到 models.dat 的已编译 .mlmodelc（无需再 compile）；
 //    · 引擎初始化在后台队列（CoreML 加载 + ANE 编译是秒级），未就绪时调用方
 //      回落到旧的块匹配引擎，就绪后自动热切换；
-//    · 档位固定 576p tier：实时回放算力优先，细节由 blendAtSource 保底。
+//    · 用户所选光流档位决定推理网格，细节由 blendAtSource 保底。
 //
 //  通道拼接顺序（离线工程验证过，错一位就全是鬼影）：
 //    block0 输入 15ch = [img0(3) | img1(3) | f0(4) | f1(4) | ts(1)]
@@ -96,8 +96,9 @@ final class CoreMLRIFEEngine {
     private var requestedVariant = ""
     private var pendingConfig: String?
     private let initQueue = DispatchQueue(label: "com.macrife.coremlrife.init", qos: .userInitiated)
+    private let inputKind: PlaybackInputKind
 
-    init() {}
+    init(inputKind: PlaybackInputKind = .videoFile) { self.inputKind = inputKind }
 
     /// 内存排查遥测：各引擎实例的池缓冲取用次数、转换次数，以及**取到手的是
     /// 新 IOSurface 还是回收复用的旧缓冲**。
@@ -110,7 +111,7 @@ final class CoreMLRIFEEngine {
         lock.lock(); defer { lock.unlock() }
         return engines.enumerated().map { i, e in
             "E\(i):取\(e.poolCreateCount)/新\(e.surfaceNewCount)/复用\(e.surfaceReuseCount)/转换\(e.convertOpCount)"
-        }.joined(separator: " ")
+        }.joined(separator: " ") + (engines.first.map { " " + $0.frameCache.statistics } ?? "")
     }
 
     // MARK: 档位映射
@@ -157,6 +158,7 @@ final class CoreMLRIFEEngine {
         let key = configKey(settings: settings, w: sourceWidth, h: sourceHeight,
                             fullRange: fullRange, colorSpaceCode: colorSpaceCode, is10Bit: is10Bit)
         let fallbackVariant = Self.variantName(for: .v426, resolution: settings.flowResolution(for: .rifeCoreML)) ?? Engine.fallbackVariant
+        let requestedHeight = settings.flowResolution(for: .rifeCoreML).height
         lock.lock()
         if !engines.isEmpty && engineConfig == key { lock.unlock(); return }
         if pendingConfig == key { lock.unlock(); return }
@@ -165,18 +167,30 @@ final class CoreMLRIFEEngine {
 
         initQueue.async { [weak self] in
             guard let self else { return }
-            let count = 2
-            // 双实例：worker 并行推理（见 engines 注释）。第二个实例编译失败
-            // 不至于全灭 —— 成功几个用几个（runPair 会按实例数取模并串行化）。
+            func stillRequested() -> Bool {
+                self.lock.lock(); defer { self.lock.unlock() }
+                return self.pendingConfig == key
+            }
+            guard stillRequested() else { return }
+            // File playback can trade per-pair latency for aggregate throughput.
+            // Three instances improved 576p/720p replay on 16 GB M1 Pro; capture
+            // keeps two. Larger models retain the existing memory budget.
+            let count = self.inputKind == .videoFile && (576...720).contains(requestedHeight)
+                && ProcessInfo.processInfo.physicalMemory >= 12 * 1_073_741_824 ? 3 : 2
+            // Independent instances; a later instance failing to initialize must
+            // not disable those already built. runPair serializes by model lock.
             var built: [Engine] = []
+            let frameCache = Engine.FrameCache()
             var buildError: Error?
             var usedVariant = variant
             for _ in 0..<count {
+                guard stillRequested() else { return }
                 do {
                     let eng = try Engine(modelVariant: usedVariant,
                                          sourceWidth: sourceWidth, sourceHeight: sourceHeight,
-                                         fullRange: fullRange, colorSpaceCode: colorSpaceCode, is10Bit: is10Bit)
-                    eng.warmup()
+                                         fullRange: fullRange, colorSpaceCode: colorSpaceCode, is10Bit: is10Bit,
+                                         frameCache: frameCache)
+                    try eng.warmup()
                     built.append(eng)
                 } catch {
                     if built.isEmpty { buildError = error }
@@ -191,11 +205,13 @@ final class CoreMLRIFEEngine {
                     NSLog("[CoreMLRIFE] %@ 档位不可用，自动回落到 %@", usedVariant, fallbackVariant)
                     usedVariant = fallbackVariant
                     for _ in 0..<count {
+                        guard stillRequested() else { return }
                         do {
                             let eng = try Engine(modelVariant: usedVariant,
                                                  sourceWidth: sourceWidth, sourceHeight: sourceHeight,
-                                                 fullRange: fullRange, colorSpaceCode: colorSpaceCode, is10Bit: is10Bit)
-                            eng.warmup()
+                                                 fullRange: fullRange, colorSpaceCode: colorSpaceCode, is10Bit: is10Bit,
+                                                 frameCache: frameCache)
+                            try eng.warmup()
                             built.append(eng)
                         } catch {
                             if built.isEmpty { buildError = error }
@@ -206,6 +222,7 @@ final class CoreMLRIFEEngine {
             }
             guard !built.isEmpty else {
                 self.lock.lock()
+                guard self.pendingConfig == key else { self.lock.unlock(); return }
                 self.pendingConfig = nil
                 let msg = buildError.map { String(describing: $0) } ?? "未知错误"
                 if msg.contains("ZERO_COPY") || msg.contains("模型目录不存在") {
@@ -217,6 +234,7 @@ final class CoreMLRIFEEngine {
                 return
             }
             self.lock.lock()
+            guard self.pendingConfig == key else { self.lock.unlock(); return }
             self.engines = built
             self.engineLocks = built.map { _ in NSLock() }
             self.engineConfig = key
@@ -267,7 +285,7 @@ final class CoreMLRIFEEngine {
         // f0 也过一遍与插值帧相同的往返内核 —— 三类帧（源/拷贝/插值）像素
         // 处理完全一致，消除 48fps 交替时的局部亮度闪烁（见 roundtripNV12 注释）。
         // 往返失败（极少）回退解码器直出帧。
-        if includeSourceFrame {
+        func sourceFrame() -> DecodedVideoFrame {
             let f0Uniform: DecodedVideoFrame
             if let pb = eng.roundtripNV12(from: f0.pixelBuffer) {
                 f0Uniform = DecodedVideoFrame(pixelBuffer: pb, pts: f0.pts,
@@ -280,7 +298,7 @@ final class CoreMLRIFEEngine {
             } else {
                 f0Uniform = f0
             }
-            result.append(f0Uniform)
+            return f0Uniform
         }
 
         func chainFrame(timestep: Float, pts: Double) -> DecodedVideoFrame? {
@@ -318,6 +336,9 @@ final class CoreMLRIFEEngine {
             }
             if let frame { result.append(frame) }
         }
+        // Run after preparePair so the original frame can reuse its full-size
+        // RGB conversion. Each returned pixel buffer owns independent storage.
+        if includeSourceFrame { result.insert(sourceFrame(), at: 0) }
         return result
     }
 
@@ -469,36 +490,93 @@ private final class Engine: @unchecked Sendable {
     private let is10Bit: Bool
 
     // MARK: 持久缓冲（零拷贝 CoreML 原生数组）
-    private struct Store { let array: MLMultiArray; let buffer: MTLBuffer }
-    private var encodeIn: [Store] = []
+    struct Store { let array: MLMultiArray; let buffer: MTLBuffer }
+
+    /// Entries own immutable RGB/features, so another worker can consume a
+    /// neighbouring pair while the producer starts a new one. Never share the
+    /// mutable ring slots or a model instance across workers.
+    struct FrameStorage { let image: Store; let full: MTLBuffer }
+    final class StoragePool {
+        private let lock = NSLock()
+        private var free: [FrameStorage] = []
+        func take() -> FrameStorage? {
+            lock.lock(); defer { lock.unlock() }
+            return free.popLast()
+        }
+        func recycle(_ storage: FrameStorage) {
+            lock.lock(); defer { lock.unlock() }
+            if free.count < 3 { free.append(storage) }
+        }
+    }
+    final class PreparedFrame {
+        let source: CVPixelBuffer
+        let storage: FrameStorage
+        let feature: MLMultiArray
+        let featureBuffer: MTLBuffer
+        let pool: StoragePool
+        init(source: CVPixelBuffer, storage: FrameStorage, feature: MLMultiArray,
+             featureBuffer: MTLBuffer, pool: StoragePool) {
+            self.source = source; self.storage = storage; self.feature = feature
+            self.featureBuffer = featureBuffer; self.pool = pool
+        }
+        deinit { pool.recycle(storage) }
+    }
+    final class FrameCache {
+        let pool = StoragePool()
+        private let condition = NSCondition()
+        private var entries: [PreparedFrame] = []
+        private var building: Set<ObjectIdentifier> = []
+        private var hits = 0, builds = 0
+
+        func prepared(_ source: CVPixelBuffer, build: () throws -> PreparedFrame) throws -> PreparedFrame {
+            let key = ObjectIdentifier(source)
+            condition.lock()
+            while true {
+                if let index = entries.firstIndex(where: { $0.source === source }) {
+                    let entry = entries.remove(at: index)
+                    entries.append(entry); hits += 1
+                    condition.unlock()
+                    return entry
+                }
+                if !building.contains(key) { break }
+                condition.wait()
+            }
+            building.insert(key)
+            condition.unlock()
+            do {
+                let entry = try build()
+                condition.lock()
+                building.remove(key); builds += 1
+                entries.append(entry)
+                if entries.count > 4 { entries.removeFirst(entries.count - 4) }
+                condition.broadcast(); condition.unlock()
+                return entry
+            } catch {
+                condition.lock(); building.remove(key)
+                condition.broadcast(); condition.unlock()
+                throw error
+            }
+        }
+        func clear() {
+            condition.lock(); entries.removeAll(keepingCapacity: true); condition.unlock()
+        }
+        var statistics: String {
+            condition.lock(); defer { condition.unlock() }
+            return "帧准备\(builds)/复用\(hits)/缓存\(entries.count)"
+        }
+    }
+    let frameCache: FrameCache
+    private var prepared0: PreparedFrame?
+    private var prepared1: PreparedFrame?
     private var block0In: Store!
     private var blockNIn: Store!
     private var flowAcc: Store!
-    private var warped0: MTLBuffer!
-    private var warped1: MTLBuffer!
-    private var wf0: MTLBuffer!
-    private var wf1: MTLBuffer!
     private var segCh15: MTLBuffer!
-    private var segCh24: MTLBuffer!
     /// CoreML 每次推理新分配的输出数组必须留住，否则包在它上面的 MTLBuffer 会悬空。
     private var retained: [String: MLMultiArray] = [:]
 
-    // 模型分辨率 RGB 三槽环（f0 / f1 各占一槽，逐对缓存复用占第三槽）
-    private var imgRing: [Store] = []
-    private var imgCursor = 0
-
     // 源分辨率融合缓冲
-    private var fullRing: [MTLBuffer] = []
-    private var fullCursor = 0
     private var outRGBFull: MTLBuffer!
-
-    // 逐对复用缓存：cur 帧的转换/encode 结果下一对变 prev
-    private var cachedPB: CVPixelBuffer?
-    private var cachedImg: MTLBuffer?
-    private var cachedFull: MTLBuffer?
-    private var cachedFeatArray: MLMultiArray?
-    private var cachedFeatBuffer: MTLBuffer?
-    private var cachedSlot = -1
     private var srcImg0: MTLBuffer?
     private var srcImg1: MTLBuffer?
     private var srcFull0: MTLBuffer?
@@ -542,7 +620,7 @@ private final class Engine: @unchecked Sendable {
     }
 
     init(modelVariant: String, sourceWidth: Int, sourceHeight: Int,
-         fullRange: Bool, colorSpaceCode: Int32, is10Bit: Bool) throws {
+         fullRange: Bool, colorSpaceCode: Int32, is10Bit: Bool, frameCache: FrameCache) throws {
         guard let dev = MTLCreateSystemDefaultDevice(),
               let q = dev.makeCommandQueue() else {
             throw EngineError.setup("没有可用的 Metal 设备")
@@ -553,6 +631,7 @@ private final class Engine: @unchecked Sendable {
         self.fullRange = fullRange
         self.colorSpaceCode = colorSpaceCode
         self.is10Bit = is10Bit
+        self.frameCache = frameCache
 
         var cache: CVMetalTextureCache?
         if CVMetalTextureCacheCreate(kCFAllocatorDefault, nil, dev, nil, &cache) == kCVReturnSuccess {
@@ -617,7 +696,7 @@ private final class Engine: @unchecked Sendable {
 
         // 5. Metal 内核（离线工程验证过的全套 + 本工程新增的 NV12 互转）
         let library = try dev.makeLibrary(source: Self.metalSource, options: nil)
-        for fn in ["warp_nchw", "concat_multi", "copy_nchw", "blend_nchw", "add_nchw",
+        for fn in ["warp_nchw", "rife_warp_concat", "concat_multi", "copy_nchw", "blend_nchw", "add_nchw",
                    "resize_nchw", "flow_upscale_nchw", "rife_blend_source",
                    "nv12_to_rgb_nchw", "rgb_nchw_to_nv12_y", "rgb_nchw_to_nv12_uv"] {
             guard let f = library.makeFunction(name: fn) else {
@@ -627,20 +706,12 @@ private final class Engine: @unchecked Sendable {
         }
 
         // 6. 零拷贝存储（CoreML 原生数组 → MTLBuffer）
-        encodeIn = [try makeStore(channels: 3), try makeStore(channels: 3)]
         block0In = try makeStore(channels: 15)
         blockNIn = try makeStore(channels: 24)
         flowAcc = try makeStore(channels: 4)
-        warped0 = try modelBuffer(channels: 3)
-        warped1 = try modelBuffer(channels: 3)
-        wf0 = try modelBuffer(channels: 4)
-        wf1 = try modelBuffer(channels: 4)
-        imgRing = [try makeStore(channels: 3), try makeStore(channels: 3), try makeStore(channels: 3)]
         segCh15 = try uintBuffer([3, 3, 4, 4, 1])
-        segCh24 = try uintBuffer([3, 3, 4, 4, 1, 1, 8])
 
-        // 7. 源分辨率融合缓冲（4K 下 ~400 MB；卷积仍只付模型分辨率的成本）
-        fullRing = [try srcBuffer(channels: 3), try srcBuffer(channels: 3), try srcBuffer(channels: 3)]
+        // 7. Output scratch; source RGB lives in the bounded shared frame cache.
         outRGBFull = try srcBuffer(channels: 3)
 
         // 8. 输出 NV12 池
@@ -883,8 +954,8 @@ private final class Engine: @unchecked Sendable {
         return (yTex, uvTex)
     }
 
-    /// 一帧 NV12 → RGB NCHW fp16：模型分辨率写进 imgRing 槽位，源分辨率写进 fullRing 槽位
-    private func convertFrame(_ pb: CVPixelBuffer, imgSlot: Int, fullSlot: Int, wait: Bool = true) throws -> (img: MTLBuffer, full: MTLBuffer) {
+    /// Convert one frame into exclusively checked-out storage; publish only after GPU completion.
+    private func convertFrame(_ pb: CVPixelBuffer, storage: FrameStorage) throws {
         poolLock.lock(); convertOps += 1; poolLock.unlock()
         guard let texs = mapNV12Textures(pb) else {
             throw EngineError.setup("NV12 纹理映射失败")
@@ -893,29 +964,29 @@ private final class Engine: @unchecked Sendable {
         var pIn = NV12InParams(srcWidth: UInt32(srcW), srcHeight: UInt32(srcH),
                                dstWidth: UInt32(modelW), dstHeight: UInt32(modelH),
                                fullRange: fullRange ? 1 : 0, colorSpace: Float(colorSpaceCode))
-        try dispatch("nv12_to_rgb_nchw", [(imgRing[imgSlot].buffer, 0)],
+        try dispatch("nv12_to_rgb_nchw", [(storage.image.buffer, 0)],
                      textures: [texs.y, texs.uv],
                      bytes: &pIn, length: MemoryLayout<NV12InParams>.size)
         var pFull = NV12InParams(srcWidth: UInt32(srcW), srcHeight: UInt32(srcH),
                                  dstWidth: UInt32(srcW), dstHeight: UInt32(srcH),
                                  fullRange: fullRange ? 1 : 0, colorSpace: Float(colorSpaceCode))
-        try dispatch("nv12_to_rgb_nchw", [(fullRing[fullSlot], 0)],
+        try dispatch("nv12_to_rgb_nchw", [(storage.full, 0)],
                      textures: [texs.y, texs.uv],
                      bytes: &pFull, length: MemoryLayout<NV12InParams>.size,
                      grid: MTLSize(width: srcW, height: srcH, depth: 1))
-        if wait { try flushAndWait() }
-        return (imgRing[imgSlot].buffer, fullRing[fullSlot])
+        try flushAndWait()
     }
 
     // MARK: 对级状态与逐对复用
 
     func resetPairState() {
-        cachedPB = nil
-        cachedImg = nil
-        cachedFull = nil
-        cachedFeatArray = nil
-        cachedFeatBuffer = nil
-        cachedSlot = -1
+        // All committed commands are synchronously awaited. Discard any batch
+        // abandoned before commit before returning its input storage to the pool.
+        pending = nil
+        pendingTextureRefs.removeAll(keepingCapacity: true)
+        prepared0 = nil
+        prepared1 = nil
+        frameCache.clear()
         srcImg0 = nil
         srcImg1 = nil
         srcFull0 = nil
@@ -932,51 +1003,36 @@ private final class Engine: @unchecked Sendable {
         defer { pairPrepMS += Self.nowMS(t0) }
         retained.removeAll(keepingCapacity: true)
 
-        // 参考 Dev/Macrife 的双帧 prepare：无依赖的转换合并到一次 GPU 提交。
-        var f0EncodeSlot: Int?
-        // ---- f0：与上一对的 f1 同一缓冲对象 → 直接复用其转换/encode 结果 ----
-        if cachedPB === f0, let img = cachedImg, let full = cachedFull,
-           let featArr = cachedFeatArray, let featBuf = cachedFeatBuffer {
-            srcImg0 = img
-            srcFull0 = full
-            f0Buf = featBuf
-            retained["f0"] = featArr   // 包着的 MTLBuffer 在链路里要一直活着
-        } else {
-            imgCursor = (imgCursor + 1) % imgRing.count
-            fullCursor = (fullCursor + 1) % fullRing.count
-            let conv = try convertFrame(f0, imgSlot: imgCursor, fullSlot: fullCursor, wait: false)
-            srcImg0 = conv.img
-            srcFull0 = conv.full
-            f0EncodeSlot = imgCursor
+        // Release this worker's old pair before checking out reusable storage.
+        prepared0 = nil; prepared1 = nil
+        func prepare(_ source: CVPixelBuffer) throws -> PreparedFrame {
+            try frameCache.prepared(source) {
+                let storage: FrameStorage
+                if let reused = frameCache.pool.take() { storage = reused }
+                else { storage = FrameStorage(image: try makeStore(channels: 3), full: try srcBuffer(channels: 3)) }
+                do {
+                    try convertFrame(source, storage: storage)
+                    let output = try predict(encodeModel, inputs: ["img": storage.image.array])
+                    guard let feature = pick(output, "feat", "f") else {
+                        throw EngineError.output("encode 输出缺失")
+                    }
+                    // retain() validates the layout and page alignment. The entry
+                    // owns the array for as long as either worker needs it.
+                    let buffer = try retain("preparedFeature", feature, channels: 4)
+                    return PreparedFrame(source: source, storage: storage, feature: feature,
+                                         featureBuffer: buffer, pool: frameCache.pool)
+                } catch {
+                    frameCache.pool.recycle(storage)
+                    throw error
+                }
+            }
         }
-
-        // ---- f1：全新转换 + encode，结果存入缓存供下一对复用 ----
-        let f1Slot = (imgCursor + 1) % imgRing.count
-        let f1FullSlot = (fullCursor + 1) % fullRing.count
-        imgCursor = f1Slot
-        fullCursor = f1FullSlot
-        let conv1 = try convertFrame(f1, imgSlot: f1Slot, fullSlot: f1FullSlot, wait: false)
-        srcImg1 = conv1.img
-        srcFull1 = conv1.full
-        try flushAndWait()
-        if let slot = f0EncodeSlot {
-            let out = try predict(encodeModel, inputs: ["img": imgRing[slot].array])
-            guard let feature = pick(out, "feat", "f") else { throw EngineError.output("encode/f0 输出缺失") }
-            f0Buf = try retain("f0", feature, channels: 4)
-        }
-        let out1 = try predict(encodeModel, inputs: ["img": imgRing[f1Slot].array])
-        guard let fa1 = pick(out1, "feat", "f") else {
-            throw EngineError.output("encode/f1 输出缺失")
-        }
-        f1Buf = try retain("f1", fa1, channels: 4)
-
-        // 缓存 f1 供下一对当 f0 复用
-        cachedPB = f1
-        cachedImg = conv1.img
-        cachedFull = conv1.full
-        cachedFeatArray = fa1
-        cachedFeatBuffer = f1Buf
-        cachedSlot = f1Slot
+        let first = try prepare(f0)
+        prepared0 = first
+        let second = try prepare(f1)
+        prepared1 = second
+        srcImg0 = first.storage.image.buffer; srcFull0 = first.storage.full; f0Buf = first.featureBuffer
+        srcImg1 = second.storage.image.buffer; srcFull1 = second.storage.full; f1Buf = second.featureBuffer
     }
 
     /// runChain 的懒 prepare（timeline 分支同一对帧跑多次 chain）
@@ -993,9 +1049,9 @@ private final class Engine: @unchecked Sendable {
     /// 返回源分辨率 NV12 插值帧；失败返回 nil（调用方直通原帧）
     func runChain(f0: CVPixelBuffer, f1: CVPixelBuffer, timestep: Float) -> CVPixelBuffer? {
         do {
-            try preparePairIfNeeded(f0: f0, f1: f1)
             let t0 = DispatchTime.now().uptimeNanoseconds
             let prep0 = pairPrepMS, blk0 = blockMS, ml0 = metalMS, inf0 = inferMS
+            try preparePairIfNeeded(f0: f0, f1: f1)
             let pb = try chain(timestep: timestep)
             let ms = Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e6
             chainCount += 1
@@ -1006,7 +1062,7 @@ private final class Engine: @unchecked Sendable {
             infTotalMS += inferMS - inf0
             if chainCount % 30 == 0 {
                 let n = Double(chainCount)
-                NSLog("[CoreMLRIFE] 链路均耗 %.1f ms (prep %.1f + infer %.1f [block %.1f] + metal %.1f) → 吞吐上限 %.1f fps",
+                NSLog("[CoreMLRIFE] 每实例链路均耗 %.1f ms (准备 %.1f; CoreML %.1f [block %.1f]; Metal %.1f) → %.1f 次/秒",
                       chainTotalMS / n, prepTotalMS / n, infTotalMS / n, blkTotalMS / n,
                       mlTotalMS / n, 1000.0 / (chainTotalMS / n))
             }
@@ -1063,10 +1119,6 @@ private final class Engine: @unchecked Sendable {
         begin()
         var p4c = Params(width: W, height: H, channels: 4)
         try dispatch("copy_nchw", [(flow0, 0), (flowAcc.buffer, 0)], bytes: &p4c, length: sz)
-        try warp(img0, flowAcc.buffer, 0, warped0, 3)
-        try warp(img1, flowAcc.buffer, 2, warped1, 3)
-        try warp(f0, flowAcc.buffer, 0, wf0, 4)
-        try warp(f1, flowAcc.buffer, 2, wf1, 4)
         try concat24(timestep: timestep, mask: mask, feat: feat)
         try flushAndWait()
         retained["flow0"] = nil            // 已拷进 flowAcc，可以释放
@@ -1100,10 +1152,6 @@ private final class Engine: @unchecked Sendable {
                 try finishNV12Output(ctx: outCtx)
                 return outCtx.pixelBuffer
             } else {
-                try warp(img0, flowAcc.buffer, 0, warped0, 3)
-                try warp(img1, flowAcc.buffer, 2, warped1, 3)
-                try warp(f0, flowAcc.buffer, 0, wf0, 4)
-                try warp(f1, flowAcc.buffer, 2, wf1, 4)
                 try concat24(timestep: timestep, mask: nmBuf, feat: nfBuf)
             }
             try flushAndWait()
@@ -1112,22 +1160,14 @@ private final class Engine: @unchecked Sendable {
         throw EngineError.output("block4 无输出")
     }
 
-    private func warp(_ src: MTLBuffer, _ flow: MTLBuffer, _ channelOffset: Int,
-                      _ out: MTLBuffer, _ channels: Int) throws {
-        var p = Params(width: UInt32(modelW), height: UInt32(modelH), channels: UInt32(channels))
-        try dispatch("warp_nchw",
-                     [(src, 0), (flow, channelOffset * modelH * modelW * 2), (out, 0)],
-                     bytes: &p, length: MemoryLayout<Params>.size)
-    }
-
     private func concat24(timestep: Float, mask: MTLBuffer, feat: MTLBuffer) throws {
-        var c = ConcatParams(width: UInt32(modelW), height: UInt32(modelH), segCount: 7,
-                             tsSegIndex: 4, tsValue: timestep)
-        try dispatch("concat_multi",
-                     [(warped0, 0), (warped1, 0), (wf0, 0), (wf1, 0),
-                      (wf0, 0), (mask, 0), (feat, 0),
-                      (segCh24, 0), (blockNIn.buffer, 0)],
-                     bytes: &c, length: MemoryLayout<ConcatParams>.size)
+        guard let img0 = srcImg0, let img1 = srcImg1, let f0 = f0Buf, let f1 = f1Buf else {
+            throw EngineError.output("pair 未准备好")
+        }
+        var p = RIFEMetalKernels.WarpConcatParams(width: UInt32(modelW), height: UInt32(modelH), timestep: timestep)
+        try dispatch("rife_warp_concat", [(img0, 0), (img1, 0), (f0, 0), (f1, 0),
+            (flowAcc.buffer, 0), (mask, 0), (feat, 0), (blockNIn.buffer, 0)],
+            bytes: &p, length: MemoryLayout<RIFEMetalKernels.WarpConcatParams>.size)
     }
 
     /// 光流/mask 上采样到源分辨率 → warp 原始源帧 → blend → outRGBFull（源分辨率融合）
@@ -1245,6 +1285,19 @@ private final class Engine: @unchecked Sendable {
     /// 代价：每对多 ~2-4ms GPU（4K），双 worker 预算内。
     func roundtripNV12(from src: CVPixelBuffer) -> CVPixelBuffer? {
         do {
+            // Prepared pair RGB is immutable until this worker begins another
+            // pair. Reuse it for both source frames and endpoint/static ticks.
+            let prepared: MTLBuffer?
+            if let key = chainPreparedKey, key.0 === src { prepared = srcFull0 }
+            else if let key = chainPreparedKey, key.1 === src { prepared = srcFull1 }
+            else { prepared = nil }
+            if let prepared {
+                let ctx = try prepareNV12Output()
+                try enqueueNV12Kernels(from: prepared, ctx: ctx)
+                try flushAndWait()
+                try finishNV12Output(ctx: ctx)
+                return ctx.pixelBuffer
+            }
             poolLock.lock(); convertOps += 1; poolLock.unlock()
             guard let texs = mapNV12Textures(src) else { return nil }
             begin()
@@ -1263,6 +1316,8 @@ private final class Engine: @unchecked Sendable {
         } catch {
             NSLog("[CoreMLRIFE] 源帧往返失败，本帧回退直出: %@", String(describing: error))
             abortNV12Output()
+            pending = nil
+            pendingTextureRefs.removeAll(keepingCapacity: true)
             return nil
         }
     }
@@ -1301,12 +1356,27 @@ private final class Engine: @unchecked Sendable {
         return dst
     }
 
-    /// 预热：跑一次 encode，触发 CoreML/ANE 编译，避免第一帧卡顿
-    func warmup() {
-        let n = 3 * modelH * modelW
-        let p = encodeIn[0].buffer.contents().assumingMemoryBound(to: Float16.self)
-        for i in 0..<n { p[i] = Float16(0.5) }
-        _ = try? predict(encodeModel, inputs: ["img": encodeIn[0].array])
+    /// Compile all five blocks and conversion kernels before publishing ready.
+    func warmup() throws {
+        guard let pool else { throw EngineError.output("预热输出池不可用") }
+        var value: CVPixelBuffer?
+        guard CVPixelBufferPoolCreatePixelBuffer(nil, pool, &value) == kCVReturnSuccess, let pb = value else {
+            throw EngineError.output("预热帧分配失败")
+        }
+        guard CVPixelBufferLockBaseAddress(pb, []) == kCVReturnSuccess else {
+            throw EngineError.output("预热帧映射失败")
+        }
+        for plane in 0..<2 {
+            if let base = CVPixelBufferGetBaseAddressOfPlane(pb, plane) {
+                memset(base, 0, CVPixelBufferGetBytesPerRowOfPlane(pb, plane) * CVPixelBufferGetHeightOfPlane(pb, plane))
+            }
+        }
+        CVPixelBufferUnlockBaseAddress(pb, [])
+        guard runChain(f0: pb, f1: pb, timestep: 0.5) != nil else {
+            throw EngineError.output("完整网络预热失败")
+        }
+        resetPairState()
+        chainCount = 0; chainTotalMS = 0; prepTotalMS = 0; blkTotalMS = 0; mlTotalMS = 0; infTotalMS = 0
     }
 }
 

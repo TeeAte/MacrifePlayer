@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		DDA7110A2026111700050001 /* CoreMLLowTiers in Resources */ = {isa = PBXBuildFile; fileRef = DDA7110A2026111700050002 /* CoreMLLowTiers */; };
 		022919876B8680CFE076C83B /* AudioScheduleState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 902A0AC34C919C230E4EC72C /* AudioScheduleState.swift */; };
 		0307F40F5DA369B2E3344827 /* TripletInterpolationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05AB2971FF2F398CACB1D5A8 /* TripletInterpolationScheduler.swift */; };
 		04877B636741A38D745EEF04 /* libass.9.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 2B571D69E312F7F383AEBDF6 /* libass.9.dylib */; };
@@ -293,12 +294,12 @@
 		A1F4C1012D8C0101000000B1 /* LiveCapturePipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F4C1022D8C0101000000B1 /* LiveCapturePipeline.swift */; };
 		A1F4C1012D8C0101000000B2 /* DevFlag.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F4C1022D8C0101000000B2 /* DevFlag.swift */; };
 		A1F4C1012D8C0101000000B3 /* AppleLowLatencyInterpolator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F4C1022D8C0101000000B3 /* AppleLowLatencyInterpolator.swift */; };
+		B7FA01012E100101000000B3 /* VTOpticalFlowInterpolator.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7FA01022E100101000000B3 /* VTOpticalFlowInterpolator.swift */; };
 		A1F4C1012D8C0101000000B4 /* MetalFXCaptureInterpolator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F4C1022D8C0101000000B4 /* MetalFXCaptureInterpolator.swift */; };
 		B2F4C1012D8C0101000000B5 /* RifeMetalFastInterpolator.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2F4C1022D8C0101000000B5 /* RifeMetalFastInterpolator.swift */; };
 		B2F4C1032D8C0101000000B5 /* RifeMetal in Frameworks */ = {isa = PBXBuildFile; productRef = B2F4C1042D8C0101000000B5 /* RifeMetal */; };
 		C3F4C1012D8C0101000000B6 /* Packed422GPUConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3F4C1022D8C0101000000B6 /* Packed422GPUConverter.swift */; };
 		DDA7110A2026111700010001 /* FrameInterpolationPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDA7110A2026111700010002 /* FrameInterpolationPipeline.swift */; };
-		DDA7110A2026111700040001 /* CaptureTextStabilizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDA7110A2026111700040002 /* CaptureTextStabilizer.swift */; };
 		DDA7110A2026111700030001 /* RIFEMetalKernels.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDA7110A2026111700030002 /* RIFEMetalKernels.swift */; };
 		DDA7110A2026111700020001 /* FilePlaybackBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDA7110A2026111700020002 /* FilePlaybackBuffer.swift */; };
 /* End PBXBuildFile section */
@@ -389,6 +390,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		DDA7110A2026111700050002 /* CoreMLLowTiers */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Resources/CoreMLLowTiers; sourceTree = SOURCE_ROOT; };
 		004DEE93AA45D2310276798B /* Anime4K_Restore_CNN_Soft_M.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Anime4K_Restore_CNN_Soft_M.json; sourceTree = "<group>"; };
 		00E0BB4BCDBBDB6BB0120D5E /* Anime4K_Restore_CNN_S.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Anime4K_Restore_CNN_S.json; sourceTree = "<group>"; };
 		01DD795933460842EABDB99D /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = System/Library/Frameworks/AppKit.framework; sourceTree = SDKROOT; };
@@ -673,11 +675,11 @@
 		A1F4C1022D8C0101000000B1 /* LiveCapturePipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveCapturePipeline.swift; sourceTree = "<group>"; };
 		A1F4C1022D8C0101000000B2 /* DevFlag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevFlag.swift; sourceTree = "<group>"; };
 		A1F4C1022D8C0101000000B3 /* AppleLowLatencyInterpolator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleLowLatencyInterpolator.swift; sourceTree = "<group>"; };
+		B7FA01022E100101000000B3 /* VTOpticalFlowInterpolator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VTOpticalFlowInterpolator.swift; sourceTree = "<group>"; };
 		A1F4C1022D8C0101000000B4 /* MetalFXCaptureInterpolator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalFXCaptureInterpolator.swift; sourceTree = "<group>"; };
 		B2F4C1022D8C0101000000B5 /* RifeMetalFastInterpolator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RifeMetalFastInterpolator.swift; sourceTree = "<group>"; };
 		C3F4C1022D8C0101000000B6 /* Packed422GPUConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Packed422GPUConverter.swift; sourceTree = "<group>"; };
 		DDA7110A2026111700010002 /* FrameInterpolationPipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameInterpolationPipeline.swift; sourceTree = "<group>"; };
-		DDA7110A2026111700040002 /* CaptureTextStabilizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureTextStabilizer.swift; sourceTree = "<group>"; };
 		DDA7110A2026111700030002 /* RIFEMetalKernels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RIFEMetalKernels.swift; sourceTree = "<group>"; };
 		DDA7110A2026111700020002 /* FilePlaybackBuffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilePlaybackBuffer.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -945,6 +947,7 @@
 		7CB4F5C86BC1495BE5275A82 = {
 			isa = PBXGroup;
 			children = (
+				DDA7110A2026111700050002 /* CoreMLLowTiers */,
 				A60D976C4D0C48816BA9BAAF /* MacrifePlayer */,
 				87BF8A58DADEDCD0335B27E9 /* Playback */,
 				7EE2C29B40E79C338C723C7D /* Resources */,
@@ -1041,10 +1044,10 @@
 				A1F4C1022D8C0101000000B0 /* BoundedQueue.swift */,
 				A1F4C1022D8C0101000000B1 /* LiveCapturePipeline.swift */,
 				A1F4C1022D8C0101000000B3 /* AppleLowLatencyInterpolator.swift */,
+				B7FA01022E100101000000B3 /* VTOpticalFlowInterpolator.swift */,
 				A1F4C1022D8C0101000000B4 /* MetalFXCaptureInterpolator.swift */,
 				B2F4C1022D8C0101000000B5 /* RifeMetalFastInterpolator.swift */,
 				DDA7110A2026111700010002 /* FrameInterpolationPipeline.swift */,
-				DDA7110A2026111700040002 /* CaptureTextStabilizer.swift */,
 				DDA7110A2026111700030002 /* RIFEMetalKernels.swift */,
 		DDA7110A2026111700020002 /* FilePlaybackBuffer.swift */,
 				C3F4C1022D8C0101000000B6 /* Packed422GPUConverter.swift */,
@@ -1295,6 +1298,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DDA7110A2026111700050001 /* CoreMLLowTiers in Resources */,
 				BEF998EE71D335FD060C21AD /* rife_heavy_runtime.metallib in Resources */,
 				085868079A880CBB288C860C /* rife_heavy_runtime_macos150.metallib in Resources */,
 				DB41F2504C3E11BB2853811C /* rife_heavy_runtime_macos260.metallib in Resources */,
@@ -1486,10 +1490,10 @@
 				A1F4C1012D8C0101000000B0 /* BoundedQueue.swift in Sources */,
 				A1F4C1012D8C0101000000B1 /* LiveCapturePipeline.swift in Sources */,
 				A1F4C1012D8C0101000000B3 /* AppleLowLatencyInterpolator.swift in Sources */,
+				B7FA01012E100101000000B3 /* VTOpticalFlowInterpolator.swift in Sources */,
 				A1F4C1012D8C0101000000B4 /* MetalFXCaptureInterpolator.swift in Sources */,
 				B2F4C1012D8C0101000000B5 /* RifeMetalFastInterpolator.swift in Sources */,
 				DDA7110A2026111700010001 /* FrameInterpolationPipeline.swift in Sources */,
-				DDA7110A2026111700040001 /* CaptureTextStabilizer.swift in Sources */,
 				DDA7110A2026111700030001 /* RIFEMetalKernels.swift in Sources */,
 		DDA7110A2026111700020001 /* FilePlaybackBuffer.swift in Sources */,
 				C3F4C1012D8C0101000000B6 /* Packed422GPUConverter.swift in Sources */,

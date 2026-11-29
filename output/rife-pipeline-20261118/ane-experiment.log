@@ -1,0 +1,5 @@
+2026-11-18 15:25:27.019 PipelineTests[63983:7036620] [CoreMLRIFE] Engine init: rife_426_fp16_blocks_extended 模型 1280x768, 源 1920x1080
+2026-11-18 15:25:27.264 PipelineTests[63983:7036620] [CoreMLRIFE] Engine init: rife_426_fp16_blocks_extended 模型 1280x768, 源 1920x1080
+2026-11-18 15:25:27.406 PipelineTests[63983:7036620] [CoreMLRIFE] 真模型引擎就绪 x2: rife_426_fp16_blocks_extended (1920x1080 源 BT.709)
+["p95PairMS": 95.35662503913045, "poolStats": "E0:取37/新2/复用35/转换21 E1:取40/新5/复用35/转换21 帧准备41/复用35/缓存2", "meanPairMS": 89.17095971798214, "tier": "p720", "pairs": 30, "seconds": 1.3521611249889247, "pairsPerSecond": 22.186705005474643]
+PASS: real two-worker CoreML inference, original pixels, full-size midpoints, reset determinism

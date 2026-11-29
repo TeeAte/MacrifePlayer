@@ -7,45 +7,44 @@ final class FrameInterpolationPipeline {
     let settings: PlaybackSettings
     let fallback = RIFEInterpolationEngine()
     let apple = AppleLowLatencyInterpolator()
+    let vtFlow = VTOpticalFlowInterpolator()
     let metalFX = MetalFXCaptureInterpolator()
     let rifeMetal = RifeMetalFastInterpolator()
+    let odf = RifeMetalFastInterpolator(model: .odfVFI)
     let packed422 = Packed422GPUConverter()
-    private(set) var coreML = CoreMLRIFEEngine()
+    private(set) var coreML: CoreMLRIFEEngine
     var selectionKey: String?
-    let textStabilizer: CaptureTextStabilizer?
-    var textPrevious: DecodedVideoFrame?
 
     init(inputKind: PlaybackInputKind) {
         self.inputKind = inputKind
+        coreML = CoreMLRIFEEngine(inputKind: inputKind)
         settings = PlaybackSettings.forInput(inputKind)
-        textStabilizer = inputKind == .captureCard ? CaptureTextStabilizer() : nil
     }
 
     func discardPairHistory() {
         fallback.reset()
         apple.discardPreviousFrame()
+        vtFlow.discardPreviousFrame()
         metalFX.discardPreviousFrame()
         rifeMetal.discardPreviousFrame()
+        odf.discardPreviousFrame()
         coreML.reset()
         selectionKey = nil
-        textPrevious = nil; textStabilizer?.reset()
     }
 
     /// Called only after this source's processing/worker queues have stopped.
     func close() {
-        fallback.reset(); apple.reset(); metalFX.reset(); rifeMetal.reset()
-        packed422.reset(); coreML = CoreMLRIFEEngine(); selectionKey = nil
-        textPrevious = nil; textStabilizer?.reset()
+        fallback.reset(); apple.reset(); vtFlow.reset(); metalFX.reset(); rifeMetal.reset(); odf.reset()
+        packed422.reset(); coreML = CoreMLRIFEEngine(inputKind: inputKind); selectionKey = nil
     }
 
     func snapshot(for backend: InterpolationBackend)
         -> (frames: Int, status: String, processingSeconds: Double, active: Bool) {
         switch backend {
-        case .rifeMetalFast:
-            var value = rifeMetal.snapshot
-            if settings.captureTextStability { value.processingSeconds += textStabilizer?.postprocessSeconds ?? 0 }
-            return value
+        case .rifeMetalFast: return rifeMetal.snapshot
+        case .odfVFI: return odf.snapshot
         case .metalFX: return metalFX.snapshot
+        case .vtOpticalFlow: return vtFlow.snapshot
         case .appleVideoToolbox, .rifeCoreML: return apple.snapshot
         }
     }

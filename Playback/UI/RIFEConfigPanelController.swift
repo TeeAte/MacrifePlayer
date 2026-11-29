@@ -131,7 +131,7 @@ final class RIFEConfigPanelController: NSWindowController {
     private let precisionInfoLabel = NSTextField(labelWithString: "")
     private let latencyPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let console30Popup = NSPopUpButton(frame: .zero, pullsDown: false)
-    private let captureTextCheckbox = NSButton(checkboxWithTitle: "静止文字稳定",target: nil,action: nil)
+    private var resolutionCard: NSView?
     private let fileBufferPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let fileMemoryPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private static let bufferSeconds: [Double] = [0.5, 1, 2, 4]
@@ -370,6 +370,7 @@ final class RIFEConfigPanelController: NSWindowController {
 
         // 4. 卡片：推理分辨率与画面缩放
         let resCard = makeCardView(title: "光流推理分辨率")
+        resolutionCard = resCard.container
         let resStack = NSStackView()
         resStack.orientation = .vertical
         resStack.alignment = .leading
@@ -442,14 +443,6 @@ final class RIFEConfigPanelController: NSWindowController {
 
         let inputButton = NSButton(title: "采集设备与输入格式…", target: self, action: #selector(onOpenCaptureDevice(_:)))
         perfStack.addArrangedSubview(inputButton)
-        captureTextCheckbox.target = self
-        captureTextCheckbox.action = #selector(onCaptureTextChanged(_:))
-        perfStack.addArrangedSubview(captureTextCheckbox)
-        let textTip = NSTextField(wrappingLabelWithString: "局部稳定静止文字笔画，减少原帧与中间帧交替闪烁。文字检测在后台进行；移动人物与背景继续使用 AI 插帧。")
-        textTip.font = .systemFont(ofSize: 11.5)
-        textTip.textColor = .secondaryLabelColor
-        perfStack.addArrangedSubview(textTip)
-        textTip.widthAnchor.constraint(equalTo: perfStack.widthAnchor).isActive = true
 
         perfCard.contentView.addSubview(perfStack)
         perfStack.translatesAutoresizingMaskIntoConstraints = false
@@ -666,8 +659,10 @@ final class RIFEConfigPanelController: NSWindowController {
             modelPopup.addItems(withTitles: RIFEModelChoice.allCases.map(\.menuTitle))
             modelPopup.selectItem(at: RIFEModelChoice.allCases.firstIndex(of: s.rifeModel) ?? 0)
         } else {
-            modelPopup.addItem(withTitle: s.interpolationBackend == .rifeMetalFast
-                ? "RIFE v4.25 · Fast（内部 1/4 网格）"
+            modelPopup.addItem(withTitle: s.interpolationBackend.usesRifeMetalRuntime
+                ? (s.interpolationBackend == .odfVFI ? "ODF-VFI · RIFE 4.25 四阶段结构" : "RIFE v4.25 · Metal（按所选光流预算）")
+                : s.interpolationBackend == .vtOpticalFlow
+                ? "Apple 双向光流 · Metal 原尺寸合成"
                 : s.interpolationBackend == .metalFX
                 ? "MetalFX 系统补帧器（实验性）" : "Apple 系统模型（随 macOS 提供）")
         }
@@ -684,19 +679,19 @@ final class RIFEConfigPanelController: NSWindowController {
         if inputKind == .captureCard {
             latencyPopup.selectItem(at: CaptureLowLatencyMode.allCases.firstIndex(of: s.captureLowLatencyMode) ?? 1)
             console30Popup.selectItem(at: Fake60OptimizationMode.allCases.firstIndex(of: s.fake60FPSOptimization) ?? 0)
-            captureTextCheckbox.state = s.captureTextStability ? .on : .off
         } else {
             fileBufferPopup.selectItem(at: Self.bufferSeconds.firstIndex(of: s.fileBufferSeconds) ?? 2)
             fileMemoryPopup.selectItem(at: Self.bufferMemory.firstIndex(of: s.fileBufferMemoryMB) ?? 2)
         }
-        resolutionTip.stringValue = s.interpolationBackend == .rifeCoreML || s.interpolationBackend == .rifeMetalFast
+        resolutionCard?.isHidden = inputKind == .captureCard && s.interpolationBackend == .appleVideoToolbox
+        resolutionTip.stringValue = s.interpolationBackend == .rifeCoreML || s.interpolationBackend.usesRifeMetalRuntime || s.interpolationBackend == .vtOpticalFlow
             ? "只降低运动估计预算，最终用源尺寸画面融合。此设置与输出分辨率、目标帧率独立。"
             : "系统模型按此尺寸推理后恢复输出尺寸。降低此值会减少计算量，也可能让中间帧偏软；这不是独立的内部光流精度控制。"
 
         resPopup.removeAllItems()
         resPopup.addItems(withTitles: s.availableFlowResolutions.map {
-            s.interpolationBackend == .rifeMetalFast
-                ? "推理预算 \($0.height)p · 原尺寸合成" : $0.title
+            s.interpolationBackend.usesRifeMetalRuntime || s.interpolationBackend == .vtOpticalFlow
+                ? "\($0.height)p\($0 == .p192 ? "（极速）" : $0 == .p256 ? "（流畅）" : "") · 原尺寸合成" : $0.title
         })
         resPopup.selectItem(at: s.availableFlowResolutions.firstIndex(of: s.interpolationFlowResolution) ?? 0)
 
@@ -738,11 +733,6 @@ final class RIFEConfigPanelController: NSWindowController {
     }
 
     // MARK: - 事件监听与触发
-
-    @objc private func onCaptureTextChanged(_ sender: Any?) {
-        guard !isUpdatingUI else { return }
-        settings.captureTextStability = captureTextCheckbox.state == .on
-    }
 
     @objc private func onFileBufferChanged(_ sender: Any?) {
         guard !isUpdatingUI, Self.bufferSeconds.indices.contains(fileBufferPopup.indexOfSelectedItem) else { return }
@@ -812,9 +802,17 @@ final class RIFEConfigPanelController: NSWindowController {
     }
 
     private func updateModelTip(_ model: RIFEModelChoice) {
-        if settings.interpolationBackend == .rifeMetalFast {
+        if settings.interpolationBackend == .vtOpticalFlow {
             modelTipBadge.configure(
-                text: "RifeMetal Fast：RIFE 4.25 FP16。下方只控制内部光流推理预算，输入原图保持源尺寸；中间帧通过放大的光流在原图上变形融合，避免低分辨率中间帧直接放大造成清晰度交替。支持 SDR 2X，失败回退 Core ML RIFE。",
+                text: "VT 光流实验路线：低分辨率仅计算双向运动，Metal 在原尺寸 YUV 上变形融合，不放大低清中间帧。整幅画面统一处理，无文字保护区。192p / 256p 优先性能；遮挡和快速运动仍可能重影。支持 SDR 2X，需 macOS 15.4；不支持时回退 Core ML RIFE。",
+                theme: .cyan)
+        } else if settings.interpolationBackend == .odfVFI {
+            modelTipBadge.configure(
+                text: "ODF-VFI：按 OpenDuckFrame 官方契约精简的 RIFE 4.25 四阶段模型，复用原权重、未重新训练。低尺寸仅用于运动推理，最终用原尺寸画面变形融合；无文字保护区。192p / 256p优先实时，较高档计算量增加。SDR 2X，失败回退 Core ML RIFE。",
+                theme: .cyan)
+        } else if settings.interpolationBackend == .rifeMetalFast {
+            modelTipBadge.configure(
+                text: "RifeMetal Fast：RIFE 4.25 FP16。低档位192p / 256p优先实时，较低光流精度可能产生边缘抖动。下方只控制内部光流推理预算，输入原图保持源尺寸；中间帧通过放大的光流在原图上变形融合，避免低分辨率中间帧直接放大造成清晰度交替。支持 SDR 2X，失败回退 Core ML RIFE。",
                 theme: .cyan)
         } else if settings.interpolationBackend == .metalFX {
             modelTipBadge.configure(
@@ -822,7 +820,9 @@ final class RIFEConfigPanelController: NSWindowController {
                 theme: .cyan)
         } else if settings.interpolationBackend == .appleVideoToolbox {
             modelTipBadge.configure(
-                text: "Apple 系统模型：推理分辨率独立可选，原始帧保持源画质；中间帧直接使用系统模型输出，不用源图替代。低于源尺寸推理时，中间帧清晰度可能下降；需要原图运动融合时可选 RIFE 或 RifeMetal Fast。系统不开放数值精度控制。支持2X；不支持时使用RIFE回退配置。",
+                text: inputKind == .captureCard
+                    ? "按采集源分辨率对整幅画面补帧：1080p 输入以 1080p 处理，2K / 4K 同理。不会先缩到 720p 再放大中间帧，也不划分文字保护区。VideoToolbox 不公开独立光流精度；源分辨率越高，计算量越大，实际帧率可能低于目标。支持 SDR 2X，失败使用原尺寸合成的 RIFE 回退。"
+                    : "Apple 视频补帧按所选尺寸处理；低于源尺寸时中间帧可能偏软。系统不开放独立光流精度。支持2X；不支持时使用RIFE回退配置。",
                 theme: .cyan)
         } else {
             modelTipBadge.configure(

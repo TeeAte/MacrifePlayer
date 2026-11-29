@@ -1,0 +1,235 @@
+EXPORT 192p 384x192 encode
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/44 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  98%|█████████▊| 43/44 [00:00<00:00, 7471.52 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 3728.93 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 2625.19 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 4802.18 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_192p_blocks/encode.mlmodelc/coremldata.bin
+READY 192p encode
+EXPORT 192p 384x192 block0
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/185 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 183/185 [00:00<00:00, 12044.28 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1276.80 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  62%|██████▏   | 59/95 [00:00<00:00, 491.76 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 573.64 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1402.70 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_192p_blocks/block0.mlmodelc/coremldata.bin
+READY 192p block0
+EXPORT 192p 384x192 block1
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/196 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 194/196 [00:00<00:00, 12185.99 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1131.76 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  63%|██████▎   | 60/95 [00:00<00:00, 592.91 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 655.46 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1239.91 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_192p_blocks/block1.mlmodelc/coremldata.bin
+READY 192p block1
+EXPORT 192p 384x192 block2
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/196 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 194/196 [00:00<00:00, 12511.07 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1149.44 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  66%|██████▋   | 63/95 [00:00<00:00, 606.77 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 684.53 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1267.99 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_192p_blocks/block2.mlmodelc/coremldata.bin
+READY 192p block2
+EXPORT 192p 384x192 block3
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/176 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 174/176 [00:00<00:00, 11635.61 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1303.15 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  81%|████████  | 77/95 [00:00<00:00, 767.98 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 804.99 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1401.88 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_192p_blocks/block3.mlmodelc/coremldata.bin
+READY 192p block3
+EXPORT 192p 384x192 block4
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/176 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 174/176 [00:00<00:00, 12064.15 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1315.49 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  87%|████████▋ | 83/95 [00:00<00:00, 828.86 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 844.47 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1377.10 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_192p_blocks/block4.mlmodelc/coremldata.bin
+READY 192p block4
+EXPORT 256p 512x256 encode
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/44 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  98%|█████████▊| 43/44 [00:00<00:00, 10009.16 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 3805.39 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 2771.44 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 4909.93 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_256p_blocks/encode.mlmodelc/coremldata.bin
+READY 256p encode
+EXPORT 256p 512x256 block0
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/185 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 183/185 [00:00<00:00, 13082.63 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1300.64 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  62%|██████▏   | 59/95 [00:00<00:00, 527.64 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 615.94 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1444.40 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_256p_blocks/block0.mlmodelc/coremldata.bin
+READY 256p block0
+EXPORT 256p 512x256 block1
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/196 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 194/196 [00:00<00:00, 13116.92 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1169.37 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  65%|██████▌   | 62/95 [00:00<00:00, 619.01 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 685.62 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1350.32 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_256p_blocks/block1.mlmodelc/coremldata.bin
+READY 256p block1
+EXPORT 256p 512x256 block2
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/196 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 194/196 [00:00<00:00, 13260.57 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1164.89 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  68%|██████▊   | 65/95 [00:00<00:00, 642.63 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 733.88 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1349.84 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_256p_blocks/block2.mlmodelc/coremldata.bin
+READY 256p block2
+EXPORT 256p 512x256 block3
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/176 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 174/176 [00:00<00:00, 13009.30 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1324.88 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  86%|████████▋ | 82/95 [00:00<00:00, 814.04 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 833.57 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1505.04 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_256p_blocks/block3.mlmodelc/coremldata.bin
+READY 256p block3
+EXPORT 256p 512x256 block4
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/176 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 174/176 [00:00<00:00, 13205.63 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1265.17 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  93%|█████████▎| 88/95 [00:00<00:00, 877.79 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 867.03 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1499.80 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_256p_blocks/block4.mlmodelc/coremldata.bin
+READY 256p block4
+EXPORT 320p 576x320 encode
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/44 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  98%|█████████▊| 43/44 [00:00<00:00, 11238.48 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 4401.16 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 2923.14 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 4908.49 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_320p_blocks/encode.mlmodelc/coremldata.bin
+READY 320p encode
+EXPORT 320p 576x320 block0
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/185 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 183/185 [00:00<00:00, 13205.29 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1315.16 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  62%|██████▏   | 59/95 [00:00<00:00, 525.91 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 615.60 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1443.16 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_320p_blocks/block0.mlmodelc/coremldata.bin
+READY 320p block0
+EXPORT 320p 576x320 block1
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/196 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 194/196 [00:00<00:00, 12958.58 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1212.16 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  66%|██████▋   | 63/95 [00:00<00:00, 608.60 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 693.53 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1359.29 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_320p_blocks/block1.mlmodelc/coremldata.bin
+READY 320p block1
+EXPORT 320p 576x320 block2
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/196 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 194/196 [00:00<00:00, 12976.56 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1050.15 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  66%|██████▋   | 63/95 [00:00<00:00, 603.94 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 679.02 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1245.19 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_320p_blocks/block2.mlmodelc/coremldata.bin
+READY 320p block2
+EXPORT 320p 576x320 block3
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/176 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 174/176 [00:00<00:00, 12250.05 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1268.69 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  85%|████████▌ | 81/95 [00:00<00:00, 805.09 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 828.28 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1465.56 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_320p_blocks/block3.mlmodelc/coremldata.bin
+READY 320p block3
+EXPORT 320p 576x320 block4
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/176 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 174/176 [00:00<00:00, 13182.96 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1345.54 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  95%|█████████▍| 90/95 [00:00<00:00, 899.26 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 884.83 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1476.78 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_320p_blocks/block4.mlmodelc/coremldata.bin
+READY 320p block4
+EXPORT 384p 704x384 encode
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/44 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  98%|█████████▊| 43/44 [00:00<00:00, 11076.96 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 4291.29 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 2904.83 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 4703.89 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_384p_blocks/encode.mlmodelc/coremldata.bin
+READY 384p encode
+EXPORT 384p 704x384 block0
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/185 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 183/185 [00:00<00:00, 12147.40 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1303.79 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  62%|██████▏   | 59/95 [00:00<00:00, 503.98 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 591.59 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1343.18 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_384p_blocks/block0.mlmodelc/coremldata.bin
+READY 384p block0
+EXPORT 384p 704x384 block1
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/196 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 194/196 [00:00<00:00, 13228.88 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1172.05 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  65%|██████▌   | 62/95 [00:00<00:00, 612.61 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 678.16 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1316.93 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_384p_blocks/block1.mlmodelc/coremldata.bin
+READY 384p block1
+EXPORT 384p 704x384 block2
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/196 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 194/196 [00:00<00:00, 11599.36 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1190.48 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  67%|██████▋   | 64/95 [00:00<00:00, 633.11 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 706.57 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1196.66 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_384p_blocks/block2.mlmodelc/coremldata.bin
+READY 384p block2
+EXPORT 384p 704x384 block3
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/176 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 174/176 [00:00<00:00, 12783.03 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1305.09 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  86%|████████▋ | 82/95 [00:00<00:00, 815.61 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 836.26 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1365.00 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_384p_blocks/block3.mlmodelc/coremldata.bin
+READY 384p block3
+EXPORT 384p 704x384 block4
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/176 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 174/176 [00:00<00:00, 12651.84 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1232.75 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  91%|█████████ | 86/95 [00:00<00:00, 857.86 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 859.06 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1469.32 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_384p_blocks/block4.mlmodelc/coremldata.bin
+READY 384p block4
+EXPORT 480p 896x512 encode
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/44 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  98%|█████████▊| 43/44 [00:00<00:00, 11336.67 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 4400.23 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 2921.19 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 4900.36 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_480p_blocks/encode.mlmodelc/coremldata.bin
+READY 480p encode
+EXPORT 480p 896x512 block0
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/185 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 183/185 [00:00<00:00, 13088.43 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1284.70 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  62%|██████▏   | 59/95 [00:00<00:00, 513.68 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 601.32 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1421.28 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_480p_blocks/block0.mlmodelc/coremldata.bin
+READY 480p block0
+EXPORT 480p 896x512 block1
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/196 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 194/196 [00:00<00:00, 11573.13 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1185.97 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  63%|██████▎   | 60/95 [00:00<00:00, 599.48 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 660.02 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1330.72 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_480p_blocks/block1.mlmodelc/coremldata.bin
+READY 480p block1
+EXPORT 480p 896x512 block2
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/196 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 194/196 [00:00<00:00, 12329.83 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1148.37 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  68%|██████▊   | 65/95 [00:00<00:00, 629.38 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 723.48 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1334.07 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_480p_blocks/block2.mlmodelc/coremldata.bin
+READY 480p block2
+EXPORT 480p 896x512 block3
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/176 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 174/176 [00:00<00:00, 13049.55 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1302.74 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  87%|████████▋ | 83/95 [00:00<00:00, 826.72 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 844.20 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1474.36 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_480p_blocks/block3.mlmodelc/coremldata.bin
+READY 480p block3
+EXPORT 480p 896x512 block4
+Tuple detected at graph output. This will be flattened in the converted model.
+Converting PyTorch Frontend ==> MIL Ops:   0%|          | 0/176 [00:00<?, ? ops/s]Converting PyTorch Frontend ==> MIL Ops:  99%|█████████▉| 174/176 [00:00<00:00, 12896.66 ops/s]
+Running MIL frontend_pytorch pipeline:   0%|          | 0/5 [00:00<?, ? passes/s]Running MIL frontend_pytorch pipeline: 100%|██████████| 5/5 [00:00<00:00, 1316.15 passes/s]
+Running MIL default pipeline:   0%|          | 0/95 [00:00<?, ? passes/s]Running MIL default pipeline:  95%|█████████▍| 90/95 [00:00<00:00, 897.79 passes/s]Running MIL default pipeline: 100%|██████████| 95/95 [00:00<00:00, 884.49 passes/s]
+Running MIL backend_mlprogram pipeline:   0%|          | 0/12 [00:00<?, ? passes/s]Running MIL backend_mlprogram pipeline: 100%|██████████| 12/12 [00:00<00:00, 1492.37 passes/s]
+/Users/teeate/Dev/MetalPlayer/MacrifePlayer/Resources/CoreMLLowTiers/rife_426_fp16_480p_blocks/block4.mlmodelc/coremldata.bin
+READY 480p block4

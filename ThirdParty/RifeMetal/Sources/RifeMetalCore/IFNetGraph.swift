@@ -34,6 +34,7 @@ public final class IFNetGraph {
 
     /// Pre-allocated buffer/texture pool — eliminates per-call GPU heap traffic.
     private let pool: BufferPool
+    private let usePackedStageWarp = ProcessInfo.processInfo.environment["RIFE_REFERENCE_WARP"] != "1"
 
     /// Pairs an MPSGraphExecutable with the ordered list of placeholder tensors
     /// it was compiled against — required for deterministic input ordering at runtime.
@@ -731,39 +732,51 @@ public final class IFNetGraph {
                 throw IFNetError.commandBufferFailed("stage \(i) post-encoder failed")
             }
 
-            // Split [1,intH,intW,4] flow buffer → 2 RG textures.
-            enc.setComputePipelineState(conv.flowSplit)
-            enc.setBuffer(accFlowBuf!, offset: 0, index: 0)
-            enc.setTexture(p.stageFlowTex0, index: 0)
-            enc.setTexture(p.stageFlowTex1, index: 1)
-            dispatch2D(enc, conv.flowSplit, gridW: intW, gridH: intH)
+            if usePackedStageWarp {
+                // Warp directly into graph inputs; preserve the original half texture sampler.
+                warp.encodePacked(into: enc, source: p.srcTex0Int, flow: accFlowBuf!,
+                                  output: p.stageWarped0Buf, channels: 3, flowComponent: 0)
+                warp.encodePacked(into: enc, source: p.srcTex1Int, flow: accFlowBuf!,
+                                  output: p.stageWarped1Buf, channels: 3, flowComponent: 2)
+                warp.encodePacked(into: enc, source: p.f0Tex, flow: accFlowBuf!,
+                                  output: p.stageWf0Buf, channels: 4, flowComponent: 0)
+                warp.encodePacked(into: enc, source: p.f1Tex, flow: accFlowBuf!,
+                                  output: p.stageWf1Buf, channels: 4, flowComponent: 2)
+            } else {
+                // Split [1,intH,intW,4] flow buffer → 2 RG textures.
+                enc.setComputePipelineState(conv.flowSplit)
+                enc.setBuffer(accFlowBuf!, offset: 0, index: 0)
+                enc.setTexture(p.stageFlowTex0, index: 0)
+                enc.setTexture(p.stageFlowTex1, index: 1)
+                dispatch2D(enc, conv.flowSplit, gridW: intW, gridH: intH)
 
-            // Backward warps for images at internal res.
-            warp.encode(into: enc, source: p.srcTex0Int, flow: p.stageFlowTex0, output: p.stageWarpedTex0)
-            warp.encode(into: enc, source: p.srcTex1Int, flow: p.stageFlowTex1, output: p.stageWarpedTex1)
+                // Backward warps for images at internal res.
+                warp.encode(into: enc, source: p.srcTex0Int, flow: p.stageFlowTex0, output: p.stageWarpedTex0)
+                warp.encode(into: enc, source: p.srcTex1Int, flow: p.stageFlowTex1, output: p.stageWarpedTex1)
 
-            // Pack RGBA texture → fp16 RGB buffer for next stage feeds (warped images).
-            enc.setComputePipelineState(conv.rgbaTexToRGBBuf)
-            enc.setTexture(p.stageWarpedTex0, index: 0)
-            enc.setBuffer(p.stageWarped0Buf, offset: 0, index: 0)
-            dispatch2D(enc, conv.rgbaTexToRGBBuf, gridW: intW, gridH: intH)
-            enc.setTexture(p.stageWarpedTex1, index: 0)
-            enc.setBuffer(p.stageWarped1Buf, offset: 0, index: 0)
-            dispatch2D(enc, conv.rgbaTexToRGBBuf, gridW: intW, gridH: intH)
+                // Pack RGBA texture → fp16 RGB buffer for next stage feeds (warped images).
+                enc.setComputePipelineState(conv.rgbaTexToRGBBuf)
+                enc.setTexture(p.stageWarpedTex0, index: 0)
+                enc.setBuffer(p.stageWarped0Buf, offset: 0, index: 0)
+                dispatch2D(enc, conv.rgbaTexToRGBBuf, gridW: intW, gridH: intH)
+                enc.setTexture(p.stageWarpedTex1, index: 0)
+                enc.setBuffer(p.stageWarped1Buf, offset: 0, index: 0)
+                dispatch2D(enc, conv.rgbaTexToRGBBuf, gridW: intW, gridH: intH)
 
-            // v4.25: Backward warps for 4-ch encoder features at internal res.
-            // f0Tex/f1Tex were populated once (step 3d); stageWf0Tex/stageWf1Tex receive output.
-            warp.encode(into: enc, source: p.f0Tex, flow: p.stageFlowTex0, output: p.stageWf0Tex)
-            warp.encode(into: enc, source: p.f1Tex, flow: p.stageFlowTex1, output: p.stageWf1Tex)
+                // v4.25: Backward warps for 4-ch encoder features at internal res.
+                // f0Tex/f1Tex were populated once (step 3d); stageWf0Tex/stageWf1Tex receive output.
+                warp.encode(into: enc, source: p.f0Tex, flow: p.stageFlowTex0, output: p.stageWf0Tex)
+                warp.encode(into: enc, source: p.f1Tex, flow: p.stageFlowTex1, output: p.stageWf1Tex)
 
-            // Pack 4-ch warped feature textures → 4-ch buffers for next stage's MPSGraph feeds.
-            enc.setComputePipelineState(conv.rgbaTexTo4ChBuf)
-            enc.setTexture(p.stageWf0Tex, index: 0)
-            enc.setBuffer(p.stageWf0Buf, offset: 0, index: 0)
-            dispatch2D(enc, conv.rgbaTexTo4ChBuf, gridW: intW, gridH: intH)
-            enc.setTexture(p.stageWf1Tex, index: 0)
-            enc.setBuffer(p.stageWf1Buf, offset: 0, index: 0)
-            dispatch2D(enc, conv.rgbaTexTo4ChBuf, gridW: intW, gridH: intH)
+                // Pack 4-ch warped feature textures → 4-ch buffers for next stage's MPSGraph feeds.
+                enc.setComputePipelineState(conv.rgbaTexTo4ChBuf)
+                enc.setTexture(p.stageWf0Tex, index: 0)
+                enc.setBuffer(p.stageWf0Buf, offset: 0, index: 0)
+                dispatch2D(enc, conv.rgbaTexTo4ChBuf, gridW: intW, gridH: intH)
+                enc.setTexture(p.stageWf1Tex, index: 0)
+                enc.setBuffer(p.stageWf1Buf, offset: 0, index: 0)
+                dispatch2D(enc, conv.rgbaTexTo4ChBuf, gridW: intW, gridH: intH)
+            }
 
             enc.endEncoding()
 
@@ -1298,33 +1311,45 @@ public final class IFNetGraph {
                     throw IFNetError.commandBufferFailed("stage \(i) post-encoder failed")
                 }
 
-                enc.setComputePipelineState(conv.flowSplit)
-                enc.setBuffer(accFlowBuf!, offset: 0, index: 0)
-                enc.setTexture(p.stageFlowTex0, index: 0)
-                enc.setTexture(p.stageFlowTex1, index: 1)
-                dispatch2D(enc, conv.flowSplit, gridW: intW, gridH: intH)
+                if usePackedStageWarp {
+                    // Warp directly into graph inputs; preserve the original half texture sampler.
+                    warp.encodePacked(into: enc, source: p.srcTex0Int, flow: accFlowBuf!,
+                                      output: p.stageWarped0Buf, channels: 3, flowComponent: 0)
+                    warp.encodePacked(into: enc, source: p.srcTex1Int, flow: accFlowBuf!,
+                                      output: p.stageWarped1Buf, channels: 3, flowComponent: 2)
+                    warp.encodePacked(into: enc, source: p.f0Tex, flow: accFlowBuf!,
+                                      output: p.stageWf0Buf, channels: 4, flowComponent: 0)
+                    warp.encodePacked(into: enc, source: p.f1Tex, flow: accFlowBuf!,
+                                      output: p.stageWf1Buf, channels: 4, flowComponent: 2)
+                } else {
+                    enc.setComputePipelineState(conv.flowSplit)
+                    enc.setBuffer(accFlowBuf!, offset: 0, index: 0)
+                    enc.setTexture(p.stageFlowTex0, index: 0)
+                    enc.setTexture(p.stageFlowTex1, index: 1)
+                    dispatch2D(enc, conv.flowSplit, gridW: intW, gridH: intH)
 
-                warp.encode(into: enc, source: p.srcTex0Int, flow: p.stageFlowTex0, output: p.stageWarpedTex0)
-                warp.encode(into: enc, source: p.srcTex1Int, flow: p.stageFlowTex1, output: p.stageWarpedTex1)
+                    warp.encode(into: enc, source: p.srcTex0Int, flow: p.stageFlowTex0, output: p.stageWarpedTex0)
+                    warp.encode(into: enc, source: p.srcTex1Int, flow: p.stageFlowTex1, output: p.stageWarpedTex1)
 
-                enc.setComputePipelineState(conv.rgbaTexToRGBBuf)
-                enc.setTexture(p.stageWarpedTex0, index: 0)
-                enc.setBuffer(p.stageWarped0Buf, offset: 0, index: 0)
-                dispatch2D(enc, conv.rgbaTexToRGBBuf, gridW: intW, gridH: intH)
-                enc.setTexture(p.stageWarpedTex1, index: 0)
-                enc.setBuffer(p.stageWarped1Buf, offset: 0, index: 0)
-                dispatch2D(enc, conv.rgbaTexToRGBBuf, gridW: intW, gridH: intH)
+                    enc.setComputePipelineState(conv.rgbaTexToRGBBuf)
+                    enc.setTexture(p.stageWarpedTex0, index: 0)
+                    enc.setBuffer(p.stageWarped0Buf, offset: 0, index: 0)
+                    dispatch2D(enc, conv.rgbaTexToRGBBuf, gridW: intW, gridH: intH)
+                    enc.setTexture(p.stageWarpedTex1, index: 0)
+                    enc.setBuffer(p.stageWarped1Buf, offset: 0, index: 0)
+                    dispatch2D(enc, conv.rgbaTexToRGBBuf, gridW: intW, gridH: intH)
 
-                warp.encode(into: enc, source: p.f0Tex, flow: p.stageFlowTex0, output: p.stageWf0Tex)
-                warp.encode(into: enc, source: p.f1Tex, flow: p.stageFlowTex1, output: p.stageWf1Tex)
+                    warp.encode(into: enc, source: p.f0Tex, flow: p.stageFlowTex0, output: p.stageWf0Tex)
+                    warp.encode(into: enc, source: p.f1Tex, flow: p.stageFlowTex1, output: p.stageWf1Tex)
 
-                enc.setComputePipelineState(conv.rgbaTexTo4ChBuf)
-                enc.setTexture(p.stageWf0Tex, index: 0)
-                enc.setBuffer(p.stageWf0Buf, offset: 0, index: 0)
-                dispatch2D(enc, conv.rgbaTexTo4ChBuf, gridW: intW, gridH: intH)
-                enc.setTexture(p.stageWf1Tex, index: 0)
-                enc.setBuffer(p.stageWf1Buf, offset: 0, index: 0)
-                dispatch2D(enc, conv.rgbaTexTo4ChBuf, gridW: intW, gridH: intH)
+                    enc.setComputePipelineState(conv.rgbaTexTo4ChBuf)
+                    enc.setTexture(p.stageWf0Tex, index: 0)
+                    enc.setBuffer(p.stageWf0Buf, offset: 0, index: 0)
+                    dispatch2D(enc, conv.rgbaTexTo4ChBuf, gridW: intW, gridH: intH)
+                    enc.setTexture(p.stageWf1Tex, index: 0)
+                    enc.setBuffer(p.stageWf1Buf, offset: 0, index: 0)
+                    dispatch2D(enc, conv.rgbaTexTo4ChBuf, gridW: intW, gridH: intH)
+                }
 
                 enc.endEncoding()
 

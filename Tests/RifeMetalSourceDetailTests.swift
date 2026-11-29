@@ -42,8 +42,29 @@ enum RifeMetalSourceDetailTests {
         }
         precondition(engine.snapshot.frames==3)
         precondition(engine.snapshot.status.contains("原尺寸合成 1920×1080"))
-        precondition(engine.snapshot.status.contains("光流 256×192"))
+        precondition(engine.snapshot.status.contains("光流 1024×576"))
         print(engine.snapshot.status)
+        engine.discardPreviousFrame()
+        for index in 0..<2 {
+            let source = makeSource()
+            CVPixelBufferLockBaseAddress(source, [])
+            let stride = CVPixelBufferGetBytesPerRowOfPlane(source, 0)
+            let y = CVPixelBufferGetBaseAddressOfPlane(source, 0)!.assumingMemoryBound(to: UInt8.self)
+            memset(y, 64, stride * 1080)
+            for row in 400..<600 { for x in (400+index*24)..<(600+index*24) { y[row*stride+x] = 192 } }
+            CVPixelBufferUnlockBaseAddress(source, [])
+            let output = engine.interpolate(DecodedVideoFrame(pixelBuffer: source,pts:Double(index)/30),
+                sourceFPS:30,targetFPS:60,maxInputHeight:576)!
+            precondition(output.last!.pixelBuffer === source)
+            if index == 1 {
+                let p = pixels(output[0].pixelBuffer)
+                var mass = 0.0, weighted = 0.0
+                for x in 350..<680 { let v=max(0,Double(p[500*1920+x])-64);mass+=v;weighted+=v*Double(x) }
+                let center=weighted/mass
+                print("Moving-object midpoint:",center,"expected 511.5")
+                precondition(abs(center-511.5)<5,"Source-size reconstruction must preserve real motion interpolation")
+            }
+        }
         print("PASS: RifeMetal 576 inference budget, full-resolution warp/cropped output, static detail, original identity and actual generated frames")
     }
 }

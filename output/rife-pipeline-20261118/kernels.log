@@ -1,0 +1,8 @@
+Warp/concat 63x37: max error 0.000000, reference 0.059ms, fused 0.030ms, scratch removed 0.1MB/engine
+Warp/concat 512x256: max error 0.000000, reference 0.432ms, fused 0.384ms, scratch removed 3.5MB/engine
+Warp/concat 1024x576: max error 0.000000, reference 0.992ms, fused 0.888ms, scratch removed 15.8MB/engine
+Warp/concat 1280x768: max error 0.000000, reference 1.929ms, fused 1.494ms, scratch removed 26.2MB/engine
+Fused source 191 107 max 0.001953125 MAE 6.328473942978727e-05
+Fused source 1920 1080 max 0.0014648438 MAE 6.645748974303159e-05
+1080p GPU synthesis: reference 1.029ms, fused 0.588ms; 43.5MB scratch removed per engine
+PASS: fused warp/blend equivalence, clamped borders, 601/709/2020 full/video-range color roundtrips

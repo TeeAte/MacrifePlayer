@@ -7,9 +7,43 @@ enum RIFEMetalKernels {
         var sourceWidth, sourceHeight, modelWidth, modelHeight: UInt32
     }
 
+    struct WarpConcatParams {
+        var width, height: UInt32
+        var timestep: Float
+    }
+
     static let source = """
     #include <metal_stdlib>
     using namespace metal;
+    struct RIFEWarpConcatParams { uint width, height; float timestep; };
+    // Match warp_nchw's arithmetic and FP16 store before the old concat pass.
+    inline half rife_warp_sample(const device half *src, uint c, uint w, uint h, float x, float y) {
+        x=clamp(x,0.0f,float(w-1)); y=clamp(y,0.0f,float(h-1));
+        uint x0=uint(floor(x)),y0=uint(floor(y)),x1=min(x0+1,w-1),y1=min(y0+1,h-1);
+        float fx=x-float(x0),fy=y-float(y0);uint base=c*w*h;
+        return half((float(src[base+y0*w+x0])*(1-fx)+float(src[base+y0*w+x1])*fx)*(1-fy)
+                  +(float(src[base+y1*w+x0])*(1-fx)+float(src[base+y1*w+x1])*fx)*fy);
+    }
+    kernel void rife_warp_concat(const device half *img0 [[buffer(0)]], const device half *img1 [[buffer(1)]],
+        const device half *feat0 [[buffer(2)]], const device half *feat1 [[buffer(3)]],
+        const device half *flow [[buffer(4)]], const device half *mask [[buffer(5)]],
+        const device half *feat [[buffer(6)]], device half *out [[buffer(7)]],
+        constant RIFEWarpConcatParams &p [[buffer(8)]], uint2 q [[thread_position_in_grid]]) {
+        if(q.x>=p.width || q.y>=p.height)return;
+        uint n=p.width*p.height,i=q.y*p.width+q.x;
+        float x0=float(q.x)+float(flow[i]),y0=float(q.y)+float(flow[n+i]);
+        float x1=float(q.x)+float(flow[2*n+i]),y1=float(q.y)+float(flow[3*n+i]);
+        for(uint c=0;c<3;++c) {
+            out[c*n+i]=rife_warp_sample(img0,c,p.width,p.height,x0,y0);
+            out[(3+c)*n+i]=rife_warp_sample(img1,c,p.width,p.height,x1,y1);
+        }
+        for(uint c=0;c<4;++c) {
+            out[(6+c)*n+i]=rife_warp_sample(feat0,c,p.width,p.height,x0,y0);
+            out[(10+c)*n+i]=rife_warp_sample(feat1,c,p.width,p.height,x1,y1);
+        }
+        out[14*n+i]=half(p.timestep);out[15*n+i]=mask[i];
+        for(uint c=0;c<8;++c)out[(16+c)*n+i]=feat[c*n+i];
+    }
     struct RIFESourceBlendParams { uint sourceWidth, sourceHeight, modelWidth, modelHeight; };
     inline float rife_sample(const device half *p, uint channel, uint w, uint h, float x, float y) {
         x=clamp(x,0.0f,float(w-1)); y=clamp(y,0.0f,float(h-1));

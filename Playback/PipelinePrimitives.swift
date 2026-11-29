@@ -341,9 +341,9 @@ final class PacketBox {
 ///   正确做法是让冲刷发生在**拥有这个解码器的线程**上，且必须等它把
 ///   队列里的包真正消费完。EOS 标记沿队列 FIFO 传播，天然保证了这一点。
 enum PacketItem {
-    case packet(PacketBox)
+    case packet(PacketBox, generation: Int)
     /// 该流已到文件尾；解码线程收到后自行冲刷，把尾巴帧取出来。
-    case endOfStream
+    case endOfStream(generation: Int)
 }
 
 #endif

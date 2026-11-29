@@ -70,7 +70,9 @@ final class PlaybackEngine {
     private struct CaptureInput {
         let frame: DecodedVideoFrame
         let contentFPS: Double
+        let receivedHostTime: Double
     }
+    private var captureInputWaitSamples: [Double] = [] // protected by frameLock
     private let captureFrameQueue = BoundedQueue<CaptureInput>(capacity: 2)
     private let captureProcessingQueue = DispatchQueue(label: "com.macrife.capture.processing", qos: .userInteractive)
     private let captureProcessingGroup = DispatchGroup()
@@ -98,7 +100,7 @@ final class PlaybackEngine {
     private var captureBufferSize = CGSize.zero
     private var latestCapturePTS: Double?
     private var latestCaptureHostTime: Double = 0
-    private var captureLatencySamples: [Double] = []
+    private var captureLatencyTracker = CaptureLatencyTracker() // protected by frameLock
     var hasVideo: Bool { videoDecoder != nil || isCaptureMode }
     var hasAudio: Bool { audioOutput != nil || captureAudioPreviewOutput != nil }
 
@@ -169,6 +171,7 @@ final class PlaybackEngine {
     private let stateLock = NSLock()
     private var _state: PlaybackState = .idle
     private var stopRequested = false
+    private var isApplyingFileSeek = false
     private var seekRequested: Double?
     private var wantPlaying = false
     private var eofReached = false
@@ -259,6 +262,8 @@ final class PlaybackEngine {
     private let fileProcessingGate = PipelineGate()
     // Protected by frameLock. Only the display thread changes the gate.
     private var fileBuffer = FilePlaybackBufferState()
+    private var filePreview: DecodedVideoFrame? // frameLock; separate from timed playback
+    private var previewOfferedGeneration: Int? // file processing thread
     private var lastPushedPTS: Double? = nil
     private let fileInterpolation = FrameInterpolationPipeline(inputKind: .videoFile)
     private let captureInterpolation = FrameInterpolationPipeline(inputKind: .captureCard)
@@ -268,6 +273,7 @@ final class PlaybackEngine {
     private var pipelineSettings: PlaybackSettings { interpolationPipeline.settings }
     private var rifeEngine: RIFEInterpolationEngine { interpolationPipeline.fallback }
     private var appleInterpolator: AppleLowLatencyInterpolator { interpolationPipeline.apple }
+    private var vtFlowInterpolator: VTOpticalFlowInterpolator { interpolationPipeline.vtFlow }
     private var metalFXInterpolator: MetalFXCaptureInterpolator { interpolationPipeline.metalFX }
     private var rifeMetalInterpolator: RifeMetalFastInterpolator { interpolationPipeline.rifeMetal }
     private var packed422Converter: Packed422GPUConverter { interpolationPipeline.packed422 }
@@ -300,7 +306,7 @@ final class PlaybackEngine {
     //     · 把连续两帧组成帧对，计算插值时间戳（ticks），按 seq 提交；
     //     · 在途对数超软限 → 本对直通不插帧（protect interval）；
     //     · 超硬限 → 阻塞等待（背压传导回解码线程）。
-    //   worker ×2（rifeWorkerLoop）：
+    //   worker ×2–3（rifeWorkerLoop，按来源及档位启用模型实例）：
     //     · 各自从自己的作业队列取帧对，调 CoreMLRIFEEngine.runPair 并行推理
     //       （每 worker 独立 Engine 实例；微基准 .all 双 worker 聚合 44 对/s）；
     //     · 结果（含作为首元素的 f0）按 seq 推入重排缓冲。
@@ -329,6 +335,7 @@ final class PlaybackEngine {
     private let rifeWorkerQueues: [DispatchQueue] = [
         DispatchQueue(label: "metalplayer.rife60.worker0", qos: .userInitiated),
         DispatchQueue(label: "metalplayer.rife60.worker1", qos: .userInitiated),
+        DispatchQueue(label: "metalplayer.rife60.worker2", qos: .userInitiated),
     ]
     /// 线程组是否已拉起（stateLock 保护；shutdownPipeline 复位）
     private var rifeThreadsStarted = false
@@ -401,8 +408,16 @@ final class PlaybackEngine {
             frameBytes: max(1, Int(videoSize.width) * Int(videoSize.height) * bytesPerPixel))
     }
 
+    private var fileUsesInterpolation: Bool {
+        guard !isCaptureMode, let decoder = videoDecoder else { return false }
+        let settings = fileInterpolation.settings
+        return FrameSourceContext.videoFile(fps: decoder.frameRate).needsInterpolation(
+            enabled: settings.rifeRateMode != .off,
+            targetFPS: settings.interpolationTargetFrameRate(source: decoder.frameRate))
+    }
+
     private var fileAudioMayStart: Bool {
-        guard !isCaptureMode, pipelineSettings.rifeRateMode != .off, videoDecoder != nil else { return true }
+        guard fileUsesInterpolation else { return true }
         frameLock.lock(); defer { frameLock.unlock() }
         return !fileBuffer.isBuffering
     }
@@ -410,7 +425,7 @@ final class PlaybackEngine {
     /// Runs on the display thread. Buffering freezes both clocks without seeking
     /// or discarding completed AI frames; decoding/inference continue ahead.
     private func updateFileBuffering() -> Bool {
-        guard !isCaptureMode, videoDecoder != nil, pipelineSettings.rifeRateMode != .off else { return true }
+        guard fileUsesInterpolation else { return true }
         let policy = fileBufferPolicy
         let drained = isVideoDrained && rifeInputQueue.isEmpty && rifeReorder.inflight == 0
         let mediaTime = clock.currentTime()
@@ -418,12 +433,15 @@ final class PlaybackEngine {
         let available = frameQueue.count + (pendingFrame == nil ? 0 : 1)
         let ranOut = available == 0 && loggedFirstFrame
             && mediaTime >= lastPresentedPTS + 1 / max(1, policy.targetFPS)
-        let transition = fileBuffer.update(available: available, readyFrames: policy.readyFrames,
+        let threshold = fileBuffer.initialThreshold(available: available, policy: policy, now: CACurrentMediaTime())
+        let transition = fileBuffer.update(available: available, readyFrames: threshold,
                                           drained: drained, ranOut: ranOut)
         let ready = !fileBuffer.isBuffering
         let refills = fileBuffer.rebufferCount
         if ready { audioPrebufferDone = true }
         frameLock.unlock()
+        if transition == .pause { FilePlaybackTrace.active?.record("refill", generation: currentGeneration()) }
+        if transition == .play { FilePlaybackTrace.active?.record("ready", generation: currentGeneration(), value: Double(available)) }
         switch transition {
         case .wait, .pause:
             clock.pause()
@@ -510,13 +528,15 @@ final class PlaybackEngine {
         videoGate.unfreeze()
         audioGate.unfreeze()
         frameLock.lock(); pendingFrame = nil; lastPresentedPTS = -1; loggedFirstFrame = false; audioPrebufferDone = false; frameLock.unlock()
-        frameLock.lock(); fileBuffer = FilePlaybackBufferState(); frameLock.unlock()
+        frameLock.lock(); filePreview = nil; fileBuffer = FilePlaybackBufferState(); frameLock.unlock()
         demuxReadCount = 0; pushTimeouts = 0; lastDemuxTrace = 0; loggedEOF = false
         anchorLock.lock(); audioAnchorPTS = nil; audioTimeOffset = 0; audioBuffersScheduled = false; anchorLock.unlock()
         // 性能计数归零：换文件之后旧的计数没有意义，留着会算出跨文件的假 FPS。
         resetStats()
 
+        FilePlaybackTrace.active?.record("probeStart")
         let src = try MediaFileSource(url: url)
+        FilePlaybackTrace.active?.record("probeEnd")
         self.url = url
         self.source = src
         self.duration = src.duration
@@ -624,7 +644,7 @@ final class PlaybackEngine {
         }
         stateLock.lock(); wantPlaying = true; stateLock.unlock()
         anchorLock.lock(); let scheduled = audioBuffersScheduled; anchorLock.unlock()
-        let rifeActive = (pipelineSettings.rifeRateMode != .off)
+        let rifeActive = isCaptureMode && pipelineSettings.rifeRateMode != .off
         // 补帧模式下：必须等待首批插值帧预缓冲就绪才唤醒音频，彻底防止音频抢跑导致的画面追赶与疯狂丢帧
         if scheduled && (!rifeActive || audioPrebufferDone) && fileAudioMayStart {
             if Self.pauseDiagEnabled {
@@ -695,6 +715,7 @@ final class PlaybackEngine {
     }
 
     func seek(to seconds: Double) {
+        FilePlaybackTrace.active?.record("seek", pts: seconds)
         let clamped = max(0, min(seconds, duration > 0 ? duration : seconds))
         stateLock.lock()
         seekRequested = clamped
@@ -767,9 +788,37 @@ final class PlaybackEngine {
     /// 顺带记三个性能计数（丢帧 / 上屏帧）。**刻意在释放 `frameLock` 之后**再更新
     /// 那组计数器 —— 两把锁嵌套就得分清「谁在外面」，而这里没有任何理由嵌套：
     /// 计数在临界区外做，锁序永远只有单层的 frameLock 或单层的 statsLock。
+    var traceAudioTime: Double? { clock.rawAudioTime() }
+
     func nextFrameForDisplay() -> DecodedVideoFrame? {
         guard !isCaptureMode || isPlaying else { return nil }
-        if !isCaptureMode, isWantPlaying, !updateFileBuffering() { return nil }
+        let displayGen: Int
+        if isCaptureMode {
+            displayGen = 0
+        } else {
+            stateLock.lock()
+            let seeking = seekRequested != nil || isApplyingFileSeek || stopRequested
+            displayGen = generation
+            stateLock.unlock()
+            guard !seeking else { return nil }
+            if fileUsesInterpolation {
+                let waiting: Bool
+                if isWantPlaying {
+                    waiting = !updateFileBuffering()
+                } else {
+                    frameLock.lock(); waiting = fileBuffer.isBuffering; frameLock.unlock()
+                }
+                if waiting {
+                    frameLock.lock()
+                    let preview = filePreview
+                    filePreview = nil
+                    frameLock.unlock()
+                    guard let preview, preview.playbackGeneration == displayGen else { return nil }
+                    FilePlaybackTrace.active?.record("preview", generation: displayGen, pts: preview.pts)
+                    return preview
+                }
+            }
+        }
         let now = clock.currentTime()
 
         var lateDropped = 0
@@ -834,14 +883,10 @@ final class PlaybackEngine {
         } else {
             // 严格过滤并丢弃任何小于当前有效起始 PTS 或小于已呈现 PTS 的旧世代过期残留帧（seek/起播残留/逆序帧）
             let validFloor = max(currentMinValidPTS, loggedFirstFrame ? lastPresentedPTS : 0)
-            while let candidate = pendingFrame, candidate.pts < validFloor {
-                pendingFrame = frameQueue.tryPop()
-                lateDropped += 1
-            }
-
+            filePreview = nil
             if pendingFrame == nil { pendingFrame = frameQueue.tryPop() }
-
-            while let candidate = pendingFrame, candidate.pts < validFloor {
+            while let candidate = pendingFrame,
+                  candidate.playbackGeneration != displayGen || candidate.pts < validFloor {
                 pendingFrame = frameQueue.tryPop()
                 lateDropped += 1
             }
@@ -926,10 +971,8 @@ final class PlaybackEngine {
                 }
             }
         }
-        if isCaptureMode, let frame = presented, let latestCapturePTS {
-            captureLatencySamples.append(max(0, latestCapturePTS - frame.pts
-                + CACurrentMediaTime() - latestCaptureHostTime) * 1000)
-            if captureLatencySamples.count > 240 { captureLatencySamples.removeFirst(captureLatencySamples.count - 240) }
+        if isCaptureMode, let frame = presented {
+            captureLatencyTracker.select(pts: frame.pts, hostTime: CACurrentMediaTime())
         }
         frameLock.unlock()
 
@@ -991,6 +1034,7 @@ final class PlaybackEngine {
         stateLock.unlock()
 
         clock.pause()
+        frameLock.lock(); filePreview = nil; frameLock.unlock()
         captureSession?.stopRunning()
         captureSession = nil
         captureOutputDelegate = nil
@@ -1149,6 +1193,9 @@ final class PlaybackEngine {
             else if r.index == src.audioStreamIndex { kind = .audio }
             if kind != nil {
                 box = PacketBox(copying: r.packet)
+                if let trace = FilePlaybackTrace.active, r.index == src.videoStreamIndex {
+                    trace.record("videoPacket", generation: gen, sequence: Int(r.packet.pointee.pos))
+                }
                 // dev-only：seek 之后打印前若干个包的流号与 pts，确认解封装器落在哪个时间段。
                 if Self.traceEnabled, postSeekPacketLog > 0, let k = kind {
                     postSeekPacketLog -= 1
@@ -1166,7 +1213,7 @@ final class PlaybackEngine {
         guard let k = kind, let b = box else { return }
         // 已经 seek 过了：这个包属于旧时间轴
         if currentGeneration() != gen { return }
-        pushWithRetry(.packet(b), kind: k, generation: gen)
+        pushWithRetry(.packet(b, generation: gen), kind: k, generation: gen)
     }
 
     /// 文件读完了：往两条包队列的**尾部**各放一个流结束标记。
@@ -1175,8 +1222,8 @@ final class PlaybackEngine {
     /// （见 PacketItem 的注释 —— 早一步 flush 会把参考帧冲掉，画面就卡在开头）。
     private func signalEndOfStream(generation gen: Int) {
         stateLock.lock(); eofReached = true; stateLock.unlock()
-        pushWithRetry(.endOfStream, kind: .video, generation: gen)
-        pushWithRetry(.endOfStream, kind: .audio, generation: gen)
+        pushWithRetry(.endOfStream(generation: gen), kind: .video, generation: gen)
+        pushWithRetry(.endOfStream(generation: gen), kind: .audio, generation: gen)
     }
 
     private enum PacketKind { case video, audio }
@@ -1197,15 +1244,43 @@ final class PlaybackEngine {
     // MARK: - 视频解码线程
 
     private func videoLoop() {
+        // Hold one decoded preroll frame: on VFR and long GOP inputs the
+        // picture covering the requested instant can start before it.
+        var preceding: DecodedVideoFrame?
+        var decodingGeneration: Int?
+        func deliver(_ frames: [DecodedVideoFrame], generation gen: Int, atEnd: Bool = false) {
+            if decodingGeneration != gen {
+                preceding = nil
+                decodingGeneration = gen
+            }
+            let floor = currentMinValidPTS
+            for frame in frames {
+                if frame.pts < floor {
+                    preceding = frame
+                    continue
+                }
+                if frame.pts > floor, var covering = preceding {
+                    FilePlaybackTrace.active?.record("seekCover", generation: gen, pts: covering.pts, value: floor)
+                    covering.pts = floor
+                    enqueueFileFrame(covering, generation: gen)
+                }
+                preceding = nil
+                enqueueFileFrame(frame, generation: gen)
+            }
+            if atEnd, var covering = preceding {
+                covering.pts = floor
+                enqueueFileFrame(covering, generation: gen)
+                preceding = nil
+            }
+        }
         while !isStopping {
             guard let item = videoPacketQueue.pop() else { return }
             if isStopping { return }
-            let gen = currentGeneration()
-
             switch item {
-            case .endOfStream:
+            case .endOfStream(let gen):
                 // 队列已经排空，现在才是冲刷解码器的时机
                 videoGate.enter()
+                guard currentGeneration() == gen else { videoGate.leave(); continue }
                 // 解码是本线程 autorelease 临时对象的大头（解码循环永不返回，
                 // 块级自动释放池排不到）。用返回值式包池，不穿越控制流。
                 let tail = autoreleasepool {
@@ -1214,30 +1289,31 @@ final class PlaybackEngine {
                 videoGate.leave()
                 if currentGeneration() != gen { break }
                 noteDecodedFrames(tail.count)
-                let floor = currentMinValidPTS
-                for f in tail where f.pts >= floor { enqueueFileFrame(f, generation: gen) }
+                deliver(tail, generation: gen, atEnd: true)
                 // 流末哨兵：让调度线程把最后一个未配对的 prev 源帧提交出去，
                 // 否则文件的最后一帧会永远停在调度线程手里。
                 enqueueFileItem(.end(generation: gen), generation: gen)
                 Self.trace("video: 已冲刷解码器，尾帧 \(tail.count) 张")
 
-            case .packet(let box):
+            case .packet(let box, let gen):
                 videoGate.enter()
+                guard currentGeneration() == gen else { videoGate.leave(); continue }
+                let trace = FilePlaybackTrace.active
+                trace?.record("decodeStart", generation: gen, sequence: Int(box.packet.pointee.pos))
                 let frames = autoreleasepool {
                     (try? videoDecoder?.decode(packet: box.packet)) ?? []
                 }
+                trace?.record("decodeEnd", generation: gen, sequence: Int(box.packet.pointee.pos))
                 videoGate.leave()
                 if currentGeneration() != gen { continue }
                 noteDecodedFrames(frames.count)
-                let floor = currentMinValidPTS
-                for f in frames where f.pts >= floor {
-                    enqueueFileFrame(f, generation: gen)
-                }
+                deliver(frames, generation: gen)
             }
         }
     }
 
     private func enqueueFileFrame(_ frame: DecodedVideoFrame, generation gen: Int) {
+        FilePlaybackTrace.active?.record("decoded", generation: gen, pts: frame.pts)
         let fps = videoDecoder?.frameRate ?? detail.video?.frameRate ?? 24
         enqueueFileItem(.frame(frame, generation: gen, fps: fps), generation: gen)
     }
@@ -1322,33 +1398,38 @@ final class PlaybackEngine {
             }
         }
 
+        if !context.isLive, needsInterpolation, previewOfferedGeneration != gen {
+            previewOfferedGeneration = gen
+            var preview = effectiveFrame
+            preview.playbackGeneration = gen
+            frameLock.lock()
+            if fileBuffer.isBuffering && currentGeneration() == gen { filePreview = preview }
+            frameLock.unlock()
+        }
+
         // Do not join a cached pair across an off/on, backend or cadence switch.
         let backend = settings.interpolationBackend
         let selection = "\(backend.rawValue)|\(needsInterpolation)|\(settings.rifeRateMode.rawValue)|\(settings.rifeCustomTargetFps)"
         if pipeline.selectionKey != selection {
             pipeline.apple.discardPreviousFrame()
+            pipeline.vtFlow.discardPreviousFrame()
             pipeline.metalFX.discardPreviousFrame()
             pipeline.rifeMetal.discardPreviousFrame()
+            pipeline.odf.discardPreviousFrame()
             pipeline.selectionKey = selection
-            pipeline.textPrevious = nil
-            pipeline.textStabilizer?.reset()
         }
         guard needsInterpolation else {
             pushOutputs([effectiveFrame], generation: gen)
             return
         }
-        let textStabilizer = context.isLive && settings.captureTextStability ? pipeline.textStabilizer : nil
-        textStabilizer?.observe(effectiveFrame)
-        let textPrevious = pipeline.textPrevious
-        if context.isLive { pipeline.textPrevious = effectiveFrame }
 
-        if backend == .rifeMetalFast,
-           let frames = pipeline.rifeMetal.interpolate(effectiveFrame,
+        let metalRuntime = backend == .odfVFI ? pipeline.odf : pipeline.rifeMetal
+        if backend.usesRifeMetalRuntime,
+           let frames = metalRuntime.interpolate(effectiveFrame,
                 sourceFPS: fps,
                 targetFPS: targetFPS,
                 maxInputHeight: settings.interpolationFlowResolution.height) {
-            let stable = textPrevious.map { textStabilizer?.apply(previous: $0,current: effectiveFrame,outputs: frames,slot: 0) ?? frames } ?? frames
-            pushOutputs(stable, generation: gen)
+            pushOutputs(frames, generation: gen)
             return
         }
 
@@ -1357,7 +1438,14 @@ final class PlaybackEngine {
                 sourceFPS: fps,
                 targetFPS: targetFPS,
                 maxInferenceHeight: settings.interpolationFlowResolution.height,
-                restoreSourceSize: context.isLive, textStabilizer: textStabilizer) {
+                restoreSourceSize: context.isLive) {
+            pushOutputs(frames, generation: gen)
+            return
+        }
+
+        if backend == .vtOpticalFlow,
+           let frames = pipeline.vtFlow.interpolate(effectiveFrame, sourceFPS: fps, targetFPS: targetFPS,
+                maxInferenceHeight: settings.interpolationFlowResolution.height) {
             pushOutputs(frames, generation: gen)
             return
         }
@@ -1366,7 +1454,8 @@ final class PlaybackEngine {
            let frames = pipeline.apple.interpolate(effectiveFrame, sourceFPS: fps,
                                                        targetFPS: targetFPS,
                                                        maxInferenceHeight: settings.interpolationFlowResolution.height,
-                                                       restoreSourceSize: context.isLive, textStabilizer: textStabilizer) {
+                                                       restoreSourceSize: context.isLive,
+                                                       preserveSourceResolution: context.isLive) {
             pushOutputs(frames, generation: gen)
             return
         }
@@ -1457,10 +1546,7 @@ final class PlaybackEngine {
         guard !stopRequested, !rifeThreadsStarted else { return }
         rifeThreadsStarted = true
         // 分配队列和登记线程组也在锁内完成，避免停止时漏掉刚启动的 worker。
-        rifeJobQueues = [
-            BoundedQueue<RifeJob>(capacity: Self.rifeMaxInflight),
-            BoundedQueue<RifeJob>(capacity: Self.rifeMaxInflight),
-        ]
+        rifeJobQueues = rifeWorkerQueues.map { _ in BoundedQueue<RifeJob>(capacity: Self.rifeMaxInflight) }
         rifeGroup.enter()
         rifeDispatchQueue.async { [weak self] in
             defer { self?.rifeGroup.leave() }
@@ -1496,13 +1582,14 @@ final class PlaybackEngine {
             // 真实神经网络推理（由 waitCapacity 硬限背压调控，杜绝盲目降级削杀真推理）
             let t = ticks
             let job = RifeJob(seq: seq, generation: itemGen,
-                              workerIndex: isCaptureMode ? seq % rifeWorkerQueues.count
-                                  : FilePlaybackBufferPolicy.workerIndex(sequence: seq, workers: coreMLInterpolator.workerCount),
+                              workerIndex: FilePlaybackBufferPolicy.workerIndex(sequence: seq,
+                                  workers: min(rifeWorkerQueues.count, coreMLInterpolator.workerCount)),
                               f0: f0, f1: f1, ticks: t,
                               includeSourceFrame: seq == 0 || t.isEmpty
                                   || !settings.rifeRateMode.needsTimelineResample(sourceFPS: itemFps),
                               fps: itemFps, settings: settings)
             seq += 1
+            FilePlaybackTrace.active?.record("job", generation: itemGen, sequence: job.seq, pts: f0.pts)
             rifeReorder.submit(seq: job.seq)
             while !isStopping {
                 if rifeJobQueues[job.workerIndex].push(job, timeout: 0.05) { return }
@@ -1648,15 +1735,13 @@ final class PlaybackEngine {
             autoreleasepool {
             var out: [DecodedVideoFrame] = []
             if currentGeneration() == job.generation {
+                FilePlaybackTrace.active?.record("workerStart", generation: job.generation, sequence: job.seq)
                 out = coreMLInterpolator.runPair(workerIndex: index,
                                                       f0: job.f0, f1: job.f1,
                                                       ticks: job.ticks, settings: job.settings,
                                                       includeSourceFrame: job.includeSourceFrame)
-                if job.settings.inputKind == .captureCard, job.settings.captureTextStability,
-                   let stabilizer = captureInterpolation.textStabilizer {
-                    out = stabilizer.apply(previous: job.f0,current: job.f1,outputs: out,slot: index+1)
-                }
             }
+            FilePlaybackTrace.active?.record("workerEnd", generation: job.generation, sequence: job.seq)
             rifeReorder.push(seq: job.seq, gen: job.generation, frames: out)
             }
         }
@@ -1704,8 +1789,13 @@ final class PlaybackEngine {
             if isCaptureMode && isInterpolating && frameQueue.count >= 10 {
                 _ = frameQueue.tryPop()
             }
+            var queuedFrame = outFrame
+            queuedFrame.playbackGeneration = gen
+            if let trace = FilePlaybackTrace.active, !isCaptureMode {
+                trace.record("outputReady", generation: gen, pts: outFrame.pts)
+            }
             while !isStopping {
-                if frameQueue.push(outFrame, timeout: 0.1, limit: fileBufferPolicy.capacity) { break }
+                if frameQueue.push(queuedFrame, timeout: 0.1, limit: fileBufferPolicy.capacity) { break }
                 if currentGeneration() != gen { return }
             }
         }
@@ -1731,28 +1821,28 @@ final class PlaybackEngine {
         while !isStopping {
             guard let item = audioPacketQueue.pop() else { return }
             if isStopping { return }
-            let gen = currentGeneration()
-
             switch item {
-            case .endOfStream:
+            case .endOfStream(let gen):
                 // 与 demux/worker/emit 同因：本循环永不返回（pop 会阻塞），
                 // 每包解码产生的 PCM 缓冲与桥接对象要靠手动排池才不会永久堆积。
                 autoreleasepool {
                     audioGate.enter()
+                    defer { audioGate.leave() }
+                    guard currentGeneration() == gen else { return }
                     let tail = audioDecoder?.decode(packet: nil) ?? []
-                    audioGate.leave()
                     if currentGeneration() != gen { return }
                     scheduleAudio(tail)
                     stateLock.lock(); audioDrained = true; stateLock.unlock()
                     Self.trace("audio: 已冲刷解码器，尾块 \(tail.count) 个")
                 }
 
-            case .packet(let box):
+            case .packet(let box, let gen):
                 // 池里不能直接 continue —— 用返回值告诉外面要不要继续限流
                 let scheduled = autoreleasepool { () -> Bool in
                     audioGate.enter()
+                    defer { audioGate.leave() }
+                    guard currentGeneration() == gen else { return false }
                     let chunks = audioDecoder?.decode(packet: box.packet) ?? []
-                    audioGate.leave()
                     if currentGeneration() != gen { return false }
                     scheduleAudio(chunks)
                     return true
@@ -1770,7 +1860,8 @@ final class PlaybackEngine {
         // floor 与视频侧的 minValidPTS 是同一个值，保证音画丢弃点一致。
         let floor = currentMinValidPTS
         var scheduledAny = false
-        for chunk in chunks where chunk.frameCount > 0 && chunk.endPTS >= floor {
+        for decoded in chunks {
+            guard let chunk = decoded.starting(at: floor) else { continue }
             anchorLock.lock()
             if !audioBuffersScheduled {
                 audioAnchorPTS = chunk.pts
@@ -1791,7 +1882,7 @@ final class PlaybackEngine {
                 Self.log("[scheduleAudio] 排入后唤醒音频：rife=\(pipelineSettings.rifeRateMode != .off) "
                          + "帧队列=\(frameQueue.count) prebuffer=\(audioPrebufferDone)")
             }
-            let rifeActive = (pipelineSettings.rifeRateMode != .off)
+            let rifeActive = isCaptureMode && pipelineSettings.rifeRateMode != .off
             if rifeActive {
                 // 原版 startRIFEAudioAfterPrebufferIfNeeded:
                 // 等待插帧队列预缓冲足够帧数，再启动音频播放
@@ -1856,11 +1947,15 @@ final class PlaybackEngine {
     // MARK: - Seek
 
     private func applySeek(_ target: Double) {
+        defer {
+            stateLock.lock(); isApplyingFileSeek = false; stateLock.unlock()
+        }
         guard let src = source else { return }
 
         stateLock.lock()
         generation &+= 1
-        minValidPTS = max(0, target - 0.3)
+        FilePlaybackTrace.active?.record("seekGeneration", generation: generation, pts: target)
+        minValidPTS = target
         stateLock.unlock()
 
         // 0. **先给所有输入包、帧队列与补帧流水线彻底松绑，再谈冻结**
@@ -1880,6 +1975,7 @@ final class PlaybackEngine {
         rifeJobQueues.forEach { $0.flush() }
         rifeEngine.reset()
         appleInterpolator.reset()
+        vtFlowInterpolator.reset()
         metalFXInterpolator.reset()
         rifeMetalInterpolator.reset()
         nativeInterpolationSelection = nil
@@ -1891,7 +1987,7 @@ final class PlaybackEngine {
 
         // 2. 状态复位与重置
         frameLock.lock(); pendingFrame = nil; lastPresentedPTS = -1; loggedFirstFrame = false; audioPrebufferDone = false; frameLock.unlock()
-        frameLock.lock(); fileBuffer = FilePlaybackBufferState(); frameLock.unlock()
+        frameLock.lock(); filePreview = nil; fileBuffer = FilePlaybackBufferState(); frameLock.unlock()
         anchorLock.lock(); audioAnchorPTS = nil; audioTimeOffset = 0; audioBuffersScheduled = false; anchorLock.unlock()
 
         // 3. 真正寻址 + 重置解码器与重采样器
@@ -2017,7 +2113,7 @@ final class PlaybackEngine {
 
         stateLock.lock()
         generation &+= 1
-        minValidPTS = max(0, targetTime - 0.3)
+        minValidPTS = max(0, targetTime)
         stateLock.unlock()
 
         videoPacketQueue.flush()
@@ -2030,11 +2126,19 @@ final class PlaybackEngine {
         rifeReorder.discardPending()
         rifeEngine.reset()
         appleInterpolator.reset()
+        vtFlowInterpolator.reset()
         metalFXInterpolator.reset()
         rifeMetalInterpolator.reset()
         nativeInterpolationSelection = nil
         coreMLInterpolator.reset()
-        frameLock.lock(); pendingFrame = nil; fileBuffer = FilePlaybackBufferState(); audioPrebufferDone = false; frameLock.unlock()
+        frameLock.lock()
+        filePreview = nil
+        pendingFrame = nil
+        lastPresentedPTS = -1
+        loggedFirstFrame = false
+        fileBuffer = FilePlaybackBufferState()
+        audioPrebufferDone = false
+        frameLock.unlock()
         anchorLock.lock(); audioAnchorPTS = nil; audioTimeOffset = 0; audioBuffersScheduled = false; anchorLock.unlock()
 
         _ = src.seek(to: targetTime)
@@ -2889,6 +2993,7 @@ final class PlaybackEngine {
     private func takeSeekRequest() -> Double? {
         stateLock.lock(); defer { stateLock.unlock() }
         let v = seekRequested
+        if v != nil { isApplyingFileSeek = true }
         seekRequested = nil
         return v
     }
@@ -2944,20 +3049,20 @@ final class PlaybackEngine {
         c.audioScheduledEnd = clock.scheduledAudioEnd
         frameLock.lock()
         c.lastPresentedPTS = lastPresentedPTS
-        if isCaptureMode, let latestCapturePTS, lastPresentedPTS >= 0 {
-            c.capturePipelineLatencyMS = max(0, latestCapturePTS - lastPresentedPTS
-                + CACurrentMediaTime() - latestCaptureHostTime) * 1000
-        }
-        if isCaptureMode, !captureLatencySamples.isEmpty {
-            let samples = captureLatencySamples.sorted()
-            c.captureLatencyP50MS = samples[samples.count / 2]
-            c.captureLatencyP95MS = samples[Int(Double(samples.count - 1) * 0.95)]
+        if isCaptureMode {
+            let measurement = captureLatencyTracker.snapshot(hostTime: CACurrentMediaTime())
+            c.captureSelectionLatencyMS = measurement.selectedMS
+            c.capturePipelineLatencyMS = measurement.heldFrameAgeMS
+            c.captureLatencyP50MS = measurement.p50MS
+            c.captureLatencyP95MS = measurement.p95MS
         }
         frameLock.unlock()
         if isCaptureMode {
             c.captureProcessingDepth = "待处理 \(captureFrameQueue.count) · AI输入 \(rifeInputQueue.count) · 在途 \(rifeReorder.inflight)对"
-            if s.captureTextStability, let stabilizer = captureInterpolation.textStabilizer {
-                c.rifeStatusText += " · 文字检测 \(stabilizer.activeRegionCount)区"
+            frameLock.lock(); let waits = captureInputWaitSamples.sorted(); frameLock.unlock()
+            if !waits.isEmpty {
+                c.captureProcessingDepth += String(format: " · 输入等待 P50/P95 %.1f/%.1f ms",
+                    waits[waits.count / 2], waits[Int(Double(waits.count - 1) * 0.95)])
             }
         }
         c.currentTime = clock.currentTime()
@@ -2978,6 +3083,9 @@ final class PlaybackEngine {
             frameLock.unlock()
             let policy = fileBufferPolicy
             c.isFileBuffering = buffering
+            c.fileBufferFrames = frameQueue.count
+            c.fileBufferCapacity = policy.capacity
+            c.fileRebufferCount = refills
             c.rifeStatusText += " · 缓存 \(frameQueue.count)/\(policy.capacity)帧 · 回填\(refills)次"
             if buffering, isWantPlaying { c.stateText = "视频预缓冲 \(frameQueue.count)/\(policy.readyFrames)帧（音画同步等待）" }
         }
@@ -3110,7 +3218,8 @@ final class PlaybackEngine {
         captureBufferSize = .zero
         latestCapturePTS = nil
         latestCaptureHostTime = 0
-        captureLatencySamples.removeAll(keepingCapacity: true)
+        captureLatencyTracker.reset()
+        captureInputWaitSamples.removeAll(keepingCapacity: true)
         captureRepeatedFramesSkipped = 0
         packed422SkipWarned = false
         frameLock.unlock()
@@ -3258,6 +3367,11 @@ final class PlaybackEngine {
             if isStopping { return }
             autoreleasepool {
                 let frame = input.frame
+                let waitMS = max(0, CACurrentMediaTime() - input.receivedHostTime) * 1000
+                frameLock.lock()
+                captureInputWaitSamples.append(waitMS)
+                if captureInputWaitSamples.count > 120 { captureInputWaitSamples.removeFirst(captureInputWaitSamples.count - 120) }
+                frameLock.unlock()
                 let cadenceChanged = abs(input.contentFPS - captureContentFPS) > 0.5
                 stateLock.lock()
                 captureContentFrameRate = input.contentFPS
@@ -3266,6 +3380,7 @@ final class PlaybackEngine {
                     // Do not interpolate across a 30/60 transition using a stale
                     // previous frame. Keep the warmed native model and counters.
                     appleInterpolator.discardPreviousFrame()
+                    vtFlowInterpolator.discardPreviousFrame()
                     metalFXInterpolator.discardPreviousFrame()
                     rifeMetalInterpolator.discardPreviousFrame()
                     rifeEngine.reset()
@@ -3275,6 +3390,7 @@ final class PlaybackEngine {
                    frame.pts - previous > 3.0 / max(1, captureContentFPS) {
                     rifeEngine.reset()
                     appleInterpolator.discardPreviousFrame()
+                    vtFlowInterpolator.discardPreviousFrame()
                     metalFXInterpolator.discardPreviousFrame()
                     rifeMetalInterpolator.discardPreviousFrame()
                 }
@@ -3286,6 +3402,7 @@ final class PlaybackEngine {
 
     func handleCaptureSampleBuffer(_ sampleBuffer: CMSampleBuffer, generation gen: Int) {
         guard gen == currentGeneration(), isCaptureMode, !isStopping, let imageBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        let receivedHostTime = CACurrentMediaTime()
         let cmPTS = CMSampleBufferGetPresentationTimeStamp(sampleBuffer).seconds
         let now = clock.currentTime()
 
@@ -3308,7 +3425,8 @@ final class PlaybackEngine {
         capturePixelFormat = samplePixelFormat
         captureBufferSize = sampleSize
         latestCapturePTS = pts
-        latestCaptureHostTime = CACurrentMediaTime()
+        latestCaptureHostTime = receivedHostTime
+        captureLatencyTracker.receive(pts: pts, hostTime: receivedHostTime)
         frameLock.unlock()
         if colorChanged { Self.log("采集色彩: \(color.description)") }
         if formatChanged {
@@ -3337,7 +3455,8 @@ final class PlaybackEngine {
             frameLock.unlock()
             return
         }
-        let input = CaptureInput(frame: frame, contentFPS: selection.contentFPS)
+        FrameDumper.sampleCaptureIfRequested(frame)
+        let input = CaptureInput(frame: frame, contentFPS: selection.contentFPS, receivedHostTime: receivedHostTime)
         if let policy = captureLatencyPolicy {
             let dropped = captureFrameQueue.pushKeepingNewest([input], limit: policy.inputCapacity)
             noteDroppedFrame(count: dropped)
