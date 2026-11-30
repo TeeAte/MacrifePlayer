@@ -23,10 +23,10 @@
 //  │ processASSChunk 收的是**毫秒**（startMs / durationMs），不是秒。
 //  └
 //
-//  ┌ 底层只用原版用过的那些 libass 函数
+//  ┌ 基础字幕渲染使用的 libass 函数
 //  │
 //  │ 原版 undefined 符号里 libass 相关的只有 16 个（清单见下），
-//  │ 本文件一个不多一个不少：
+//  │ 基础渲染用到的接口：
 //  │     ass_library_init / ass_library_done
 //  │     ass_renderer_init / ass_renderer_done
 //  │     ass_new_track / ass_free_track
@@ -100,6 +100,7 @@ final class AssSubtitleRenderer: SubtitleRenderable {
     private var frameHeight = 0
     /// 尺寸刚变过（或刚刚换了 track）：下一帧必须重新合成，哪怕 libass 说「没变」。
     private var needsRecompose = true
+    private var appearance = SubtitleSettings()
     /// 最近一次渲染叠了几张图。
     private(set) var lastImageCount = 0
 
@@ -353,6 +354,38 @@ final class AssSubtitleRenderer: SubtitleRenderable {
     }
 
     // MARK: - 渲染
+
+    func setAppearance(_ settings: SubtitleSettings) {
+        lock.lock(); defer { lock.unlock() }
+        guard let renderer, !appearance.hasSameAppearance(as: settings) else { return }
+        ass_set_font_scale(renderer, Double(settings.scale) / 100)
+        ass_set_line_position(renderer, Double(settings.verticalPosition))
+        if appearance.style != settings.style {
+            applyStyle(settings.style, to: renderer)
+        }
+        appearance = settings
+        needsRecompose = true
+    }
+
+    private func applyStyle(_ settings: SubtitleSettings.Style, to renderer: OpaquePointer) {
+        var flags = ASS_OVERRIDE_DEFAULT.rawValue
+        if settings.fontFamily != nil { flags |= ASS_OVERRIDE_BIT_FONT_NAME.rawValue }
+        if settings.overridesOutlineAndShadow { flags |= ASS_OVERRIDE_BIT_BORDER.rawValue }
+
+        if flags != ASS_OVERRIDE_DEFAULT.rawValue {
+            var style = ASS_Style()
+            style.BorderStyle = 1
+            style.Outline = Double(settings.outlineWidth)
+            style.Shadow = Double(settings.shadowDistance)
+            // libass 复制 FontName，开启任一覆盖位时都需要非空指针。
+            var fontName = (settings.fontFamily ?? "").utf8CString
+            fontName.withUnsafeMutableBufferPointer { buffer in
+                style.FontName = buffer.baseAddress
+                ass_set_selective_style_override(renderer, &style)
+            }
+        }
+        ass_set_selective_style_override_enabled(renderer, Int32(flags))
+    }
 
     /// 渲染 `at` 这一时刻的字幕。
     ///

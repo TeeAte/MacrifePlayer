@@ -42,6 +42,7 @@
 
 import Foundation
 import AppKit
+import QuartzCore
 
 // MARK: - 控制条上的胶囊按钮
 
@@ -50,7 +51,7 @@ import AppKit
 /// 为什么要自定义而不是用 `NSButton` 的现成 bezelStyle：
 /// 这条控制条是压在画面上的浮层，系统默认按钮的底色与边框在视频画面上很不协调。
 /// 原版的按钮看起来也是这样（截图里是半透明胶囊）。
-final class OverlayPillButton: NSButton {
+class OverlayPillButton: NSButton {
 
     /// 静止时的底色透明度。
     var idleAlpha: CGFloat = 0.16
@@ -68,6 +69,11 @@ final class OverlayPillButton: NSButton {
         super.init(coder: coder)
         setup()
     }
+
+    // 胶囊底色铺满 bounds，让布局约束直接对齐可见边缘。
+    override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsets() }
+    override func alignmentRect(forFrame frame: NSRect) -> NSRect { frame }
+    override func frame(forAlignmentRect alignmentRect: NSRect) -> NSRect { alignmentRect }
 
     private func setup() {
         isBordered = false
@@ -118,6 +124,88 @@ final class OverlayPillButton: NSButton {
     }
 }
 
+final class PlaybackToggleButton: OverlayPillButton {
+    private let glyph = CAShapeLayer()
+    private static let animationKey = "playPauseMorph"
+    private static let playPath = glyphPath(
+        left: [CGPoint(x: -5, y: -6), CGPoint(x: 0, y: -3.2), CGPoint(x: 0, y: 3.2), CGPoint(x: -5, y: 6)],
+        right: [CGPoint(x: -0.3, y: -3.4), CGPoint(x: 5.7, y: 0), CGPoint(x: 5.7, y: 0), CGPoint(x: -0.3, y: 3.4)]
+    )
+    private static let pausePath = glyphPath(
+        left: [CGPoint(x: -4.6, y: -5.6), CGPoint(x: -2, y: -5.6), CGPoint(x: -2, y: 5.6), CGPoint(x: -4.6, y: 5.6)],
+        right: [CGPoint(x: 2, y: -5.6), CGPoint(x: 4.6, y: -5.6), CGPoint(x: 4.6, y: 5.6), CGPoint(x: 2, y: 5.6)]
+    )
+
+    // 两种图形保留相同的顶点顺序，让三角形的两部分可以分别变成竖条。
+    private static func glyphPath(left: [CGPoint], right: [CGPoint]) -> CGPath {
+        let path = CGMutablePath()
+        path.addLines(between: left)
+        path.closeSubpath()
+        path.addLines(between: right)
+        path.closeSubpath()
+        return path
+    }
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        setupGlyph()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        setupGlyph()
+    }
+
+    private func setupGlyph() {
+        title = ""
+        let color = contentTintColor?.cgColor
+        glyph.fillColor = color
+        glyph.strokeColor = color
+        glyph.lineWidth = 1.4
+        glyph.lineJoin = .round
+        glyph.path = Self.playPath
+        layer?.addSublayer(glyph)
+        setPlaying(false)
+    }
+
+    override func layout() {
+        super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        glyph.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        CATransaction.commit()
+    }
+
+    override var isEnabled: Bool {
+        didSet { glyph.opacity = isEnabled ? 1 : 0.45 }
+    }
+
+    func setPlaying(_ playing: Bool) {
+        let label = playing ? "暂停" : "播放"
+        toolTip = label
+        setAccessibilityLabel(label)
+
+        let target = playing ? Self.pausePath : Self.playPath
+        guard glyph.path != target else { return }
+        let current = glyph.presentation()?.path ?? glyph.path
+
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        glyph.path = target
+        glyph.removeAnimation(forKey: Self.animationKey)
+
+        if isEnabled, window?.isVisible == true, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            let morph = CABasicAnimation(keyPath: "path")
+            morph.fromValue = current
+            morph.toValue = target
+            morph.duration = 0.28
+            morph.timingFunction = CAMediaTimingFunction(controlPoints: 0.35, 0, 0.2, 1)
+            glyph.add(morph, forKey: Self.animationKey)
+        }
+        CATransaction.commit()
+    }
+}
+
 // MARK: - 控制条
 
 final class ControlOverlayView: NSView {
@@ -153,7 +241,7 @@ final class ControlOverlayView: NSView {
     private let blurView = NSVisualEffectView()
     private let overlayView = NSView()
 
-    let playButton = OverlayPillButton()
+    let playButton = PlaybackToggleButton()
     let backButton = OverlayPillButton()
     let forwardButton = OverlayPillButton()
     let reloadButton = OverlayPillButton()
@@ -188,6 +276,9 @@ final class ControlOverlayView: NSView {
 
     /// 毛玻璃材质。与 `ControlOverlayView` 同源：原版有 `setupBlur()`。
     private static let barHeight: CGFloat = 52
+    private static let buttonHeight: CGFloat = 26
+    private static let iconButtonWidth: CGFloat = 32
+    private static let buttonSymbolConfiguration = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
 
     // MARK: - 构造
 
@@ -304,25 +395,25 @@ final class ControlOverlayView: NSView {
 
     // MARK: - setupSymbolImages（观测方法）
 
-    private func setupSymbolImages() {
-        func symbol(_ name: String, _ description: String) -> NSImage? {
-            NSImage(systemSymbolName: name, accessibilityDescription: description)
-        }
+    private static func buttonSymbol(_ name: String, label: String) -> NSImage? {
+        NSImage(systemSymbolName: name, accessibilityDescription: label)?
+            .withSymbolConfiguration(buttonSymbolConfiguration)
+    }
 
+    private func setupSymbolImages() {
         for (button, name, label) in [
-            (playButton,        "play.fill",         "播放"),
             (backButton,        "gobackward.5",      "后退 5 秒"),
             (forwardButton,     "goforward.5",       "前进 5 秒"),
             (reloadButton,      "arrow.clockwise",   "重新载入视频 (恢复当前进度)"),
             (playlistButton,    "list.bullet",       L10n.t("playlist")),
             (fullscreenButton,  "arrow.up.left.and.arrow.down.right", "全屏"),
         ] {
-            button.image = symbol(name, label)
+            button.image = Self.buttonSymbol(name, label: label)
             button.toolTip = label
             button.usesSymbolOnly = true
         }
 
-        volumeIcon.image = symbol("speaker.wave.2.fill", "音量")
+        volumeIcon.image = NSImage(systemSymbolName: "speaker.wave.2.fill", accessibilityDescription: "音量")
 
         // 四个档位按钮是文字胶囊，不是图标 —— 它们要显示当前档位（"补帧 OFF" 之类）。
         for b in [rifeButton, metalFXButton, anime4KButton] {
@@ -405,24 +496,9 @@ final class ControlOverlayView: NSView {
             heightAnchor.constraint(equalToConstant: Self.barHeight),
 
             playButton.leadingAnchor.constraint(equalTo: overlayView.leadingAnchor, constant: pad),
-            playButton.centerYAnchor.constraint(equalTo: overlayView.centerYAnchor),
-            playButton.widthAnchor.constraint(equalToConstant: 28),
-            playButton.heightAnchor.constraint(equalToConstant: 24),
-
             backButton.leadingAnchor.constraint(equalTo: playButton.trailingAnchor, constant: 4),
-            backButton.centerYAnchor.constraint(equalTo: overlayView.centerYAnchor),
-            backButton.widthAnchor.constraint(equalToConstant: 26),
-            backButton.heightAnchor.constraint(equalToConstant: 24),
-
             forwardButton.leadingAnchor.constraint(equalTo: backButton.trailingAnchor, constant: 4),
-            forwardButton.centerYAnchor.constraint(equalTo: overlayView.centerYAnchor),
-            forwardButton.widthAnchor.constraint(equalToConstant: 26),
-            forwardButton.heightAnchor.constraint(equalToConstant: 24),
-
             reloadButton.leadingAnchor.constraint(equalTo: forwardButton.trailingAnchor, constant: 4),
-            reloadButton.centerYAnchor.constraint(equalTo: overlayView.centerYAnchor),
-            reloadButton.widthAnchor.constraint(equalToConstant: 26),
-            reloadButton.heightAnchor.constraint(equalToConstant: 24),
 
             timeLabel.leadingAnchor.constraint(equalTo: reloadButton.trailingAnchor, constant: 10),
             timeLabel.centerYAnchor.constraint(equalTo: overlayView.centerYAnchor),
@@ -431,24 +507,16 @@ final class ControlOverlayView: NSView {
             progressSlider.centerYAnchor.constraint(equalTo: overlayView.centerYAnchor),
 
             rifeButton.leadingAnchor.constraint(equalTo: progressSlider.trailingAnchor, constant: 12),
-            rifeButton.centerYAnchor.constraint(equalTo: overlayView.centerYAnchor),
             rifeButton.widthAnchor.constraint(equalToConstant: 82),
-            rifeButton.heightAnchor.constraint(equalToConstant: 24),
 
             metalFXButton.leadingAnchor.constraint(equalTo: rifeButton.trailingAnchor, constant: 6),
-            metalFXButton.centerYAnchor.constraint(equalTo: overlayView.centerYAnchor),
             metalFXButton.widthAnchor.constraint(equalToConstant: 92),
-            metalFXButton.heightAnchor.constraint(equalToConstant: 24),
 
             anime4KButton.leadingAnchor.constraint(equalTo: metalFXButton.trailingAnchor, constant: 6),
-            anime4KButton.centerYAnchor.constraint(equalTo: overlayView.centerYAnchor),
             anime4KButton.widthAnchor.constraint(equalToConstant: 92),
-            anime4KButton.heightAnchor.constraint(equalToConstant: 24),
 
             decodePathPill.leadingAnchor.constraint(equalTo: anime4KButton.trailingAnchor, constant: 6),
-            decodePathPill.centerYAnchor.constraint(equalTo: overlayView.centerYAnchor),
             decodePathPill.widthAnchor.constraint(equalToConstant: 52),
-            decodePathPill.heightAnchor.constraint(equalToConstant: 24),
 
             volumeIcon.leadingAnchor.constraint(equalTo: decodePathPill.trailingAnchor, constant: 12),
             volumeIcon.centerYAnchor.constraint(equalTo: overlayView.centerYAnchor),
@@ -460,17 +528,20 @@ final class ControlOverlayView: NSView {
             volumeSlider.widthAnchor.constraint(equalToConstant: 84),
 
             playlistButton.leadingAnchor.constraint(equalTo: volumeSlider.trailingAnchor, constant: 10),
-            playlistButton.centerYAnchor.constraint(equalTo: overlayView.centerYAnchor),
-            playlistButton.widthAnchor.constraint(equalToConstant: 28),
-            playlistButton.heightAnchor.constraint(equalToConstant: 24),
-
             fullscreenButton.leadingAnchor.constraint(equalTo: playlistButton.trailingAnchor, constant: 4),
-            fullscreenButton.centerYAnchor.constraint(equalTo: overlayView.centerYAnchor),
-            fullscreenButton.widthAnchor.constraint(equalToConstant: 28),
-            fullscreenButton.heightAnchor.constraint(equalToConstant: 24),
             fullscreenButton.trailingAnchor.constraint(equalTo: overlayView.trailingAnchor,
                                                        constant: -pad),
         ]
+
+        let iconButtons = [playButton, backButton, forwardButton, reloadButton, playlistButton, fullscreenButton]
+        let statusControls: [NSView] = [rifeButton, metalFXButton, anime4KButton, decodePathPill]
+        for control in iconButtons + statusControls {
+            constraints.append(control.centerYAnchor.constraint(equalTo: overlayView.centerYAnchor))
+            constraints.append(control.heightAnchor.constraint(equalToConstant: Self.buttonHeight))
+        }
+        for button in iconButtons {
+            constraints.append(button.widthAnchor.constraint(equalToConstant: Self.iconButtonWidth))
+        }
 
         // ── 这一堆约束加起来是**定宽**的，而窗口可以自由缩放 ────────────────────
         //
@@ -568,9 +639,7 @@ final class ControlOverlayView: NSView {
 
     /// 播放/暂停按钮的图标。
     func setPlaying(_ playing: Bool) {
-        playButton.image = NSImage(systemSymbolName: playing ? "pause.fill" : "play.fill",
-                                   accessibilityDescription: playing ? "暂停" : "播放")
-        playButton.toolTip = playing ? "暂停" : "播放"
+        playButton.setPlaying(playing)
     }
 
     /// 没有打开文件时整条置灰 —— 原版文案 `no_video_opened` = "未打开视频" 就是这个状态。
@@ -637,11 +706,7 @@ final class ControlOverlayView: NSView {
     ///
     /// 坐标是**父视图（overlayView）坐标**，横向也自左向右。
     func framesDebugText() -> String {
-        // 同 `StatsPanelView.framesDebugText`：先强制布局再读 frame。
-        // 不跑这一步的话，`refreshFromSettings()` 刚改过按钮 title、
-        // 布局还没重算，读到的宽度/高度就是旧值（实测出现
-        // `宽 28.5` 对不上 `width == 28`、`高 28` 对不上 `height == 24`
-        // 这种「约束明明 active 却对不上」的假象）。
+        // 先强制布局，确保读取到当前控件的 frame。
         window?.layoutIfNeeded()
         layoutSubtreeIfNeeded()
 
@@ -653,6 +718,7 @@ final class ControlOverlayView: NSView {
         // 按**从左到右**的顺序列，方便直接对着找重叠。
         let named: [(String, NSView)] = [
             ("播放    ", playButton), ("后退    ", backButton), ("前进    ", forwardButton),
+            ("重载    ", reloadButton),
             ("时间    ", timeLabel), ("进度条  ", progressSlider), ("补帧    ", rifeButton),
             ("MetalFX ", metalFXButton), ("Anime4K ", anime4KButton),
             ("解码胶囊", decodePathPill),
@@ -666,7 +732,7 @@ final class ControlOverlayView: NSView {
         }
 
         // 光看 frame 只能知道「没按约束排」，不知道「约束到底在不在」。
-        // 这里把几个关键控件身上的约束直接摊开：一条 `width == 28` 如果
+        // 这里把几个关键控件身上的约束直接摊开：一条宽度约束如果
         // 压根没生效（isActive=false）或根本不存在，答案就写在这里。
         for probe in [playButton, timeLabel, progressSlider] {
             lines.append("── \(probe) 身上的约束 ──")

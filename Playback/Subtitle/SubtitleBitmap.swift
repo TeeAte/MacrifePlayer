@@ -32,6 +32,7 @@
 //  └
 
 import Foundation
+import CoreGraphics
 
 /// 一块像素矩形。原点在**左上角**，与 Metal 纹理的行序一致
 ///（libass 的 `dst_x/dst_y` 也是左上角原点，所以这里不需要翻）。
@@ -108,6 +109,15 @@ struct SubtitleBitmap {
     }
 
     var isEmpty: Bool { imageCount == 0 }
+
+    func makeCGImage() -> CGImage? {
+        guard width > 0, height > 0, pixels.count >= width * height * 4,
+              let provider = CGDataProvider(data: Data(pixels) as CFData) else { return nil }
+        return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+                       bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                       bitmapInfo: [.byteOrder32Little, CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue)],
+                       provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
 
     /// 一张全透明的同尺寸位图（用来把上一帧的字幕擦掉）。
     ///

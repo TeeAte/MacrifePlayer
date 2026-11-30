@@ -120,8 +120,7 @@ enum L10n {
         // 其它
         "no_video_opened", "drop_video_or_open", "playlist", "delete_short",
         "video", "ok", "close", "quit", "about_metalplayer", "quit_metalplayer",
-        "version_format", "app_description", "developer_info",
-        "support_metalplayer", "donate_about_text", "wechat_alipay",
+        "version_format", "copyright_format",
     ]
 
     /// 返回「查不到的 key」列表。空数组表示文案链路完好。

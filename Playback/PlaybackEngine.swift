@@ -219,6 +219,7 @@ final class PlaybackEngine {
     //     它**不会**被嵌套进 libass 那把锁（render 是拿到引用之后才调用的）。
     private let subtitleLock = NSLock()
     private var subtitleRendererStorage: SubtitleRenderable?
+    private var subtitleSettings = SubtitleSettings.load()
 
     /// 字幕解码器。只属于解封装线程（与 MediaFileSource 同一套约定）。
     private var subtitleDecoder: SubtitleDecoder?
@@ -2111,6 +2112,7 @@ final class PlaybackEngine {
             // 语义是「画面没变，继续用你手里那张纹理」—— 拿它清屏会得到一张永不消失的字幕。
             // 所以置一个一次性标志，让下一帧主动交一张全透明位图去擦。
             if subtitleRendererStorage != nil { subtitleClearPending = true }
+            (newValue as? AssSubtitleRenderer)?.setAppearance(subtitleSettings)
             subtitleRendererStorage = newValue
         }
     }
@@ -2236,6 +2238,12 @@ final class PlaybackEngine {
         stateLock.lock(); subtitleRequest = .externalFile(url); stateLock.unlock()
     }
 
+    func updateSubtitleSettings(_ settings: SubtitleSettings) {
+        subtitleLock.lock(); defer { subtitleLock.unlock() }
+        (subtitleRendererStorage as? AssSubtitleRenderer)?.setAppearance(settings)
+        subtitleSettings = settings
+    }
+
     /// 渲染「此刻」的字幕层。**主线程**（MTKView 的 draw 回调）调用。
     ///
     /// - Returns: nil 表示画面没变，调用方继续用手里那张纹理。
@@ -2244,6 +2252,7 @@ final class PlaybackEngine {
         // 这个本地引用指向的对象还活着（旧 renderer 的 deinit 会推迟到本次调用结束）。
         subtitleLock.lock()
         let renderer = subtitleRendererStorage
+        let subtitleTime = subtitleSettings.subtitleTime(for: time)
         let needClear = subtitleClearPending
         if needClear { subtitleClearPending = false }
         subtitleLock.unlock()
@@ -2251,13 +2260,17 @@ final class PlaybackEngine {
         // A fast track switch can install its new renderer before the next tick.
         // Discard the previous track's texture before applying the new dirty regions.
         if needClear { return SubtitleBitmap.transparent(width: width, height: height) }
-        return renderer?.render(at: time, width: width, height: height)
+        return renderer?.render(at: subtitleTime, width: width, height: height)
     }
 
     /// 与 `renderSubtitle` 相同，但**无视 libass 的「没变化」**，一定合成一张出来。
     /// 只给 dev 验收用（`MP_DUMP_STATS` 的「主动」那一行），渲染循环不要用它。
     func subtitleSnapshot(at time: Double, width: Int, height: Int) -> SubtitleBitmap? {
-        subtitleRenderer?.snapshot(at: time, width: width, height: height)
+        subtitleLock.lock()
+        let renderer = subtitleRendererStorage
+        let subtitleTime = subtitleSettings.subtitleTime(for: time)
+        subtitleLock.unlock()
+        return renderer?.snapshot(at: subtitleTime, width: width, height: height)
     }
 
     /// 字幕状态的一句话描述，给 `MP_DUMP_STATS` 用。

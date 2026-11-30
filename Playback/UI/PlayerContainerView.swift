@@ -53,6 +53,7 @@ final class PlayerContainerView: NSView {
     var onPlaybackStateChanged: ((Bool) -> Void)?
     var onCurrentURLChanged: ((URL?) -> Void)?
     var onToggleFullscreenRequested: (() -> Void)?
+    var onOpenInterpolationSettings: (() -> Void)?
 
     var onPlaylistSelect: ((Int) -> Void)?
     var onPlaylistDelete: ((Int) -> Void)?
@@ -141,6 +142,7 @@ final class PlayerContainerView: NSView {
     func selectSubtitleTrack(_ index: Int) { }
     func disableSubtitles() { }
     func loadExternalSubtitle(url: URL) { }
+    func updateSubtitleSettings(_ settings: SubtitleSettings) { }
     func subtitleDumpText() -> String { "（未启用 FFmpeg，没有字幕管线）" }
     /// dev：导出字幕层用。占位构建没有管线，恒为 nil。
     func subtitleSnapshotForExport() -> (bitmap: SubtitleBitmap, width: Int, height: Int)? { nil }
@@ -171,7 +173,6 @@ final class PlayerContainerView: NSView {
     func refreshStatsPanel() { statsPanel.refreshNow() }
     /// 与真实实现逐条对应：换文件后清掉 FPS 采样历史。
     func resetStatsSampling() { statsPanel.resetSampling() }
-    func openRIFEConfig() { RIFEConfigPanelController.shared.show(relativeTo: window) }
 }
 
 #else
@@ -190,6 +191,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
     var onCurrentURLChanged: ((URL?) -> Void)?
     /// 用户点了全屏按钮。
     var onToggleFullscreenRequested: (() -> Void)?
+    var onOpenInterpolationSettings: (() -> Void)?
 
     // MARK: 组件
 
@@ -390,7 +392,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
         overlay.onFullscreen = { [weak self] in self?.onToggleFullscreenRequested?() }
         overlay.onToggleRIFE = { [weak self] in self?.cycleRIFERate() }
         overlay.onSelectRIFERateMode = { [weak self] mode in self?.applyRIFERate(mode) }
-        overlay.onOpenRIFEConfig = { [weak self] in self?.openRIFEConfig() }
+        overlay.onOpenRIFEConfig = { [weak self] in self?.onOpenInterpolationSettings?() }
         overlay.onSelectMetalFXTargetMode = { [weak self] option in self?.applyMetalFX(option) }
         overlay.onCycleMetalFXTarget = { [weak self] in self?.cycleMetalFX() }
         overlay.onSelectAnime4K = { [weak self] option in self?.applyAnime4K(option) }
@@ -607,6 +609,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
     func selectSubtitleTrack(_ index: Int) { engine.selectSubtitleTrack(index) }
     func disableSubtitles() { engine.disableSubtitles() }
     func loadExternalSubtitle(url: URL) { engine.loadExternalSubtitle(url: url) }
+    func updateSubtitleSettings(_ settings: SubtitleSettings) { engine.updateSubtitleSettings(settings) }
 
     /// dev：把「此刻的字幕层」取出来（`--subtitle-png` 用）。渲染循环不走这里。
     func subtitleSnapshotForExport() -> (bitmap: SubtitleBitmap, width: Int, height: Int)? {
@@ -1027,11 +1030,6 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
         } else {
             showStatusPill("\(mode.statusTitle) · AI 补帧已生效", autoHideDelay: 2.0)
         }
-    }
-
-    /// 弹出 RIFE AI 补帧详细配置面板
-    func openRIFEConfig() {
-        RIFEConfigPanelController.shared.show(relativeTo: window)
     }
 
     private func cycleMetalFX() {

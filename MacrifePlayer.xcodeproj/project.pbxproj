@@ -177,7 +177,10 @@
 		9F9AE1176772E146CE810554 /* NetworkStreamPanelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5490A58ABE49BA975FC6C685 /* NetworkStreamPanelController.swift */; };
 		A0BBFF3F681C856178B5D949 /* BitmapSubtitleRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0262ED7D419A1FE9C0E3D534 /* BitmapSubtitleRenderer.swift */; };
 		A19AB3BFA30031B84A195C0F /* FastHalfTensor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3CDE19EB71994E0B39B419F /* FastHalfTensor.swift */; };
-		A1F4C0012D8C010100000001 /* RIFEConfigPanelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F4C0022D8C010100000001 /* RIFEConfigPanelController.swift */; };
+		A1F4C0012D8C010100000001 /* InterpolationSettingsSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F4C0022D8C010100000001 /* InterpolationSettingsSections.swift */; };
+		A1F4C0032D8C010100000001 /* AppSettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F4C0042D8C010100000001 /* AppSettingsWindowController.swift */; };
+		A1F4C0032D8C010100000002 /* SubtitleSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F4C0042D8C010100000002 /* SubtitleSettings.swift */; };
+		A1F4C0032D8C010100000003 /* AboutWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F4C0042D8C010100000003 /* AboutWindowController.swift */; };
 		A1F4D0012D8C010100000001 /* ModelPackageManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F4D0022D8C010100000001 /* ModelPackageManager.swift */; };
 		A1F4E1012D8C010100000001 /* CoreMLRIFEEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F4E1022D8C010100000001 /* CoreMLRIFEEngine.swift */; };
 		A1F4E0012D8C010100000001 /* RIFEInterpolationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F4E0022D8C010100000001 /* RIFEInterpolationEngine.swift */; };
@@ -580,7 +583,10 @@
 		A03DCC82F93EB9B0B9AE4E58 /* libssh.4.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libssh.4.dylib; sourceTree = "<group>"; };
 		A04908C1C4EDF99B4B45BB97 /* NetworkStreamOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkStreamOptions.swift; sourceTree = "<group>"; };
 		A114A43B0CA283DF32439885 /* SilentAudioFrameReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilentAudioFrameReader.swift; sourceTree = "<group>"; };
-		A1F4C0022D8C010100000001 /* RIFEConfigPanelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RIFEConfigPanelController.swift; sourceTree = "<group>"; };
+		A1F4C0022D8C010100000001 /* InterpolationSettingsSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterpolationSettingsSections.swift; sourceTree = "<group>"; };
+		A1F4C0042D8C010100000001 /* AppSettingsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsWindowController.swift; sourceTree = "<group>"; };
+		A1F4C0042D8C010100000002 /* SubtitleSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubtitleSettings.swift; sourceTree = "<group>"; };
+		A1F4C0042D8C010100000003 /* AboutWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutWindowController.swift; sourceTree = "<group>"; };
 		A1F4D0022D8C010100000001 /* ModelPackageManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelPackageManager.swift; sourceTree = "<group>"; };
 		A1F4E1022D8C010100000001 /* CoreMLRIFEEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreMLRIFEEngine.swift; sourceTree = "<group>"; };
 		A1F4E0022D8C010100000001 /* RIFEInterpolationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RIFEInterpolationEngine.swift; sourceTree = "<group>"; };
@@ -872,7 +878,9 @@
 				D869BE10FB4DF672C6F4F95B /* PlaylistPanelView.swift */,
 				DA52D8F0B2BD13C310C24E0D /* SeekSlider.swift */,
 				60FCBF6DA721302B791E1474 /* StatsPanelView.swift */,
-				A1F4C0022D8C010100000001 /* RIFEConfigPanelController.swift */,
+				A1F4C0022D8C010100000001 /* InterpolationSettingsSections.swift */,
+				A1F4C0042D8C010100000001 /* AppSettingsWindowController.swift */,
+				A1F4C0042D8C010100000003 /* AboutWindowController.swift */,
 				FB27A4513C50C44FBE0A107F /* TimeFormat.swift */,
 				BCBD7F9DC1035BE3720E6448 /* ViewSnapshot.swift */,
 			);
@@ -1121,6 +1129,7 @@
 				1D5017FA18DFAE88C1CDBD63 /* AssSubtitleRenderer.swift */,
 				1D5017FA18DFAE88C1CDBD72 /* SubtitleRenderable.swift */,
 				A8B91778EE4CE76CDA3FBE36 /* SubtitleBitmap.swift */,
+				A1F4C0042D8C010100000002 /* SubtitleSettings.swift */,
 				62D543C4F864F6F3E079F5FC /* SubtitleDecoder.swift */,
 				2DC17B62820E4432183750B0 /* SubtitleEmbeddedFont.swift */,
 				160C80124938AD1E02899748 /* SubtitleFormat.swift */,
@@ -1519,7 +1528,10 @@
 				EE994336B75FF4B63B61A121 /* PlaylistPanelView.swift in Sources */,
 				6ECAFC645E7F44DC0C81840F /* SeekSlider.swift in Sources */,
 				DE9787523076423F91FC1010 /* StatsPanelView.swift in Sources */,
-				A1F4C0012D8C010100000001 /* RIFEConfigPanelController.swift in Sources */,
+				A1F4C0012D8C010100000001 /* InterpolationSettingsSections.swift in Sources */,
+				A1F4C0032D8C010100000001 /* AppSettingsWindowController.swift in Sources */,
+				A1F4C0032D8C010100000003 /* AboutWindowController.swift in Sources */,
+				A1F4C0032D8C010100000002 /* SubtitleSettings.swift in Sources */,
 				A1F4D0012D8C010100000001 /* ModelPackageManager.swift in Sources */,
 				A1F4E1012D8C010100000001 /* CoreMLRIFEEngine.swift in Sources */,
 				A1F4E0012D8C010100000001 /* RIFEInterpolationEngine.swift in Sources */,

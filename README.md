@@ -259,7 +259,7 @@ MacrifePlayer/
 - **联系邮箱**：[Theate1423@gmail.com](mailto:Theate1423@gmail.com)
 - **交流 QQ**：2690233941
 
-如果你觉得 Macrife Player 为你的观影体验或主机游戏串流带来了实质提升，欢迎在 GitHub 页面为本项目点上一颗 ⭐️ **Star**，也欢迎在应用内关于面板通过微信或支付宝支持后续的算法迭代与设备测试！
+如果你觉得 Macrife Player 为你的观影体验或主机游戏串流带来了实质提升，欢迎在 GitHub 为本项目点一颗 ⭐️ **Star**。应用内的「关于 Macrife Player」窗口也提供项目主页和联系邮箱入口。
 
 ---
 

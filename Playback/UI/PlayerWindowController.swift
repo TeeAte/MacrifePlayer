@@ -363,11 +363,6 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
 
     // MARK: - 后续阶段（观测到的签名先摆在这里，行为如实说明）
 
-    /// 打开 RIFE 进阶详细配置面板
-    func openRIFEConfigPanel() {
-        container.openRIFEConfig()
-    }
-
     func openSubtitleFile(_ url: URL) {
         container.loadExternalSubtitle(url: url)
         container.showStatusPill("已加载字幕: \(url.lastPathComponent)", autoHideDelay: 2.5)

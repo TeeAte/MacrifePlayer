@@ -103,7 +103,13 @@ final class SubtitleDecoder {
                                 "avcodec_parameters_to_context(字幕)")
         try FFmpegSupport.check(avcodec_open2(c, codec, nil), "avcodec_open2(字幕)")
 
-        codecPrivate = Self.extradata(of: parameters)
+        // 文本解码器输出 ASS 事件，样式头由 libavcodec 提供。
+        // 内封 SRT 的容器 extradata 可以为空，MOV_TEXT 的 extradata 也可能不是 ASS。
+        if let header = c.pointee.subtitle_header, c.pointee.subtitle_header_size > 0 {
+            codecPrivate = Array(UnsafeBufferPointer(start: header, count: Int(c.pointee.subtitle_header_size)))
+        } else {
+            codecPrivate = Self.extradata(of: parameters)
+        }
     }
 
     deinit { close() }

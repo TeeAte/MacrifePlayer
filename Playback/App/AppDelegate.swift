@@ -52,6 +52,11 @@ import CoreMedia
 final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var windowController: PlayerWindowController?
+    private lazy var aboutWindowController = AboutWindowController()
+    private lazy var appSettingsWindowController = AppSettingsWindowController(
+        onSubtitleSettingsChange: { [weak self] settings in self?.container?.updateSubtitleSettings(settings) },
+        onOpenCaptureDevice: { [weak self] in self?.windowController?.openCaptureDeviceWithPanel() }
+    )
 
     // MARK: - 打开文稿（LaunchServices `odoc` 事件）的缓冲
     //
@@ -274,22 +279,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let delay = Double(DevFlag.value("MP_DUMP_DELAY", "--dump-delay") ?? "") ?? 0.6
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self else { return }
-            self.windowController?.openRIFEConfigPanel()
-            guard let panel = RIFEConfigPanelController.shared.window,
-                  let cv = panel.contentView else {
-                self.emit("\n[RIFE配置PNG] 取不到面板视图\n")
-                return
+            self.showInterpolationSettings(for: PlaybackSettings.shared.inputKind)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+                guard let self, let view = self.appSettingsWindowController.window?.contentView,
+                      let image = ViewSnapshot.image(of: view) else {
+                    self?.emit("\n[RIFE配置PNG] 渲染失败\n")
+                    return
+                }
+                let ok = ViewSnapshot.writePNG(image, to: URL(fileURLWithPath: path))
+                self.emit(String(format: "\n[RIFE配置PNG] %@ → %@ · %dx%d\n",
+                                 ok ? "已导出" : "导出失败", path, image.width, image.height))
             }
-            panel.layoutIfNeeded()
-            cv.layoutSubtreeIfNeeded()
-            let image = ViewSnapshot.image(of: cv) ?? ViewSnapshot.layerImage(of: cv)
-            guard let image else {
-                self.emit("\n[RIFE配置PNG] 渲染失败 (bounds: \(cv.bounds))\n")
-                return
-            }
-            let ok = ViewSnapshot.writePNG(image, to: URL(fileURLWithPath: path))
-            self.emit(String(format: "\n[RIFE配置PNG] %@ → %@ · %dx%d\n",
-                             ok ? "已导出" : "导出失败", path, image.width, image.height))
         }
     }
 
@@ -794,8 +794,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func createMainWindow() {
         let wc = PlayerWindowController()
         windowController = wc
-        RIFEConfigPanelController.forInput(.captureCard).onOpenCaptureDevice = { [weak wc] in
-            wc?.openCaptureDeviceWithPanel()
+        // 在用户可编辑视频设置之前完成旧版采集配置的一次性迁移。
+        _ = PlaybackSettings.forInput(.captureCard)
+        wc.container.onOpenInterpolationSettings = { [weak self] in
+            self?.showInterpolationSettings(for: PlaybackSettings.shared.inputKind)
         }
 
         wc.onCurrentChanged = { [weak self] _ in
@@ -881,11 +883,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         about.target = self
         menu.addItem(about)
 
-        let support = NSMenuItem(title: L10n.t("support_metalplayer"),
-                                 action: #selector(showDonatePanel(_:)),
-                                 keyEquivalent: "")
-        support.target = self
-        menu.addItem(support)
+        menu.addItem(.separator())
+
+        let settings = NSMenuItem(title: MPText.t("设置…", "Settings…"),
+                                  action: #selector(openAppSettings(_:)), keyEquivalent: ",")
+        settings.target = self
+        menu.addItem(settings)
 
         menu.addItem(.separator())
 
@@ -901,6 +904,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                               keyEquivalent: "q")
         menu.addItem(quit)
         return item
+    }
+
+    @objc private func openAppSettings(_ sender: Any?) {
+        appSettingsWindowController.showWindow(sender)
+    }
+
+    @objc private func openSubtitleSettings(_ sender: Any?) {
+        appSettingsWindowController.show(category: .subtitles)
     }
 
     private func makeFileMenu() -> NSMenuItem {
@@ -991,8 +1002,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func openInputSettingsMenuAction(_ sender: NSMenuItem) {
         guard let kind = sender.representedObject as? PlaybackInputKind else { return }
-        let panel = RIFEConfigPanelController.forInput(kind)
-        panel.show(relativeTo: windowController?.window)
+        showInterpolationSettings(for: kind)
+    }
+
+    private func showInterpolationSettings(for kind: PlaybackInputKind) {
+        appSettingsWindowController.show(category: kind == .captureCard ? .captureCard : .video)
     }
 
     private func makeModelMenu() -> NSMenuItem {
@@ -1137,6 +1151,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             loaded.state = .on
             menu.addItem(loaded)
         }
+
+        menu.addItem(.separator())
+        let settings = NSMenuItem(title: MPText.t("字幕设置…", "Subtitle Settings…"),
+                                  action: #selector(openSubtitleSettings(_:)), keyEquivalent: "")
+        settings.target = self
+        menu.addItem(settings)
     }
 
     /// refreshModelMenu（观测方法）。
@@ -1287,7 +1307,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// 打开 RIFE 进阶详细配置面板
     @objc private func openRIFEConfigMenuAction(_ sender: Any?) {
-        windowController?.openRIFEConfigPanel()
+        showInterpolationSettings(for: PlaybackSettings.shared.inputKind)
     }
 
     @objc private func closeCurrentVideoMenuAction(_ sender: Any?) {
@@ -1476,28 +1496,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                   autoHideDelay: 2.2)
     }
 
-    /// showAboutPanel（观测方法）。
     @objc private func showAboutPanel(_ sender: Any?) {
-        let info = Bundle.main.infoDictionary
-        let version = (info?["CFBundleShortVersionString"] as? String) ?? "?"
-        var lines = [
-            L10n.t("app_description").trimmingCharacters(in: .whitespacesAndNewlines),
-            L10n.Placeholders.version(version),
-            "",
-            L10n.t("developer_info"),
-            "",
-            L10n.Placeholders.copyright(Calendar.current.component(.year, from: Date())),
-            "",
-            "重建工程：类型名/签名/字段名/调用面从符号表还原，函数体按 REBUILD-PLAN.md 逐阶段重写。",
-        ]
-        lines = lines.filter { !$0.isEmpty || true }
-        alert(title: L10n.t("about_metalplayer"), body: lines.joined(separator: "\n"))
-    }
-
-    @objc private func showDonatePanel(_ sender: Any?) {
-        alert(title: L10n.t("support_metalplayer"),
-              body: L10n.t("donate_about_text") + "\n\n" + L10n.t("wechat_alipay")
-                    + "：付款码展示与 SHA256 校验属后续阶段。")
+        aboutWindowController.showWindow(sender)
     }
 
     /// 观测方法 windowWillClose —— 在 PlayerWindowController 上也有一个（NSWindowDelegate）。
@@ -1527,21 +1527,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return hasVideo
         default:
             return true
-        }
-    }
-
-    // MARK: - 工具
-
-    private func alert(title: String, body: String) {
-        let a = NSAlert()
-        a.alertStyle = .informational
-        a.messageText = title
-        a.informativeText = body
-        a.addButton(withTitle: L10n.t("ok"))
-        if let window = windowController?.window, window.isVisible {
-            a.beginSheetModal(for: window, completionHandler: nil)
-        } else {
-            a.runModal()
         }
     }
 
