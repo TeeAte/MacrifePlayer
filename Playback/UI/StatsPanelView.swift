@@ -3,14 +3,14 @@
 //
 //  按 **Tab** 切换显示。面板分三节：
 //      ① 源视频参数   —— 容器 / 编码 / 分辨率 / 帧率 / 像素格式 / 色彩 / 音轨
-//      ② 补帧后参数   —— 目标帧率 / 输出分辨率 / 模型 / 核心数 / MetalFX / Anime4K / 解码方式
+//      ② 补帧后参数   —— 目标帧率 / 输出分辨率 / 模型 / 核心数 / MetalFX / 解码方式
 //      ③ 性能参数     —— 渲染 FPS / 解码 FPS / 帧与丢帧 / 三条队列 / 音画偏差 / CPU / 内存 / GPU
 //
 //  ⚠️ 这个面板是**本工程新增的功能**，不是从二进制恢复的：
 //  符号表给不出 UI 行为，原版有没有这个面板无从得知。所以：
 //    · 「源视频参数」全部来自 FFmpeg 的真实读数（`MediaDetail`）；
 //    · 「补帧后参数」里的目标帧率是**按当前档位算出来的**（源帧率 × 倍数）；
-//      但 RIFE/MetalFX/Anime4K 的**后端都还没接入**（Phase 4/5），
+//      但 RIFE/MetalFX 的**后端都还没接入**（Phase 4/5），
 //      所以面板会据此显式标注「后端未接入」—— 不把「设置里的选择」画成「已经生效」。
 //
 //  为什么用等宽字体 + 定宽标签：这是一个读数面板，数字要能对齐着扫，
@@ -463,18 +463,7 @@ final class StatsPanelView: NSView {
         var lines: [String] = []
         let targetText = targetFPS > 0 ? MediaDetail.frameRateText(targetFPS) : "—"
 
-        var enhanceParts: [String] = []
-        if s.metalFX == .spatial {
-            enhanceParts.append("MetalFX 空间上采样")
-        } else {
-            enhanceParts.append("MetalFX 关闭")
-        }
-        if s.anime4k == .on {
-            enhanceParts.append("Anime4K 开启 (\(s.anime4kPresetID.shortTitle))")
-        } else {
-            enhanceParts.append("Anime4K 关闭")
-        }
-        let enhanceLine = "增强  " + enhanceParts.joined(separator: "  ·  ")
+        let enhanceLine = "增强  " + s.metalFX.title
 
         if s.rifeRateMode != .off {
             let actualFPS = stats.renderFPS > 0 ? String(format: " · 实测 %.1f FPS", stats.renderFPS) : ""
@@ -532,7 +521,7 @@ final class StatsPanelView: NSView {
                 lines.append("状态  输入已达目标帧率 · AI 按需补帧")
             } else if s.interpolationBackend != .rifeCoreML, stats.rifeInterpolatedFrames == 0 {
                 lines.append("状态  后端尚未产生插帧 · " + stats.rifeStatusText)
-            } else if s.metalFX == .spatial || s.anime4k == .on {
+            } else if s.metalFX == .spatial {
                 lines.append("状态  ✅ \(familyName) 补帧 (\(targetText)) + 画质增强 全链路活跃")
             } else {
                 lines.append("状态  ✅ \(familyName) AI 补帧活跃运行中 · 目标 \(targetText)")
@@ -570,8 +559,8 @@ final class StatsPanelView: NSView {
                     lines.append("主机30模式  手动 · 60FPS采集 / 隔帧取样 / AI目标60FPS")
                 }
             }
-            if s.metalFX == .spatial || s.anime4k == .on {
-                lines.append("状态  ✅ 画质增强活跃运行中 (MetalFX / Anime4K)")
+            if s.metalFX == .spatial {
+                lines.append("状态  ✅ 画质增强活跃运行中 (MetalFX)")
             } else {
                 lines.append("状态  增强链路全关（输出 = 源帧率）")
             }

@@ -438,7 +438,6 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
         overlay.onOpenRIFEConfig = { [weak self] in self?.onOpenInterpolationSettings?() }
         overlay.onSelectMetalFXTargetMode = { [weak self] option in self?.applyMetalFX(option) }
         overlay.onCycleMetalFXTarget = { [weak self] in self?.cycleMetalFX() }
-        overlay.onSelectAnime4K = { [weak self] option in self?.applyAnime4K(option) }
         overlay.onDecodePathChanged = { [weak self] mode in self?.applyDecodeMode(mode) }
         overlay.onNotice = { [weak self] text in self?.showStatusPill(text, autoHideDelay: 2.4) }
 
@@ -616,7 +615,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
             + String(format: " · 全程平均 %.2f fps", meanFPS)
             + String(format: " · CPU %.1f%% · 足迹 %.0f MiB", stats.cpuPercent, stats.footprintMB)
             + "\n补帧: \(stats.rifeStatusText) · 已生成 \(stats.rifeInterpolatedFrames) 帧"
-            + "\n增强设置  \(stats.metalFXStatusText) · \(stats.anime4kStatusText)"
+            + "\n增强设置  \(stats.metalFXStatusText)"
             + "\n" + engine.captureContentDescription
             + String(format: "\n[采集诊断] 实测投递 %.2f fps | 渲染 %.2f fps | 上屏 %d 帧 | 丢帧 %d\n  色彩: %@\n  队列: %@\n",
                       stats.captureDeliveredFPS, stats.renderFPS,
@@ -1112,14 +1111,6 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
                        autoHideDelay: 2.0)
     }
 
-    private func applyAnime4K(_ option: Anime4KOption) {
-        PlaybackSettings.shared.anime4k = option
-        showStatusPill(option == .off
-                       ? L10n.t("anime4k_off")
-                       : "\(L10n.t("anime4k_panel_title")) · 已启用",
-                       autoHideDelay: 2.0)
-    }
-
     private func applyDecodeMode(_ mode: DecodeMode) {
         PlaybackSettings.shared.decodeMode = mode
         showStatusPill(mode.title, autoHideDelay: 1.6)
@@ -1139,7 +1130,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
                 || [.hdrToneMapping, .deinterlaceMode, .captureLowLatencyMode, .fake60FPSOptimization,
                     .captureColorRange, .captureColorMatrix].contains(key) { return }
         if let key = note.userInfo?["key"] as? PlaybackSettings.Key,
-           [.metalFX, .anime4k, .anime4kPresetID, .anime4kSharpness, .anime4kDenoise].contains(key) {
+           key == .metalFX {
             renderView.invalidateEnhancement()
         }
         overlay.refreshFromSettings()
@@ -1533,8 +1524,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
         case .failed(let message): lines.append("状态：失败 — \(message)")
         }
         let s = PlaybackSettings.shared
-        lines.append("档位：\(s.rifeRateMode.statusTitle) · \(s.metalFX.title) · "
-                     + "\(s.anime4k.title) · \(s.decodeMode.title)")
+        lines.append("档位：\(s.rifeRateMode.statusTitle) · \(s.metalFX.title) · \(s.decodeMode.title)")
         infoLabel.stringValue = lines.joined(separator: "\n")
     }
 }

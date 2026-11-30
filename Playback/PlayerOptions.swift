@@ -1,7 +1,7 @@
 //  PlayerOptions.swift
 //  MetalPlayer 重建工程 —— 各档位枚举（Phase 2）
 //
-//  这些类型原先只有骨架：`MetalPlayer/{RIFE,Upscaler,Anime4K}/` 下的
+//  这些类型原先只有骨架：`MetalPlayer/{RIFE,Upscaler}/` 下的
 //  `enum X { }` —— 一个 case 都没有。RECON-REPORT.md 第 5 节把它们列在
 //  「19 个 enum 的 case 列表 —— 未知」里，因为它们不是符号、也不是字段名。
 //
@@ -27,7 +27,6 @@
 //                        userSelectableCases / userSelectableFallback / needsTimelineResample
 //     RIFEModelResolution / DistilDRBAModelResolution : userSelectableFallback / title / descriptor
 //     DistilDRBAModelVersion : availableResolutions / userSelectableResolutions
-//     Anime4KPresetID  : allCases / rawValue
 //  下面按这个面实现 —— 名字是读出来的，不是编的。
 //
 //  仍未确定的（别当成结论）：

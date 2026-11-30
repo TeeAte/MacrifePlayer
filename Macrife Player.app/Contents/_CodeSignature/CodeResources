@@ -4,54 +4,6 @@
 <dict>
 	<key>files</key>
 	<dict>
-		<key>Resources/Anime4K_Restore_CNN_M.json</key>
-		<data>
-		ns07erf7z/Rfmn/sAwfebqZIz0I=
-		</data>
-		<key>Resources/Anime4K_Restore_CNN_M.weights</key>
-		<data>
-		LhmnNXT65/n1IZdBpW0CGYA6i84=
-		</data>
-		<key>Resources/Anime4K_Restore_CNN_S.json</key>
-		<data>
-		69LN12LpiQp6KDC3MVGJ9hODv1o=
-		</data>
-		<key>Resources/Anime4K_Restore_CNN_S.weights</key>
-		<data>
-		/AAUa3QCXYTzRhUV7raRK+u+Eog=
-		</data>
-		<key>Resources/Anime4K_Restore_CNN_Soft_M.json</key>
-		<data>
-		BYcXartqaFG7xRiaTOaxfbf2P1E=
-		</data>
-		<key>Resources/Anime4K_Restore_CNN_Soft_M.weights</key>
-		<data>
-		jbaUrkliUWyP+KFifB6fmsr+NZk=
-		</data>
-		<key>Resources/Anime4K_Restore_CNN_Soft_S.json</key>
-		<data>
-		eflM0RNow3n8IN+RQwzTM6CYte0=
-		</data>
-		<key>Resources/Anime4K_Restore_CNN_Soft_S.weights</key>
-		<data>
-		k/KEkvkCF3N/nwJtE42KtQi/yks=
-		</data>
-		<key>Resources/Anime4K_Restore_CNN_Soft_VL.json</key>
-		<data>
-		KK9qXNq7Xxmaok3ckIA05a8GjtQ=
-		</data>
-		<key>Resources/Anime4K_Restore_CNN_Soft_VL.weights</key>
-		<data>
-		neIxieCVrtbiE7xIeOa+66xnRcc=
-		</data>
-		<key>Resources/Anime4K_Restore_CNN_VL.json</key>
-		<data>
-		pMXhbYTF0t3nskANFLEIFL6D5cM=
-		</data>
-		<key>Resources/Anime4K_Restore_CNN_VL.weights</key>
-		<data>
-		Qbetx30Gmd8QUBXUhNHdsYZkVh8=
-		</data>
 		<key>Resources/AppIcon.icns</key>
 		<data>
 		e9Bt4N2WjbZUeI+1zBCYreHrcLQ=
@@ -660,10 +612,6 @@
 		<data>
 		d9gJGnZebC9Q0trUEUa076OvNAw=
 		</data>
-		<key>Resources/LICENSE</key>
-		<data>
-		2fpXkr+gcyWRgZWRoJqnbr0PJkA=
-		</data>
 		<key>Resources/RifeMetal_RifeMetal.bundle/Contents/Info.plist</key>
 		<data>
 		mAzfbRZDzRHGfbtrFhN05Mw/gMk=
@@ -736,7 +684,7 @@
 		<dict>
 			<key>hash</key>
 			<data>
-			F9byEci3my4CsMOQmrWcfdFj3uQ=
+			hsIiHcWQGq/sAUviCPPzqcD6hVc=
 			</data>
 			<key>optional</key>
 			<true/>
@@ -769,7 +717,7 @@
 		<dict>
 			<key>hash</key>
 			<data>
-			8Ffo+1akkNIpytUPd0OFiCHtNf8=
+			ZR4HdaJi3sp+V9Z3OKomIR35NXw=
 			</data>
 			<key>optional</key>
 			<true/>
@@ -1424,90 +1372,6 @@
 			</data>
 			<key>requirement</key>
 			<string>cdhash H"1f2a4c73614827d3b580e573d0f8a76ae9806609"</string>
-		</dict>
-		<key>Resources/Anime4K_Restore_CNN_M.json</key>
-		<dict>
-			<key>hash2</key>
-			<data>
-			kiqZCxy4v39R9cnyzWUzZMsiZlb1OAsYsbyD48pkttI=
-			</data>
-		</dict>
-		<key>Resources/Anime4K_Restore_CNN_M.weights</key>
-		<dict>
-			<key>hash2</key>
-			<data>
-			MXq32+VdWCBWL/a4h0JtWQb8pZ84FrkHltp5xfjiGLc=
-			</data>
-		</dict>
-		<key>Resources/Anime4K_Restore_CNN_S.json</key>
-		<dict>
-			<key>hash2</key>
-			<data>
-			Fi2XpaNf9HKMs7JaH/QVVnMnM7pD1TZqCcdzXv4Shmw=
-			</data>
-		</dict>
-		<key>Resources/Anime4K_Restore_CNN_S.weights</key>
-		<dict>
-			<key>hash2</key>
-			<data>
-			KIkN1C6BmVd5UiOrzFcr2c5pnUrch8qhDnWYqH72pOg=
-			</data>
-		</dict>
-		<key>Resources/Anime4K_Restore_CNN_Soft_M.json</key>
-		<dict>
-			<key>hash2</key>
-			<data>
-			bqQV/iQH9OJSVf9oUVvHfqeHduXfxDdvJEFw+/Ce2PI=
-			</data>
-		</dict>
-		<key>Resources/Anime4K_Restore_CNN_Soft_M.weights</key>
-		<dict>
-			<key>hash2</key>
-			<data>
-			KmM+GwkhKPUQ3WY2niBWemtfck7kdCqcuKPs5HDMGZg=
-			</data>
-		</dict>
-		<key>Resources/Anime4K_Restore_CNN_Soft_S.json</key>
-		<dict>
-			<key>hash2</key>
-			<data>
-			SzpPtw2YPCe/I3KbnJ8LhaXzSZp3dNiC52xbBp/AWn0=
-			</data>
-		</dict>
-		<key>Resources/Anime4K_Restore_CNN_Soft_S.weights</key>
-		<dict>
-			<key>hash2</key>
-			<data>
-			kKT+49eIv1/XgLySbPyeZ8qBFr0S1bWKL6ICq1vwt2c=
-			</data>
-		</dict>
-		<key>Resources/Anime4K_Restore_CNN_Soft_VL.json</key>
-		<dict>
-			<key>hash2</key>
-			<data>
-			V9QaFFZCuZqUDo94dhpapEW6IZMAByROs2AEMWKPPTE=
-			</data>
-		</dict>
-		<key>Resources/Anime4K_Restore_CNN_Soft_VL.weights</key>
-		<dict>
-			<key>hash2</key>
-			<data>
-			8abFhK/+q1BxpvOgVeHA+i1I7LgRvNv1jQ6PLIPUZ8A=
-			</data>
-		</dict>
-		<key>Resources/Anime4K_Restore_CNN_VL.json</key>
-		<dict>
-			<key>hash2</key>
-			<data>
-			GaqQe50+TCGsgiiratGPEXPyg9/lugYqoodNPN6yuJQ=
-			</data>
-		</dict>
-		<key>Resources/Anime4K_Restore_CNN_VL.weights</key>
-		<dict>
-			<key>hash2</key>
-			<data>
-			jx7RlSaobN1kpChwBMEdE/cEm+tAWelj18hSR2ZgjVg=
-			</data>
 		</dict>
 		<key>Resources/AppIcon.icns</key>
 		<dict>
@@ -2573,13 +2437,6 @@
 			sWSL7S3ipikqMciBAUPFzX+oVtu0URC75SOyREcAuwg=
 			</data>
 		</dict>
-		<key>Resources/LICENSE</key>
-		<dict>
-			<key>hash2</key>
-			<data>
-			W61Ei3NzeOPQyXetDQUh+jetJ5p+duqaMdklfutpU/U=
-			</data>
-		</dict>
 		<key>Resources/RifeMetal_RifeMetal.bundle/Contents/Info.plist</key>
 		<dict>
 			<key>hash2</key>
@@ -2703,7 +2560,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			EaMJ1Mhd8sUBYIwC8hHn76GJJewa/CD3uidM3a63jTg=
+			xTvrKNRjvG2UkBLquy9eO/Gf8TsiSVZHW3LYioQPTTc=
 			</data>
 			<key>optional</key>
 			<true/>
@@ -2754,7 +2611,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			1DiGpENahuBo1sQCgJC700YjMgPBOdker/IyvVVCWg8=
+			YZzcFEuBBBoLzKUt5+nCgmt8gy3EkRmF7atV1Vo47+g=
 			</data>
 			<key>optional</key>
 			<true/>

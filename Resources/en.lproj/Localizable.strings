@@ -81,11 +81,6 @@
 "open" = "Open";
 "cancel" = "Cancel";
 "apply" = "Apply";
-"anime4k_off" = "Anime4K Off";
-"anime4k_off_detail" = "Disable Anime4K";
-"anime4k_panel_title" = "Anime4K Filter";
-"anime4k_panel_subtitle" = "";
-"anime4k_preset" = "Preset";
 "open_capture_device_ellipsis" = "Open Capture Device...";
 "open_capture_device" = "Open Capture Device";
 "capture_panel_title" = "Live Capture";

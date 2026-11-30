@@ -114,8 +114,8 @@ enum L10n {
         "rife_mode_5x", "rife_mode_60",
         "rife_status_off", "rife_status_2x", "rife_status_3x", "rife_status_4x",
         "rife_status_5x", "rife_status_60",
-        "rife_off", "rife_on", "metalfx_off", "anime4k_off", "anime4k_off_detail",
-        "anime4k_panel_title", "anime4k_preset", "off",
+        "rife_off", "rife_on", "metalfx_off",
+        "off",
         "decode_hw", "decode_sw", "playback_normal",
         // 其它
         "no_video_opened", "drop_video_or_open", "playlist", "delete_short",

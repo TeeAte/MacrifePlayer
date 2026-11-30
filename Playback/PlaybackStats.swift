@@ -66,9 +66,6 @@ struct PlaybackCounters {
     /// MetalFX 空间超分辨率
     var metalFXActive = false
     var metalFXStatusText = "MetalFX 关闭"
-    /// Anime4K 动漫增强
-    var anime4kActive = false
-    var anime4kStatusText = "Anime4K 关闭"
     /// 采集卡：**实测**投递帧率（设备/连接属性读回值 ≠ 真实出帧，见 openCapture 注释）
     var captureDeliveredFPS: Double = 0
     /// 采集卡：本次解析出的色彩信息（矩阵 / 范围 / 来源）
@@ -116,8 +113,6 @@ struct PlaybackRuntimeStats {
     var fileRebufferCount = 0
     var metalFXActive = false
     var metalFXStatusText = "MetalFX 关闭"
-    var anime4kActive = false
-    var anime4kStatusText = "Anime4K 关闭"
 
     /// 采集卡实测投递帧率（0 = 非采集模式或尚未测出）
     var captureDeliveredFPS: Double = 0
@@ -187,8 +182,6 @@ final class StatsSampler {
         out.fileRebufferCount = counters.fileRebufferCount
         out.metalFXActive = counters.metalFXActive
         out.metalFXStatusText = counters.metalFXStatusText
-        out.anime4kActive = counters.anime4kActive
-        out.anime4kStatusText = counters.anime4kStatusText
         out.captureDeliveredFPS = counters.captureDeliveredFPS
         out.captureColorInfo = counters.captureColorInfo
         out.capturePipelineLatencyMS = counters.capturePipelineLatencyMS

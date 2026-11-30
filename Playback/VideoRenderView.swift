@@ -1,12 +1,11 @@
 //  VideoRenderView.swift
-//  Macrife Player —— Phase 5 画质渲染引擎 (Metal + MetalFX 空间超分辨率 + Anime4K 动漫画质增强)
+//  Macrife Player —— Metal 渲染与 MetalFX 空间超分辨率
 //
 //  MTKView 子类：
 //    1. 从引擎拉「此刻该显示的帧」，利用 CVMetalTextureCache 零拷贝将 NV12 两个平面映射为 Metal 纹理。
 //    2. 原生直通模式（增强全关）：零拷贝单 Pass 全屏四边形 YCbCr→RGB 直接上屏，功耗极低。
 //    3. 画质增强模式（Phase 5 接入）：
 //       - 离屏合成 intermediateRGBTexture（原清晰度 BGRA）。
-//       - 串联 Anime4K 动漫线稿锐化与自适应双边降噪计算着色器。
 //       - 串联 Apple 原生 MetalFX 空间超分辨率放大（支持 1080p -> 4K / 720p -> 1440p / 视网膜 Retina）。
 //       - DisplayPipeline 配合 letterbox/pillarbox 四边形上屏。
 //    4. 顶层无缝叠加 libass 预乘 alpha 字幕层。
@@ -54,7 +53,7 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
     private var displayPipelineState: MTLRenderPipelineState?
     private var textureCache: CVMetalTextureCache?
 
-    // MARK: - 画质增强 (Phase 5: MetalFX & Anime4K)
+    // MARK: - MetalFX 空间超分辨率
 
     private var intermediateRGBTexture: MTLTexture?
     private var enhancedFrame: MTLTexture?
@@ -64,11 +63,6 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
     private var scalerInputHeight = 0
     private var scalerOutputWidth = 0
     private var scalerOutputHeight = 0
-
-    private lazy var anime4kProcessor: Anime4KPostProcessor? = {
-        guard let device else { return nil }
-        return Anime4KPostProcessor(device: device)
-    }()
 
     private static let fullQuadVertices: [VideoVertex] = [
         VideoVertex(position: [-1,  1], texCoord: [0, 0]),
@@ -337,8 +331,7 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
         }
         var vertices = makeVertices()
 
-        let settings = PlaybackSettings.shared
-        let isEnhanceActive = (settings.metalFX != .off || settings.anime4k != .off)
+        let upscalingEnabled = PlaybackSettings.shared.metalFX == .spatial
 
         // 打包 4:2:2 与双平面 NV12 走**同一套**绘制结构，只换「源纹理与片段函数」：
         //   双平面 = luma 纹理 + chroma 纹理  → video_fragment
@@ -351,15 +344,14 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
 
         if hasFrame, let pipeline = sourcePipeline, let luma = sourceLuma, hasSource {
 
-            if isEnhanceActive, let device = self.device, let displayPipeline = displayPipelineState {
-                // ── 走 Phase 5 画质增强管线 (Anime4K / MetalFX) ──
+            if upscalingEnabled, let device = self.device, let displayPipeline = displayPipelineState {
                 let currentTexture: MTLTexture
                 if let enhancedFrame {
                     currentTexture = enhancedFrame
                 } else {
                     guard let enhanced = encodeEnhancedFrame(commandBuffer: commandBuffer, device: device,
-                                                             pipeline: pipeline, luma: luma, chroma: sourceChroma,
-                                                             settings: settings) else { return }
+                                                             pipeline: pipeline, luma: luma, chroma: sourceChroma)
+                    else { return }
                     currentTexture = enhanced
                     enhancedFrame = enhanced
                     if let frame = traceFrame {
@@ -367,7 +359,7 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
                     }
                 }
 
-                // 4. 将最终处理后的 RGB 纹理上屏渲染 (带 letterbox)
+                // 将处理后的 RGB 纹理按画面比例显示。
                 descriptor.colorAttachments[0].loadAction = .clear
                 descriptor.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1)
                 descriptor.colorAttachments[0].storeAction = .store
@@ -454,13 +446,13 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
     }
 
     private func encodeEnhancedFrame(commandBuffer: MTLCommandBuffer, device: MTLDevice,
-                                     pipeline: MTLRenderPipelineState, luma: MTLTexture, chroma: MTLTexture?,
-                                     settings: PlaybackSettings) -> MTLTexture? {
+                                     pipeline: MTLRenderPipelineState, luma: MTLTexture,
+                                     chroma: MTLTexture?) -> MTLTexture? {
         let inW = luma.width
         let inH = luma.height
         let intermediateTex = getOrCreateIntermediateRGBTexture(device: device, width: inW, height: inH)
 
-        // 1. 将 NV12 YCbCr 转换并写入中间全分辨率 RGB 纹理
+        // 将源 YCbCr 画面转换为供 MetalFX 使用的 RGB 纹理。
         let interPass = MTLRenderPassDescriptor()
         interPass.colorAttachments[0].texture = intermediateTex
         interPass.colorAttachments[0].loadAction = .clear
@@ -479,32 +471,15 @@ final class VideoRenderView: MTKView, MTKViewDelegate {
         interEncoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         interEncoder.endEncoding()
 
-        // 2. Anime4K 动漫线稿锐化与双边降噪 (若开启)
-        var currentTexture = intermediateTex
-        if settings.anime4k == .on, let processor = anime4kProcessor {
-            processor.setPreset(Anime4KPreset(
-                id: settings.anime4kPresetID,
-                lineSharpness: settings.anime4kSharpness,
-                denoiseStrength: settings.anime4kDenoise,
-                isEnabled: true
-            ))
-            currentTexture = processor.process(commandBuffer: commandBuffer, inputTexture: currentTexture)
-        }
-
-        // 3. Apple MetalFX 空间超分辨率放大 (若开启)
-        if settings.metalFX == .spatial {
-            let outW = inW * 2
-            let outH = inH * 2
-            if let scaler = getOrCreateSpatialScaler(device: device, inW: inW, inH: inH, outW: outW, outH: outH) {
-                let upscaled = getOrCreateUpscaledTexture(device: device, width: outW, height: outH)
-                scaler.colorTexture = currentTexture
-                scaler.outputTexture = upscaled
-                scaler.encode(commandBuffer: commandBuffer)
-                currentTexture = upscaled
-            }
-        }
-
-        return currentTexture
+        let outW = inW * 2
+        let outH = inH * 2
+        guard let scaler = getOrCreateSpatialScaler(device: device, inW: inW, inH: inH, outW: outW, outH: outH)
+        else { return intermediateTex }
+        let upscaled = getOrCreateUpscaledTexture(device: device, width: outW, height: outH)
+        scaler.colorTexture = intermediateTex
+        scaler.outputTexture = upscaled
+        scaler.encode(commandBuffer: commandBuffer)
+        return upscaled
     }
 
     private func getOrCreateIntermediateRGBTexture(device: MTLDevice, width: Int, height: Int) -> MTLTexture {

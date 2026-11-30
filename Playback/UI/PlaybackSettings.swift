@@ -255,20 +255,7 @@ enum RIFEModelChoice: String, CaseIterable {
 
 // MARK: - MetalFX
 
-/// MetalFX 档位。
-///
-/// ⚠️ 这一组 case 是**推断**，而且证据比别处弱，理由写清楚：
-///   · 文案表里只有 `metalfx_off` = "MetalFX 关闭" 一条；
-///   · 符号表里有 `MetalFXSpatialUpscaler`（32 次）、`MetalFXTargetMode`（3 次）、
-///     `MetalFXSpatialTargetMode`（54 次）、`currentMetalFXTargetMode` / `onSelectMetalFXTargetMode`，
-///     但**反射池里找不到 `MetalFXTargetMode` 的 case 名**（池按字典序去重，
-///     我把 `metalFX*` 开头的条目全列了：`metalFXAAFast / AFast / AHQ / BBFast / BFast / BHQ /
-///     Button / Upscaler / VerboseLog` —— 那 6 个带 A/B 的是 Anime4K 模式名的 MetalFX 侧镜像，
-///     不是 MetalFX 自己的档位）。
-///   · 所以这里只保留「关」与「开（空间上采样）」两档。
-///     `MetalFXSpatialUpscaler` 是唯一被大量使用的具体后端类型，
-///     而 MetalFX 没有 temporal 相关符号（`temporal` 在整个符号表里 0 次命中）——
-///     所以**不开时间上采样**这一档。真正的档位语义等 Phase 5 接后端时再定。
+/// MetalFX 空间上采样档位。
 enum MetalFXOption: String, CaseIterable {
     case off
     case spatial
@@ -283,28 +270,6 @@ enum MetalFXOption: String, CaseIterable {
 
     /// 控制条按钮上的短文案。
     var barTitle: String { self == .off ? L10n.t("metalfx_off") : title }
-}
-
-// MARK: - Anime4K
-
-/// Anime4K 开关。
-///
-/// 真正的 Anime4K 界面是一个**面板**（`Anime4KPanelController`，观测），里面有
-/// 预设（`anime4k_preset` = "预设"）与分辨率档（`Anime4KPresetID` 的
-/// `p576 / p720 / p1080 / p2k / p4k`，从反射池读到）。那属于 Phase 5。
-/// Phase 2 只做开关与回显，所以这里就是一个 Bool 加一条文案。
-enum Anime4KOption: String, CaseIterable {
-    case off
-    case on
-
-    var title: String {
-        switch self {
-        case .off: return L10n.t("anime4k_off")      // Anime4K 关闭
-        case .on:  return L10n.t("anime4k_panel_title") // Anime4K 滤镜（推断）
-        }
-    }
-
-    var barTitle: String { self == .off ? L10n.t("anime4k_off") : title }
 }
 
 // MARK: - 解码方式
@@ -421,10 +386,6 @@ final class PlaybackSettings {
         case rifePrecision = "macrife.rifePrecision"
         case rifeQueueDepth = "macrife.rifeQueueDepth"
         case metalFX = "macrife.metalFX"
-        case anime4k = "macrife.anime4k"
-        case anime4kPresetID = "macrife.anime4kPresetID"
-        case anime4kSharpness = "macrife.anime4kSharpness"
-        case anime4kDenoise = "macrife.anime4kDenoise"
         case decodeMode = "macrife.decodeMode"
         case volume = "macrife.volume"
         case recentFiles = "macrife.recentFiles"
@@ -461,7 +422,7 @@ final class PlaybackSettings {
                  .rifeCustomTargetFps, .rifePrecision, .rifeQueueDepth,
                  .rifeFlowSmoothness, .rifeLargeMotionAssist, .rifePyramidStages,
                  .deinterlaceMode, .fake60FPSOptimization, .captureLowLatencyMode,
-                 .metalFX, .anime4k, .anime4kPresetID, .anime4kSharpness, .anime4kDenoise, .decodeMode:
+                 .metalFX, .decodeMode:
                 return true
             case .rifeRateMode, .volume, .recentFiles, .playbackProgress,
                  .fileBufferSeconds, .fileBufferMemoryMB,
@@ -505,14 +466,6 @@ final class PlaybackSettings {
                 return MPText.t("队列深度", "Queue depth")
             case .metalFX:
                 return MPText.t("MetalFX", "MetalFX")
-            case .anime4k:
-                return MPText.t("Anime4K", "Anime4K")
-            case .anime4kPresetID:
-                return MPText.t("Anime4K 预设", "Anime4K preset")
-            case .anime4kSharpness:
-                return MPText.t("Anime4K 锐化", "Anime4K sharpness")
-            case .anime4kDenoise:
-                return MPText.t("Anime4K 降噪", "Anime4K denoise")
             case .decodeMode:
                 return MPText.t("解码方式", "Decoder")
             case .volume:
@@ -941,40 +894,6 @@ final class PlaybackSettings {
     var metalFX: MetalFXOption {
         get { enumValue(Key.metalFX, default: .off) }
         set { setEnum(Key.metalFX, newValue) }
-    }
-
-    var anime4k: Anime4KOption {
-        get { enumValue(Key.anime4k, default: .off) }
-        set { setEnum(Key.anime4k, newValue) }
-    }
-
-    var anime4kPresetID: Anime4KPresetID {
-        get { enumValue(Key.anime4kPresetID, default: .p1080) }
-        set { setEnum(Key.anime4kPresetID, newValue) }
-    }
-
-    var anime4kSharpness: Float {
-        get {
-            if defaults.object(forKey: Key.anime4kSharpness.rawValue) == nil { return 1.0 }
-            return max(0.0, min(2.0, defaults.float(forKey: Key.anime4kSharpness.rawValue)))
-        }
-        set {
-            let v = max(0.0, min(2.0, newValue))
-            defaults.set(v, forKey: Key.anime4kSharpness.rawValue)
-            notify(.anime4kSharpness)
-        }
-    }
-
-    var anime4kDenoise: Float {
-        get {
-            if defaults.object(forKey: Key.anime4kDenoise.rawValue) == nil { return 0.5 }
-            return max(0.0, min(1.0, defaults.float(forKey: Key.anime4kDenoise.rawValue)))
-        }
-        set {
-            let v = max(0.0, min(1.0, newValue))
-            defaults.set(v, forKey: Key.anime4kDenoise.rawValue)
-            notify(.anime4kDenoise)
-        }
     }
 
     var decodeMode: DecodeMode {

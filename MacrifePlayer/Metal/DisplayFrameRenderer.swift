@@ -17,9 +17,6 @@ final class DisplayFrameRenderer {
         // TODO: Not implemented
     }
     // MARK: - 方法
-    func clearAnime4KModeSwitchState(reason: String) {
-        // 无返回值
-    }
     func copyTextureForDisplay(_ x0: MTLTexture, commandBuffer: MTLCommandBuffer) -> MTLTexture? {
         return nil
     }

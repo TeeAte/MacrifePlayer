@@ -12,7 +12,7 @@
 //      closeCurrentVideo()             toggleFullscreen()
 //      setWindowChromeVisible(Bool)
 //      openSubtitleFile(URL)           presentPlaybackFailureAlert(String)
-//      openAnime4KPanel()              openNetworkStreamWithPanel()
+//      openNetworkStreamWithPanel()
 //      openWindowCaptureWithPanel()    openNetworkStream(url:options:)
 //      openWindowCapture(ScreenCaptureSource)
 //
@@ -24,7 +24,7 @@
 //  ⚠️ 分阶段状态：
 //      Phase 2 已实现：打开/关闭/播放列表增删排序/存读/全屏/最近打开的落库
 //      Phase 3 起：字幕（`openSubtitleFile`）
-//      Phase 5 起：Anime4K 面板、网络流、采集（现在给如实的「未接入」提示）
+//      Phase 5 起：网络流、采集（现在给如实的「未接入」提示）
 
 import Foundation
 import AppKit
@@ -368,10 +368,6 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
     func openSubtitleFile(_ url: URL) {
         container.loadExternalSubtitle(url: url)
         container.showStatusPill("已加载字幕: \(url.lastPathComponent)", autoHideDelay: 2.5)
-    }
-
-    func openAnime4KPanel() {
-        Anime4KPanelController.shared.togglePanel()
     }
 
     func openCaptureDeviceWithPanel() {

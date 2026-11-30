@@ -148,7 +148,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         installWindowPNGExportIfRequested()
         installOverlayPNGExportIfRequested()
         installRIFEConfigPNGExportIfRequested()
-        installAnime4KConfigPNGExportIfRequested()
         installCaptureConfigPNGExportIfRequested()
         installCaptureGoIfRequested()
         installCaptureDumpIfRequested()
@@ -290,32 +289,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.emit(String(format: "\n[RIFE配置PNG] %@ → %@ · %dx%d\n",
                                  ok ? "已导出" : "导出失败", path, image.width, image.height))
             }
-        }
-    }
-
-    // MARK: - dev：Anime4K 配置面板导出 PNG（MP_ANIME4K_CONFIG_PNG）
-
-    private func installAnime4KConfigPNGExportIfRequested() {
-        guard let path = DevFlag.value("MP_ANIME4K_CONFIG_PNG", "--anime4k-config-png") else { return }
-        let delay = Double(DevFlag.value("MP_DUMP_DELAY", "--dump-delay") ?? "") ?? 0.6
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-            guard let self else { return }
-            self.windowController?.openAnime4KPanel()
-            guard let panel = Anime4KPanelController.shared.window,
-                  let cv = panel.contentView else {
-                self.emit("\n[Anime4K配置PNG] 取不到面板视图\n")
-                return
-            }
-            panel.layoutIfNeeded()
-            cv.layoutSubtreeIfNeeded()
-            let image = ViewSnapshot.image(of: cv) ?? ViewSnapshot.layerImage(of: cv)
-            guard let image else {
-                self.emit("\n[Anime4K配置PNG] 渲染失败 (bounds: \(cv.bounds))\n")
-                return
-            }
-            let ok = ViewSnapshot.writePNG(image, to: URL(fileURLWithPath: path))
-            self.emit(String(format: "\n[Anime4K配置PNG] %@ → %@ · %dx%d\n",
-                             ok ? "已导出" : "导出失败", path, image.width, image.height))
         }
     }
 
@@ -613,7 +586,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     ///
     ///      MP_SET_RIFE=off|x2|x3|x4|x5|fps60
     ///      MP_SET_METALFX=off|spatial
-    ///      MP_SET_ANIME4K=off|on
     ///      MP_SET_DECODE=hardware|software
     ///      MP_SET_RIFE_MODEL=v426|heavy426|appleLowLatency
     ///      MP_SET_RIFE_RES=sweet|normal|quality|top
@@ -627,7 +599,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let s = PlaybackSettings.shared
         if let raw = env["MP_SET_RIFE"], let v = RIFERateMode(rawValue: raw) { s.rifeRateMode = v }
         if let raw = env["MP_SET_METALFX"], let v = MetalFXOption(rawValue: raw) { s.metalFX = v }
-        if let raw = env["MP_SET_ANIME4K"], let v = Anime4KOption(rawValue: raw) { s.anime4k = v }
         if let raw = env["MP_SET_DECODE"], let v = DecodeMode(rawValue: raw) { s.decodeMode = v }
         if let raw = DevFlag.value("MP_DECODE", "--decode") {
             if raw == "hardware" || raw == "hw" { s.decodeMode = .hardware }

@@ -3128,8 +3128,6 @@ final class PlaybackEngine {
         }
         c.metalFXActive = (s.metalFX != .off)
         c.metalFXStatusText = (s.metalFX == .spatial) ? "MetalFX 空间上采样 (已启用)" : "MetalFX 关闭"
-        c.anime4kActive = (s.anime4k == .on)
-        c.anime4kStatusText = (s.anime4k == .on) ? "Anime4K 开启 (\(s.anime4kPresetID.shortTitle))" : "Anime4K 关闭"
 
         c.audioScheduledEnd = clock.scheduledAudioEnd
         frameLock.lock()

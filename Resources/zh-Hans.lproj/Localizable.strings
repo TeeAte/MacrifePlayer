@@ -81,11 +81,6 @@
 "open" = "打开";
 "cancel" = "取消";
 "apply" = "应用";
-"anime4k_off" = "Anime4K 关闭";
-"anime4k_off_detail" = "关闭 Anime4K";
-"anime4k_panel_title" = "Anime4K 滤镜";
-"anime4k_panel_subtitle" = "";
-"anime4k_preset" = "预设";
 "open_capture_device_ellipsis" = "打开采集卡...";
 "open_capture_device" = "打开采集卡";
 "capture_panel_title" = "实时采集";

@@ -14,7 +14,6 @@
 		0514F3FA4A687EAC2CAA8F46 /* ControlOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACC407A90AA4B115FE4C287A /* ControlOverlayView.swift */; };
 		063248AFABDEE3F2293D57C0 /* SubtitleDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62D543C4F864F6F3E079F5FC /* SubtitleDecoder.swift */; };
 		07DDB8AC5E8C184F3B04E494 /* FrameInterpolationBackendConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BB37E60FD3FB031916223E3 /* FrameInterpolationBackendConfiguration.swift */; };
-		0835A2EB964F7BF655AEE780 /* Anime4KPanelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8949A0CD18AB1FA0791C58F1 /* Anime4KPanelController.swift */; };
 		085868079A880CBB288C860C /* rife_heavy_runtime_macos150.metallib in Resources */ = {isa = PBXBuildFile; fileRef = 8834F3456D3017FCC1C44150 /* rife_heavy_runtime_macos150.metallib */; };
 		08A9751E8FC5F0B064DDE868 /* SubtitleBitmap.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8B91778EE4CE76CDA3FBE36 /* SubtitleBitmap.swift */; };
 		096025DAE064579557992E29 /* RIFEHeavyHalfTensor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78E0388171EA29648D292C4D /* RIFEHeavyHalfTensor.swift */; };
@@ -37,14 +36,10 @@
 		180A607BA6A04EE557B236AD /* libtheoraenc.1.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = BD7CA9683162CD83DC0C4BFD /* libtheoraenc.1.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		1A7DD7FBABE38678DA584683 /* PlayerWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C274E531AA6A4B485456E92F /* PlayerWindowController.swift */; };
 		1AB5017AE864E9D7FF37134F /* TrackManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B7ADA2278B5FE99C4723D3B /* TrackManager.swift */; };
-		1AE3AAA692EF887D6812FB60 /* Anime4KPreset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2712C6C7F86CCD369DD145C1 /* Anime4KPreset.swift */; };
-		1C7BE05837FD102AF8D3DF54 /* Anime4KError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34ED00A8E7B431CC7C17783F /* Anime4KError.swift */; };
 		1E3605BF252EF980AD71C803 /* GPUFrameTransitionDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E91A952F09FF730BB1AC540 /* GPUFrameTransitionDetector.swift */; };
 		1F8A1C6F116E69E55E284A66 /* SubtitleCue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A59A453D13688D082CCEDE2 /* SubtitleCue.swift */; };
-		2161D91246276F6503C783FA /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = 09889F67DD41F60375B6DA3E /* LICENSE */; };
 		21D124D15323EF76B379219A /* libbluray.2.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 60698F6ECAE477FE9CFA1FF0 /* libbluray.2.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		220CFEA7E0D131352F32BAC4 /* libopencore-amrnb.0.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = C9E0D69E00DA8CCC633D5142 /* libopencore-amrnb.0.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
-		2289235C0FAFD81060C6E7D4 /* Anime4K_Restore_CNN_VL.weights in Resources */ = {isa = PBXBuildFile; fileRef = EC0C1778D95DA8E0736723F2 /* Anime4K_Restore_CNN_VL.weights */; };
 		23BA8D04EC970C220C10C241 /* libopencore-amrwb.0.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 1FA7A9AE82E7DBC821C5B8E1 /* libopencore-amrwb.0.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		2455F146733D7ED67B448AF5 /* TimedDisplayFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C4C021B05F87FA1ADB0A772 /* TimedDisplayFrame.swift */; };
 		2532B55E810C84869001BCDB /* libaom.3.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 7AB01226D859E6894652F3D6 /* libaom.3.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
@@ -72,7 +67,6 @@
 		3AC1F1F3D424C72717D9CA93 /* libbrotlienc.1.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = B62AB66B2092681214084111 /* libbrotlienc.1.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		3AD7ABB2AA163B0D0066EB92 /* FFmpegBitmapSubtitleReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD54FC0ED9BD3A22E3DE969D /* FFmpegBitmapSubtitleReader.swift */; };
 		3C24007CF388D8C6C8706A8E /* CoreImage.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C0A1C85C63EADB237B71D82C /* CoreImage.framework */; };
-		3C44C149E4116040AC3164B8 /* Anime4K_Restore_CNN_S.weights in Resources */ = {isa = PBXBuildFile; fileRef = 7E1A013ED8580AA927DA1715 /* Anime4K_Restore_CNN_S.weights */; };
 		3D8DC796BBB7C6B3529F4A89 /* NetworkMediaSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30C5F6BFE64BA243A79D8B8A /* NetworkMediaSession.swift */; };
 		3EB06789651B19C0EBBA25DC /* libidn2.0.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9B3E59C82C113BA12E19F712 /* libidn2.0.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		3F478783BCC2C94EC753C790 /* libvmaf.3.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = B5D2C79D8809672BBBA0C24C /* libvmaf.3.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
@@ -91,13 +85,11 @@
 		51E9B61221FFBFEB6FD3A0E9 /* PaymentQRCodeWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10C42C031AA610257733C4AD /* PaymentQRCodeWindowController.swift */; };
 		525085E5B81938F64AB0BC75 /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D409E7F2BC0A701A617BFBCE /* CoreGraphics.framework */; };
 		54547258F87BC9C84BD22DBF /* RIFEFrameCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = E180D128AE13DEBBB1B0C13A /* RIFEFrameCache.swift */; };
-		5767B2142B29D5EC0C96265E /* Anime4K_Restore_CNN_S.json in Resources */ = {isa = PBXBuildFile; fileRef = 00E0BB4BCDBBDB6BB0120D5E /* Anime4K_Restore_CNN_S.json */; };
 		57EDCEC270D583DAA93C9647 /* libfontconfig.1.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = C607F1EDC755D38050AAFAB4 /* libfontconfig.1.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		57EE5EFDCA9876CB0BC281CE /* rife_runtime.metallib in Resources */ = {isa = PBXBuildFile; fileRef = 8752B08BC9EFA1A5C86B8090 /* rife_runtime.metallib */; };
 		58106B6998B3672B0EDB2990 /* libx265.215.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = AC85AAA959391908FB6D3435 /* libx265.215.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		58C6D3FA7BA4BFF15A81EA8A /* MetalFX.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E4EC4ABF80B53C10AA116743 /* MetalFX.framework */; };
 		5A1E8974B3EF89C1DBC198D0 /* MediaSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6782711FA5B02DC9FECAF8E8 /* MediaSource.swift */; };
-		5B21E29E2CC29BD8DC6ED63F /* Anime4K_Restore_CNN_Soft_M.weights in Resources */ = {isa = PBXBuildFile; fileRef = 169BE0524746A5AA8C923A9A /* Anime4K_Restore_CNN_Soft_M.weights */; };
 		5D26AE050770E109F092A422 /* libmbedcrypto.16.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = E7E27F8AB654A9413705615C /* libmbedcrypto.16.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		5D4382E6A935FD74D09C78B7 /* libjxl_cms.0.11.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 3B976B168AD05B5E800F6BDC /* libjxl_cms.0.11.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		5D9DBF40B0D031886441DB5A /* DistilDRBAV2LiteCoreMLModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D9895213FD245190C61D45F /* DistilDRBAV2LiteCoreMLModels.swift */; };
@@ -112,10 +104,7 @@
 		633DA22B0D79EDF86C697BF8 /* librav1e.0.7.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 8114EE4FA45259024F203311 /* librav1e.0.7.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		63FDEDECDD37BD92F8ACC34F /* libmp3lame.0.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 1B415FF8E302492C0FD46515 /* libmp3lame.0.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		65CC0BE4660F4F5C7CAD1BAE /* FastTensor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0BE35C16979A97FEC7E23A9 /* FastTensor.swift */; };
-		68B3193BDCB0B3288BC3DED2 /* Anime4K_Restore_CNN_Soft_S.json in Resources */ = {isa = PBXBuildFile; fileRef = 35C5C5C90FE92F074FC82296 /* Anime4K_Restore_CNN_Soft_S.json */; };
-		69B27CD06121180FCFFBF7C2 /* Anime4K_Restore_CNN_VL.json in Resources */ = {isa = PBXBuildFile; fileRef = 38E0AC5EAD9F79AD1FA93B79 /* Anime4K_Restore_CNN_VL.json */; };
 		6A9E9F8555CDF81ADB9AAE24 /* libtasn1.6.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 38D3F05864370DFA8425408D /* libtasn1.6.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
-		6BD979D59C59E886D228348D /* Anime4K_Restore_CNN_M.weights in Resources */ = {isa = PBXBuildFile; fileRef = 69A6B463783D635CE1022CD5 /* Anime4K_Restore_CNN_M.weights */; };
 		6BEB6816B66123CFD779E101 /* RIFEFrameReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3F65F5EC650C122343815A6 /* RIFEFrameReader.swift */; };
 		6BEC56CF700A5E36BE709B88 /* libass.9.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 2B571D69E312F7F383AEBDF6 /* libass.9.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		6D1B4CCD75235545BE6BEE42 /* VideoColorInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0F0E590FFC610D508AA3FFE /* VideoColorInfo.swift */; };
@@ -134,11 +123,9 @@
 		752ADAB241B16C28A02BD0C3 /* FFmpegVTVideoFrameReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = C74856222F557BD7B297CB38 /* FFmpegVTVideoFrameReader.swift */; };
 		75FB8B5B31B5E1CDEC9B28C3 /* SilentAudioFrameReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A114A43B0CA283DF32439885 /* SilentAudioFrameReader.swift */; };
 		76186FE09404D257B75C77DD /* FFmpegPacketAudioFrameReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A97588C5761B4856107CDF6 /* FFmpegPacketAudioFrameReader.swift */; };
-		78AFC4E28DE84F11DE177423 /* Anime4KPostProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE3F74F05763817C92DCC9EB /* Anime4KPostProcessor.swift */; };
 		7A91B5CAFA0229DFE91B8EB2 /* libwebpmux.3.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = DD84B9F178104289977FA024 /* libwebpmux.3.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		7C86BCD92EB64E015A83F34E /* libgmp.10.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = D860AE95C258E9C2ED8B92EC /* libgmp.10.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		7FD0A38D84B16A219F713711 /* libswscale.8.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = E08D2779DB3AE0C07C028AC6 /* libswscale.8.dylib */; };
-		7FDA8757A7A8C45CA2ABC3E0 /* Anime4K_Restore_CNN_Soft_M.json in Resources */ = {isa = PBXBuildFile; fileRef = 004DEE93AA45D2310276798B /* Anime4K_Restore_CNN_Soft_M.json */; };
 		829AAD60162FC8B29304B2F6 /* PlaylistTableView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6E028071380BB021D5EEA20 /* PlaylistTableView.swift */; };
 		83C93BB8809CD3B9CDCD0306 /* Globals.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E1D2662D1D59351DC9A718D /* Globals.swift */; };
 		83F116FB0329284E4D9C95BC /* SubtitleEmbeddedFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DC17B62820E4432183750B0 /* SubtitleEmbeddedFont.swift */; };
@@ -167,7 +154,6 @@
 		96C355A470526C1132B8568D /* PlaybackEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 386A4DCF0250608F4B4295C5 /* PlaybackEngine.swift */; };
 		98B422D483D0660E3EF2A94B /* FFTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 263347940CD4699E6F1D6130 /* FFTypes.swift */; };
 		9A2C24D27FB3CFCA8F9C0CDC /* librist.4.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 7869C327BC32AE6CEFCF1974 /* librist.4.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
-		9C52FE44AE2D33FEC0E36B7B /* Anime4K_Restore_CNN_Soft_VL.weights in Resources */ = {isa = PBXBuildFile; fileRef = 9CE60F49474F3F5CE4262BD6 /* Anime4K_Restore_CNN_Soft_VL.weights */; };
 		9C6F869CA3D1B76CFD98976E /* DistilDRBAV2LiteRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6D370D391FD7C92FB7F5D75 /* DistilDRBAV2LiteRuntime.swift */; };
 		9CFF7C38C22E67A0DF380BEC /* ScreenCaptureKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 39B3CF677251B6B552EEDEAD /* ScreenCaptureKit.framework */; };
 		9E229003C39AFC96E4F6E84E /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 4118937561234BD6F6D2F955 /* Localizable.strings */; };
@@ -187,11 +173,9 @@
 		A1F4E0052D8C010100000001 /* Deinterlacer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F4E0062D8C010100000001 /* Deinterlacer.swift */; };
 		A231FF0AD632C624FDEACE88 /* libx264.164.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 7CA4890AB76CB577C43C12E2 /* libx264.164.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		A449117D8D0360809FCEA722 /* libbrotlidec.1.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 2B60E867EC66849452EF7BA5 /* libbrotlidec.1.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
-		A47348492390DF8E568183DE /* Anime4K_Restore_CNN_Soft_VL.json in Resources */ = {isa = PBXBuildFile; fileRef = 70DCD5E3B1B7592BBF83CA4D /* Anime4K_Restore_CNN_Soft_VL.json */; };
 		A478DBB80093F38967852A29 /* RIFEVideoFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5E68541C0B874B735E542AD /* RIFEVideoFrame.swift */; };
 		A57A22AB6AC37273A587C3A7 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72687947438844342E43D137 /* AppDelegate.swift */; };
 		A60B0E9A82F29DBA3C4E053B /* libsnappy.1.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 07F6300E09F452BC56F0B666 /* libsnappy.1.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
-		A675856515B4A06BB2F618D8 /* Anime4KPresetID.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4716525D28FA388FEF88D18 /* Anime4KPresetID.swift */; };
 		A6E37E1396A0B4228D982F86 /* libjxl_threads.0.11.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = B77F1300F6595D60A9A66408 /* libjxl_threads.0.11.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		A93506F73497ABB020FCBB2E /* CaptureDevicePanelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79ABBCDB42BE06B10AB68CED /* CaptureDevicePanelController.swift */; };
 		AC5EAEDA19C551E9223D8B1C /* RIFEOutputReorderBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E5623417A703AE6495B4B05 /* RIFEOutputReorderBuffer.swift */; };
@@ -202,10 +186,8 @@
 		ADC73DCF13DCD9793269C8C0 /* BundleFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 899054785870BEB16912F62D /* BundleFinder.swift */; };
 		AE8F87045B3E4244CFEC5638 /* PlaylistItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38AED7C7F62E7AAD58C2B01 /* PlaylistItem.swift */; };
 		B11C7A8385F56D51E41FEB4C /* CoreVideo.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FBD251C0271F0C6B50F8C5B8 /* CoreVideo.framework */; };
-		B1D21BB95C65D2A9DB38721A /* Anime4KMetal4TensorBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = B41DD69242F7C65D4AB782FA /* Anime4KMetal4TensorBackend.swift */; };
 		B1FF25863983931537CDE8A7 /* FFmpegAudioFrameReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED3616901B32C7E25FD67384 /* FFmpegAudioFrameReader.swift */; };
 		B2A78E8A1A32327BB2E77A5B /* libintl.8.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = FD77C4264679A430F9F5C778 /* libintl.8.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
-		B3C369EB1F7700CFD8F4D968 /* Anime4K_Restore_CNN_Soft_S.weights in Resources */ = {isa = PBXBuildFile; fileRef = 9F5E15C62D1969A54CA7BFF1 /* Anime4K_Restore_CNN_Soft_S.weights */; };
 		B45B854822E64383EF00DC9E /* libglib-2.0.0.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 04C3126952C9652AD24146BB /* libglib-2.0.0.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		B4B6B9A19327A112213D755C /* NetworkStreamOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A04908C1C4EDF99B4B45BB97 /* NetworkStreamOptions.swift */; };
 		B5C3FA2CB38BE522FE6E17F0 /* AudioFrameReaderError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A606F3DF97BED25342AEC4C /* AudioFrameReaderError.swift */; };
@@ -248,7 +230,6 @@
 		D6407C092F1A0433B677C813 /* ScreenCaptureSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50BAC8391DF6607183B47293 /* ScreenCaptureSession.swift */; };
 		D76C8826DBBBE5BD58860A07 /* MediaSessionFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2CB37F6B0479C8770886085 /* MediaSessionFactory.swift */; };
 		D8D942AE7D09C088802D33BE /* CaptureVideoDeviceInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C057943F55159473558E8DA /* CaptureVideoDeviceInfo.swift */; };
-		D906C2B10CB6C91A70DB08D7 /* Anime4KMetal4WeightInference.swift in Sources */ = {isa = PBXBuildFile; fileRef = 819B49996270BF09682927E3 /* Anime4KMetal4WeightInference.swift */; };
 		D93E773C0F5DAFA21FC2C089 /* VideoToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 97EDE9B03E70BBDEF0CF458C /* VideoToolbox.framework */; };
 		DB38050029A4159B0C658681 /* VideoShaders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 253BC395836EEED655C8EA02 /* VideoShaders.swift */; };
 		DB38050029A4159B0C658701 /* HDRToneMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 253BC395836EEED655C8EA99 /* HDRToneMapper.swift */; };
@@ -283,7 +264,6 @@
 		F28B09B3F9814FD7B6CB6CCD /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 6729F3653DE55E853AEDF8EC /* Localizable.strings */; };
 		F3A9DDFEF4C41EB592F8F96E /* RIFEWorkerWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70B15E435F8497B3C687D9E9 /* RIFEWorkerWorkspace.swift */; };
 		F43A1F682492F85A25DABF66 /* libvorbisenc.2.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 3346D893E56B61C626A07245 /* libvorbisenc.2.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
-		F5B366A33E4C3070B2161815 /* Anime4K_Restore_CNN_M.json in Resources */ = {isa = PBXBuildFile; fileRef = 304C6133F6CFCA3B6E892907 /* Anime4K_Restore_CNN_M.json */; };
 		F6C1C7C4215F161EA6523C27 /* libwebp.7.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 2550F1820B0BA45612292754 /* libwebp.7.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		F8F2EE6FF1735FA827F87504 /* PlaybackMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67486F99A6B2530D10F0204F /* PlaybackMode.swift */; };
 		F93247622CED6A88145A0D18 /* NetworkResilientFrameReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C904AD9E9486AE87768BBB5 /* NetworkResilientFrameReader.swift */; };
@@ -394,8 +374,6 @@
 
 /* Begin PBXFileReference section */
 		DDA7110A2026111700050002 /* CoreMLLowTiers */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Resources/CoreMLLowTiers; sourceTree = SOURCE_ROOT; };
-		004DEE93AA45D2310276798B /* Anime4K_Restore_CNN_Soft_M.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Anime4K_Restore_CNN_Soft_M.json; sourceTree = "<group>"; };
-		00E0BB4BCDBBDB6BB0120D5E /* Anime4K_Restore_CNN_S.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Anime4K_Restore_CNN_S.json; sourceTree = "<group>"; };
 		01DD795933460842EABDB99D /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = System/Library/Frameworks/AppKit.framework; sourceTree = SDKROOT; };
 		0262ED7D419A1FE9C0E3D534 /* BitmapSubtitleRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BitmapSubtitleRenderer.swift; sourceTree = "<group>"; };
 		04C3126952C9652AD24146BB /* libglib-2.0.0.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = "libglib-2.0.0.dylib"; sourceTree = "<group>"; };
@@ -404,7 +382,6 @@
 		0793F9BF5E2FA4072D84C340 /* module.modulemap */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.module-map"; path = module.modulemap; sourceTree = "<group>"; };
 		07F6300E09F452BC56F0B666 /* libsnappy.1.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libsnappy.1.dylib; sourceTree = "<group>"; };
 		08D82E921852ECD739AA617E /* libavutil.59.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libavutil.59.dylib; sourceTree = "<group>"; };
-		09889F67DD41F60375B6DA3E /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
 		0C7685A6A4334226304D5963 /* TensorBufferPool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TensorBufferPool.swift; sourceTree = "<group>"; };
 		0E8726DB816D3FED27D7D21A /* rife_heavy_runtime_macos260.metallib */ = {isa = PBXFileReference; lastKnownFileType = "archive.metal-library"; path = rife_heavy_runtime_macos260.metallib; sourceTree = "<group>"; };
 		0FF68089DD7929073566143F /* libssl.3.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libssl.3.dylib; sourceTree = "<group>"; };
@@ -417,7 +394,6 @@
 		14AD6871D073A5ED6708D667 /* libXau.6.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libXau.6.dylib; sourceTree = "<group>"; };
 		160C80124938AD1E02899748 /* SubtitleFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubtitleFormat.swift; sourceTree = "<group>"; };
 		16911BE4AB1FECF98A8472BE /* libogg.0.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libogg.0.dylib; sourceTree = "<group>"; };
-		169BE0524746A5AA8C923A9A /* Anime4K_Restore_CNN_Soft_M.weights */ = {isa = PBXFileReference; lastKnownFileType = file; path = Anime4K_Restore_CNN_Soft_M.weights; sourceTree = "<group>"; };
 		16E374777ADBDEE371C58671 /* libsoxr.0.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libsoxr.0.dylib; sourceTree = "<group>"; };
 		1874BA26FBC9675B357A2053 /* libopenjp2.7.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libopenjp2.7.dylib; sourceTree = "<group>"; };
 		1A8E6691BC91C9ED9941A047 /* FFVTPacketQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FFVTPacketQueue.swift; sourceTree = "<group>"; };
@@ -434,7 +410,6 @@
 		253BC395836EEED655C8EA99 /* HDRToneMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HDRToneMapper.swift; sourceTree = "<group>"; };
 		2550F1820B0BA45612292754 /* libwebp.7.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libwebp.7.dylib; sourceTree = "<group>"; };
 		263347940CD4699E6F1D6130 /* FFTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FFTypes.swift; sourceTree = "<group>"; };
-		2712C6C7F86CCD369DD145C1 /* Anime4KPreset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Anime4KPreset.swift; sourceTree = "<group>"; };
 		2735FDD8E77517302222C925 /* PlaybackPowerAssertion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackPowerAssertion.swift; sourceTree = "<group>"; };
 		27C577FCAC4CA7ACEC7A7C19 /* VideoPacketQueuePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoPacketQueuePolicy.swift; sourceTree = "<group>"; };
 		27E691BEB3AAE7C458981765 /* PlayerContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerContainerView.swift; sourceTree = "<group>"; };
@@ -450,19 +425,15 @@
 		2E91A952F09FF730BB1AC540 /* GPUFrameTransitionDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GPUFrameTransitionDetector.swift; sourceTree = "<group>"; };
 		2EDCB02A323DE86D3B6AE82A /* FFmpegSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FFmpegSupport.swift; sourceTree = "<group>"; };
 		2FEE39268D35B839E1AB4BEB /* RIFEModelVariant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RIFEModelVariant.swift; sourceTree = "<group>"; };
-		304C6133F6CFCA3B6E892907 /* Anime4K_Restore_CNN_M.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Anime4K_Restore_CNN_M.json; sourceTree = "<group>"; };
 		30C5F6BFE64BA243A79D8B8A /* NetworkMediaSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkMediaSession.swift; sourceTree = "<group>"; };
 		30E3988F8DAA4ABD1C11FC2F /* libpng16.16.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libpng16.16.dylib; sourceTree = "<group>"; };
 		312DFCD0A2D6EC8C7AD19FCD /* AVSyncClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AVSyncClock.swift; sourceTree = "<group>"; };
 		32FAF6D4B5711D5CB7E3AB65 /* libfribidi.0.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libfribidi.0.dylib; sourceTree = "<group>"; };
 		3346D893E56B61C626A07245 /* libvorbisenc.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libvorbisenc.2.dylib; sourceTree = "<group>"; };
 		340898F0001005007A70F09E /* LiveSilentAudioFrameReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSilentAudioFrameReader.swift; sourceTree = "<group>"; };
-		34ED00A8E7B431CC7C17783F /* Anime4KError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Anime4KError.swift; sourceTree = "<group>"; };
-		35C5C5C90FE92F074FC82296 /* Anime4K_Restore_CNN_Soft_S.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Anime4K_Restore_CNN_Soft_S.json; sourceTree = "<group>"; };
 		386A4DCF0250608F4B4295C5 /* PlaybackEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackEngine.swift; sourceTree = "<group>"; };
 		3894EB410CC5B5122540BEA9 /* libX11.6.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libX11.6.dylib; sourceTree = "<group>"; };
 		38D3F05864370DFA8425408D /* libtasn1.6.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libtasn1.6.dylib; sourceTree = "<group>"; };
-		38E0AC5EAD9F79AD1FA93B79 /* Anime4K_Restore_CNN_VL.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Anime4K_Restore_CNN_VL.json; sourceTree = "<group>"; };
 		39B3CF677251B6B552EEDEAD /* ScreenCaptureKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ScreenCaptureKit.framework; path = System/Library/Frameworks/ScreenCaptureKit.framework; sourceTree = SDKROOT; };
 		39DD7B8C2D5521DFEBD514B0 /* PipelinePrimitives.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipelinePrimitives.swift; sourceTree = "<group>"; };
 		39EBC74333035A5BDE5AECAB /* FileMediaSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileMediaSession.swift; sourceTree = "<group>"; };
@@ -506,14 +477,12 @@
 		678AF3D789136771A7D71919 /* ScreenCaptureVideoFrameReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCaptureVideoFrameReader.swift; sourceTree = "<group>"; };
 		6962980A3A781771FC1E2498 /* AudioReadResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioReadResult.swift; sourceTree = "<group>"; };
 		698F6EAB089484F1FD95DE98 /* RIFEEngineFast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RIFEEngineFast.swift; sourceTree = "<group>"; };
-		69A6B463783D635CE1022CD5 /* Anime4K_Restore_CNN_M.weights */ = {isa = PBXFileReference; lastKnownFileType = file; path = Anime4K_Restore_CNN_M.weights; sourceTree = "<group>"; };
 		6D40651839CA948FB21D73EC /* MainThreadStallMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainThreadStallMonitor.swift; sourceTree = "<group>"; };
 		6EE4C3C90686D3932FECD25D /* RIFEPerformanceMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RIFEPerformanceMonitor.swift; sourceTree = "<group>"; };
 		6FBA402BEC738E6EBA01CB2A /* MPLogLevel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MPLogLevel.swift; sourceTree = "<group>"; };
 		6FC346A41B5FC01C1AF20261 /* libtheoradec.1.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libtheoradec.1.dylib; sourceTree = "<group>"; };
 		707A1B8AA6F495C9BF6658C2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		70B15E435F8497B3C687D9E9 /* RIFEWorkerWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RIFEWorkerWorkspace.swift; sourceTree = "<group>"; };
-		70DCD5E3B1B7592BBF83CA4D /* Anime4K_Restore_CNN_Soft_VL.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Anime4K_Restore_CNN_Soft_VL.json; sourceTree = "<group>"; };
 		717E30BD72B9BA3CA5A08C5F /* libp11-kit.0.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = "libp11-kit.0.dylib"; sourceTree = "<group>"; };
 		724751125083537CF8DDCC42 /* AudioOutput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioOutput.swift; sourceTree = "<group>"; };
 		72687947438844342E43D137 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -537,11 +506,9 @@
 		7CBED123EFFB72438B2E0C08 /* MediaSessionError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaSessionError.swift; sourceTree = "<group>"; };
 		7CDB6545F173661726D28B20 /* MediaPacket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaPacket.swift; sourceTree = "<group>"; };
 		7DD649D5E237E30EEE19ACE6 /* RIFEMultiPairReorderBuffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RIFEMultiPairReorderBuffer.swift; sourceTree = "<group>"; };
-		7E1A013ED8580AA927DA1715 /* Anime4K_Restore_CNN_S.weights */ = {isa = PBXFileReference; lastKnownFileType = file; path = Anime4K_Restore_CNN_S.weights; sourceTree = "<group>"; };
 		7E408049C3CA663699295B7C /* FFmpegSubtitleAPIReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FFmpegSubtitleAPIReader.swift; sourceTree = "<group>"; };
 		8114EE4FA45259024F203311 /* librav1e.0.7.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = librav1e.0.7.dylib; sourceTree = "<group>"; };
 		81189AB5C66D80A3E380A0C9 /* FFmpegSoftwareVideoFrameReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FFmpegSoftwareVideoFrameReader.swift; sourceTree = "<group>"; };
-		819B49996270BF09682927E3 /* Anime4KMetal4WeightInference.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Anime4KMetal4WeightInference.swift; sourceTree = "<group>"; };
 		82A65D52B3A94A1132450D03 /* liblcms2.2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = liblcms2.2.dylib; sourceTree = "<group>"; };
 		8310AD5F3B999F6CA44BFC95 /* RIFEModelProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RIFEModelProfile.swift; sourceTree = "<group>"; };
 		8422952EB2A45ADB6D24EF4C /* SubtitleTrack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubtitleTrack.swift; sourceTree = "<group>"; };
@@ -553,7 +520,6 @@
 		879B0BFD8CBBD7BA0DBB132D /* libgnutls.30.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libgnutls.30.dylib; sourceTree = "<group>"; };
 		87F8E3C9A87FF276FD805CE7 /* ScreenCaptureSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCaptureSource.swift; sourceTree = "<group>"; };
 		8834F3456D3017FCC1C44150 /* rife_heavy_runtime_macos150.metallib */ = {isa = PBXFileReference; lastKnownFileType = "archive.metal-library"; path = rife_heavy_runtime_macos150.metallib; sourceTree = "<group>"; };
-		8949A0CD18AB1FA0791C58F1 /* Anime4KPanelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Anime4KPanelController.swift; sourceTree = "<group>"; };
 		899054785870BEB16912F62D /* BundleFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundleFinder.swift; sourceTree = "<group>"; };
 		8A91152F90DE880F84C1AC63 /* SharedPacketPipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedPacketPipeline.swift; sourceTree = "<group>"; };
 		8AF89BAFC3CB75352AEC1918 /* libnettle.8.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libnettle.8.dylib; sourceTree = "<group>"; };
@@ -574,11 +540,9 @@
 		9C0F00114E3EC377E11E998A /* RIFEFastMetal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RIFEFastMetal.swift; sourceTree = "<group>"; };
 		9C73B9DFE6E4022D279AFBAF /* libunistring.5.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libunistring.5.dylib; sourceTree = "<group>"; };
 		9C90AB622BDED93EF73F7FFE /* CaptureSelectedVideoFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureSelectedVideoFormat.swift; sourceTree = "<group>"; };
-		9CE60F49474F3F5CE4262BD6 /* Anime4K_Restore_CNN_Soft_VL.weights */ = {isa = PBXFileReference; lastKnownFileType = file; path = Anime4K_Restore_CNN_Soft_VL.weights; sourceTree = "<group>"; };
 		9E1D2662D1D59351DC9A718D /* Globals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Globals.swift; sourceTree = "<group>"; };
 		9E56D2C04AFE6F6A12192BCA /* MediaSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaSession.swift; sourceTree = "<group>"; };
 		9E9B51E8103671F645A71972 /* libsharpyuv.0.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libsharpyuv.0.dylib; sourceTree = "<group>"; };
-		9F5E15C62D1969A54CA7BFF1 /* Anime4K_Restore_CNN_Soft_S.weights */ = {isa = PBXFileReference; lastKnownFileType = file; path = Anime4K_Restore_CNN_Soft_S.weights; sourceTree = "<group>"; };
 		9FFEBC19736035116DF0D6C6 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
 		A03DCC82F93EB9B0B9AE4E58 /* libssh.4.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libssh.4.dylib; sourceTree = "<group>"; };
 		A04908C1C4EDF99B4B45BB97 /* NetworkStreamOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkStreamOptions.swift; sourceTree = "<group>"; };
@@ -608,7 +572,6 @@
 		B15A32F260975B79E5D496A3 /* libxcb.1.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libxcb.1.dylib; sourceTree = "<group>"; };
 		B3CDE19EB71994E0B39B419F /* FastHalfTensor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FastHalfTensor.swift; sourceTree = "<group>"; };
 		B3F65F5EC650C122343815A6 /* RIFEFrameReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RIFEFrameReader.swift; sourceTree = "<group>"; };
-		B41DD69242F7C65D4AB782FA /* Anime4KMetal4TensorBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Anime4KMetal4TensorBackend.swift; sourceTree = "<group>"; };
 		B5D2C79D8809672BBBA0C24C /* libvmaf.3.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libvmaf.3.dylib; sourceTree = "<group>"; };
 		B62AB66B2092681214084111 /* libbrotlienc.1.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libbrotlienc.1.dylib; sourceTree = "<group>"; };
 		B686B9F4617C9DA7C6A719EA /* libhogweed.6.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libhogweed.6.dylib; sourceTree = "<group>"; };
@@ -635,7 +598,6 @@
 		CC8EF86CB55BA35A0A027203 /* RIFEHeavyTensor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RIFEHeavyTensor.swift; sourceTree = "<group>"; };
 		CC9FE0375703BE4270683EC8 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = file.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		CD54FC0ED9BD3A22E3DE969D /* FFmpegBitmapSubtitleReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FFmpegBitmapSubtitleReader.swift; sourceTree = "<group>"; };
-		CE3F74F05763817C92DCC9EB /* Anime4KPostProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Anime4KPostProcessor.swift; sourceTree = "<group>"; };
 		D2AFEF6EDF0E837138466699 /* AudioPlayback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPlayback.swift; sourceTree = "<group>"; };
 		D409E7F2BC0A701A617BFBCE /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
 		D6CAFF20A3AAB716EFBF5A80 /* FFmpegPacketDistributor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FFmpegPacketDistributor.swift; sourceTree = "<group>"; };
@@ -658,13 +620,11 @@
 		E180D128AE13DEBBB1B0C13A /* RIFEFrameCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RIFEFrameCache.swift; sourceTree = "<group>"; };
 		E2CB37F6B0479C8770886085 /* MediaSessionFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaSessionFactory.swift; sourceTree = "<group>"; };
 		E4694CF1654285D527015836 /* libvpx.11.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libvpx.11.dylib; sourceTree = "<group>"; };
-		E4716525D28FA388FEF88D18 /* Anime4KPresetID.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Anime4KPresetID.swift; sourceTree = "<group>"; };
 		E4EC4ABF80B53C10AA116743 /* MetalFX.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MetalFX.framework; path = System/Library/Frameworks/MetalFX.framework; sourceTree = SDKROOT; };
 		E5738D98E8F47407368C6972 /* MPLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MPLogger.swift; sourceTree = "<group>"; };
 		E7E27F8AB654A9413705615C /* libmbedcrypto.16.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libmbedcrypto.16.dylib; sourceTree = "<group>"; };
 		EB82723B9A74EB15077D0AEF /* DistilDRBAMetalRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DistilDRBAMetalRuntime.swift; sourceTree = "<group>"; };
 		EBADF1ECEB8F08D7925EC9FA /* CaptureAVSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureAVSession.swift; sourceTree = "<group>"; };
-		EC0C1778D95DA8E0736723F2 /* Anime4K_Restore_CNN_VL.weights */ = {isa = PBXFileReference; lastKnownFileType = file; path = Anime4K_Restore_CNN_VL.weights; sourceTree = "<group>"; };
 		ED3616901B32C7E25FD67384 /* FFmpegAudioFrameReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FFmpegAudioFrameReader.swift; sourceTree = "<group>"; };
 		ED8432B91C8FEC38A2DB8A04 /* FFVTDecodedFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FFVTDecodedFrame.swift; sourceTree = "<group>"; };
 		F0BE35C16979A97FEC7E23A9 /* FastTensor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FastTensor.swift; sourceTree = "<group>"; };
@@ -938,20 +898,6 @@
 			path = Capture;
 			sourceTree = "<group>";
 		};
-		7C3D091350800256FC0D9D2D /* Anime4K */ = {
-			isa = PBXGroup;
-			children = (
-				34ED00A8E7B431CC7C17783F /* Anime4KError.swift */,
-				B41DD69242F7C65D4AB782FA /* Anime4KMetal4TensorBackend.swift */,
-				819B49996270BF09682927E3 /* Anime4KMetal4WeightInference.swift */,
-				8949A0CD18AB1FA0791C58F1 /* Anime4KPanelController.swift */,
-				CE3F74F05763817C92DCC9EB /* Anime4KPostProcessor.swift */,
-				2712C6C7F86CCD369DD145C1 /* Anime4KPreset.swift */,
-				E4716525D28FA388FEF88D18 /* Anime4KPresetID.swift */,
-			);
-			path = Anime4K;
-			sourceTree = "<group>";
-		};
 		7CB4F5C86BC1495BE5275A82 = {
 			isa = PBXGroup;
 			children = (
@@ -970,7 +916,6 @@
 		7EE2C29B40E79C338C723C7D /* Resources */ = {
 			isa = PBXGroup;
 			children = (
-				D4A37A507E897B57FF618C8A /* Anime4K */,
 				456F4BBE35E943EC333573B3 /* Metal */,
 				0521211C99B80587062F647F /* en.lproj */,
 				D4D6C81BBED338EBCDB0D564 /* zh-Hans.lproj */,
@@ -1107,7 +1052,6 @@
 		A60D976C4D0C48816BA9BAAF /* MacrifePlayer */ = {
 			isa = PBXGroup;
 			children = (
-				7C3D091350800256FC0D9D2D /* Anime4K */,
 				0E32020CF60D413EBEDBBD61 /* App */,
 				84E3848D9A7E55AB8EDF5DA5 /* Audio */,
 				6F52E9FB09769711F084874C /* Capture */,
@@ -1174,15 +1118,6 @@
 			path = FFmpegShim;
 			sourceTree = "<group>";
 		};
-		D4A37A507E897B57FF618C8A /* Anime4K */ = {
-			isa = PBXGroup;
-			children = (
-				E9009DC1F251BA3E017D5FB7 /* Metal4Weights */,
-				09889F67DD41F60375B6DA3E /* LICENSE */,
-			);
-			path = Anime4K;
-			sourceTree = "<group>";
-		};
 		D4D6C81BBED338EBCDB0D564 /* zh-Hans.lproj */ = {
 			isa = PBXGroup;
 			children = (
@@ -1210,25 +1145,6 @@
 				8B7ADA2278B5FE99C4723D3B /* TrackManager.swift */,
 			);
 			path = Media;
-			sourceTree = "<group>";
-		};
-		E9009DC1F251BA3E017D5FB7 /* Metal4Weights */ = {
-			isa = PBXGroup;
-			children = (
-				304C6133F6CFCA3B6E892907 /* Anime4K_Restore_CNN_M.json */,
-				69A6B463783D635CE1022CD5 /* Anime4K_Restore_CNN_M.weights */,
-				00E0BB4BCDBBDB6BB0120D5E /* Anime4K_Restore_CNN_S.json */,
-				7E1A013ED8580AA927DA1715 /* Anime4K_Restore_CNN_S.weights */,
-				004DEE93AA45D2310276798B /* Anime4K_Restore_CNN_Soft_M.json */,
-				169BE0524746A5AA8C923A9A /* Anime4K_Restore_CNN_Soft_M.weights */,
-				35C5C5C90FE92F074FC82296 /* Anime4K_Restore_CNN_Soft_S.json */,
-				9F5E15C62D1969A54CA7BFF1 /* Anime4K_Restore_CNN_Soft_S.weights */,
-				70DCD5E3B1B7592BBF83CA4D /* Anime4K_Restore_CNN_Soft_VL.json */,
-				9CE60F49474F3F5CE4262BD6 /* Anime4K_Restore_CNN_Soft_VL.weights */,
-				38E0AC5EAD9F79AD1FA93B79 /* Anime4K_Restore_CNN_VL.json */,
-				EC0C1778D95DA8E0736723F2 /* Anime4K_Restore_CNN_VL.weights */,
-			);
-			path = Metal4Weights;
 			sourceTree = "<group>";
 		};
 		F0220EF8F17ECEBD49AC2FAE /* Products */ = {
@@ -1314,19 +1230,6 @@
 				57EE5EFDCA9876CB0BC281CE /* rife_runtime.metallib in Resources */,
 				C61899549C1236300367A8D8 /* rife_runtime_macos150.metallib in Resources */,
 				604008C532AC2A3938F4DA9C /* rife_runtime_macos260.metallib in Resources */,
-				2161D91246276F6503C783FA /* LICENSE in Resources */,
-				F5B366A33E4C3070B2161815 /* Anime4K_Restore_CNN_M.json in Resources */,
-				6BD979D59C59E886D228348D /* Anime4K_Restore_CNN_M.weights in Resources */,
-				5767B2142B29D5EC0C96265E /* Anime4K_Restore_CNN_S.json in Resources */,
-				3C44C149E4116040AC3164B8 /* Anime4K_Restore_CNN_S.weights in Resources */,
-				7FDA8757A7A8C45CA2ABC3E0 /* Anime4K_Restore_CNN_Soft_M.json in Resources */,
-				5B21E29E2CC29BD8DC6ED63F /* Anime4K_Restore_CNN_Soft_M.weights in Resources */,
-				68B3193BDCB0B3288BC3DED2 /* Anime4K_Restore_CNN_Soft_S.json in Resources */,
-				B3C369EB1F7700CFD8F4D968 /* Anime4K_Restore_CNN_Soft_S.weights in Resources */,
-				A47348492390DF8E568183DE /* Anime4K_Restore_CNN_Soft_VL.json in Resources */,
-				9C52FE44AE2D33FEC0E36B7B /* Anime4K_Restore_CNN_Soft_VL.weights in Resources */,
-				69B27CD06121180FCFFBF7C2 /* Anime4K_Restore_CNN_VL.json in Resources */,
-				2289235C0FAFD81060C6E7D4 /* Anime4K_Restore_CNN_VL.weights in Resources */,
 				9E229003C39AFC96E4F6E84E /* Localizable.strings in Resources */,
 				F28B09B3F9814FD7B6CB6CCD /* Localizable.strings in Resources */,
 				894E506AC4F6A9D26C65A35B /* AppIcon.icns in Resources */,
@@ -1364,13 +1267,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				1C7BE05837FD102AF8D3DF54 /* Anime4KError.swift in Sources */,
-				B1D21BB95C65D2A9DB38721A /* Anime4KMetal4TensorBackend.swift in Sources */,
-				D906C2B10CB6C91A70DB08D7 /* Anime4KMetal4WeightInference.swift in Sources */,
-				0835A2EB964F7BF655AEE780 /* Anime4KPanelController.swift in Sources */,
-				78AFC4E28DE84F11DE177423 /* Anime4KPostProcessor.swift in Sources */,
-				1AE3AAA692EF887D6812FB60 /* Anime4KPreset.swift in Sources */,
-				A675856515B4A06BB2F618D8 /* Anime4KPresetID.swift in Sources */,
 				83C93BB8809CD3B9CDCD0306 /* Globals.swift in Sources */,
 				D306C55409259AE40F6CFAE6 /* main.swift in Sources */,
 				B5C3FA2CB38BE522FE6E17F0 /* AudioFrameReaderError.swift in Sources */,

@@ -18,27 +18,14 @@
 //  反射段（`__swift5_reflstr`）另外给出了它的**控件名与回调名**，逐个都用上了：
 //
 //      playButton  backButton  forwardButton  playlistButton  fullscreenButton
-//      rifeButton  metalFXButton  anime4KButton
+//      rifeButton  metalFXButton
 //      progressSlider  timeLabel  volumeIcon  volumeSlider
 //      decodePathPill  decodePathTitle  decodePathLabel
 //      blurView  overlayView
 //      onPlayPause  onSeek  onSeekRelative  onVolumeChanged  onTogglePlaylist
 //      onFullscreen  onToggleRIFE  onSelectRIFERateMode
-//      onSelectMetalFXTargetMode  onCycleMetalFXTarget  onSelectAnime4K
+//      onSelectMetalFXTargetMode  onCycleMetalFXTarget
 //      onDecodePathChanged  onNotice
-//
-//  也就是说这条控制条上有**四个档位按钮**（补帧 / MetalFX / Anime4K / 解码方式），
-//  这与 REBUILD-PLAN.md 里从截图读到的「三个『关闭』按钮」对上了 ——
-//  文案表里 `rife_off` / `metalfx_off` / `anime4k_off` 三条都是「XXX 关闭」，
-//  再加一个 `decode_hw` / `decode_sw` 的解码按钮。
-//
-//  ⚠️ 后端接入状态（Phase 2 只是 UI 面对齐，四个按钮的真实效果分属后续阶段）：
-//      · 补帧      → Phase 4（RIFE）
-//      · MetalFX   → Phase 5
-//      · Anime4K   → Phase 5
-//      · 解码方式  → 硬解（VideoToolbox）尚未实现，当前只有软解
-//    这四个的**状态、持久化、回显**在 Phase 2 是真的；点击后如果后端没接，
-//    会通过 onNotice 弹一条如实的状态提示，不会假装已经切过去了。
 
 import Foundation
 import AppKit
@@ -121,6 +108,98 @@ class OverlayPillButton: NSButton {
         } else {
             super.rightMouseDown(with: event)
         }
+    }
+}
+
+final class PlaybackActionButton: OverlayPillButton {
+    private let glyph = NSImageView()
+    private var rotationTimer: Timer?
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        setupGlyph()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        setupGlyph()
+    }
+
+    private func setupGlyph() {
+        title = ""
+        glyph.imageScaling = .scaleNone
+        glyph.contentTintColor = contentTintColor
+        glyph.wantsLayer = true
+        glyph.setAccessibilityElement(false)
+        addSubview(glyph)
+    }
+
+    override func layout() {
+        super.layout()
+        glyph.frame = bounds
+        setGlyphRotation(glyph.frameRotation)
+    }
+
+    override var isEnabled: Bool {
+        didSet {
+            glyph.isEnabled = isEnabled
+            if !isEnabled {
+                stopRotation()
+            }
+        }
+    }
+
+    // 图标区域也由按钮接收点击。
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        super.hitTest(point) == nil ? nil : self
+    }
+
+    func setSymbol(_ image: NSImage?, label: String) {
+        glyph.image = image
+        toolTip = label
+        setAccessibilityLabel(label)
+    }
+
+    func animateRotation(clockwise: Bool) {
+        guard isEnabled, window?.isVisible == true,
+              !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+
+        stopRotation()
+        // 这里按 NSImageView 绘制到屏幕上的方向取旋转符号。
+        let turn: CGFloat = clockwise ? 360 : -360
+        let startTime = CACurrentMediaTime()
+        let duration: CFTimeInterval = 0.30
+        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] timer in
+            MainActor.assumeIsolated {
+                guard let self else {
+                    timer.invalidate()
+                    return
+                }
+                let progress = (CACurrentMediaTime() - startTime) / duration
+                if progress >= 1 {
+                    self.stopRotation()
+                } else {
+                    self.setGlyphRotation(turn * progress * progress)
+                }
+            }
+        }
+        rotationTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    private func stopRotation() {
+        rotationTimer?.invalidate()
+        rotationTimer = nil
+        setGlyphRotation(0)
+    }
+
+    private func setGlyphRotation(_ angle: CGFloat) {
+        glyph.frameRotation = angle
+        let glyphCenter = glyph.convert(NSPoint(x: glyph.bounds.midX, y: glyph.bounds.midY), to: self)
+        glyph.setFrameOrigin(NSPoint(
+            x: glyph.frame.minX + bounds.midX - glyphCenter.x,
+            y: glyph.frame.minY + bounds.midY - glyphCenter.y
+        ))
     }
 }
 
@@ -229,7 +308,6 @@ final class ControlOverlayView: NSView {
     var onOpenRIFEConfig: (() -> Void)?
     var onSelectMetalFXTargetMode: ((MetalFXOption) -> Void)?
     var onCycleMetalFXTarget: (() -> Void)?
-    var onSelectAnime4K: ((Anime4KOption) -> Void)?
     var onDecodePathChanged: ((DecodeMode) -> Void)?
     /// 重新载入当前视频并恢复进度
     var onReload: (() -> Void)?
@@ -242,14 +320,13 @@ final class ControlOverlayView: NSView {
     private let overlayView = NSView()
 
     let playButton = PlaybackToggleButton()
-    let backButton = OverlayPillButton()
-    let forwardButton = OverlayPillButton()
-    let reloadButton = OverlayPillButton()
+    let backButton = PlaybackActionButton()
+    let forwardButton = PlaybackActionButton()
+    let reloadButton = PlaybackActionButton()
     let progressSlider = SeekSlider()
     let timeLabel = NSTextField(labelWithString: "--:-- / --:--")
     let rifeButton = OverlayPillButton()
     let metalFXButton = OverlayPillButton()
-    let anime4KButton = OverlayPillButton()
 
     /// 解码方式的显示容器：`decodePathTitle` 是固定的说明字，`decodePathLabel` 是当前值。
     let decodePathPill = NSView()
@@ -387,7 +464,7 @@ final class ControlOverlayView: NSView {
         ])
 
         for v in [playButton, backButton, forwardButton, reloadButton, progressSlider, timeLabel,
-                  rifeButton, metalFXButton, anime4KButton, decodePathPill,
+                  rifeButton, metalFXButton, decodePathPill,
                   volumeIcon, volumeSlider, playlistButton, fullscreenButton] {
             overlayView.addSubview(v)
         }
@@ -405,6 +482,11 @@ final class ControlOverlayView: NSView {
             (backButton,        "gobackward.5",      "后退 5 秒"),
             (forwardButton,     "goforward.5",       "前进 5 秒"),
             (reloadButton,      "arrow.clockwise",   "重新载入视频 (恢复当前进度)"),
+        ] {
+            button.setSymbol(Self.buttonSymbol(name, label: label), label: label)
+        }
+
+        for (button, name, label) in [
             (playlistButton,    "list.bullet",       L10n.t("playlist")),
             (fullscreenButton,  "arrow.up.left.and.arrow.down.right", "全屏"),
         ] {
@@ -415,13 +497,12 @@ final class ControlOverlayView: NSView {
 
         volumeIcon.image = NSImage(systemSymbolName: "speaker.wave.2.fill", accessibilityDescription: "音量")
 
-        // 四个档位按钮是文字胶囊，不是图标 —— 它们要显示当前档位（"补帧 OFF" 之类）。
-        for b in [rifeButton, metalFXButton, anime4KButton] {
+        // 补帧与 MetalFX 按钮是文字胶囊，不是图标 —— 它们要显示当前档位（"补帧 OFF" 之类）。
+        for b in [rifeButton, metalFXButton] {
             b.usesSymbolOnly = false
         }
         rifeButton.toolTip = "点击下拉快速切换：补帧 ON / 补帧 OFF / 60FPS / 120FPS"
-        metalFXButton.toolTip = "MetalFX 空间上采样（Phase 5 接入）"
-        anime4KButton.toolTip = "Anime4K 滤镜（Phase 5 接入）"
+        metalFXButton.toolTip = "MetalFX 空间上采样"
         decodePathPill.toolTip = "解码方式（硬解 / 软解）"
     }
 
@@ -473,8 +554,6 @@ final class ControlOverlayView: NSView {
         }
         metalFXButton.target = self
         metalFXButton.action = #selector(clickMetalFX(_:))
-        anime4KButton.target = self
-        anime4KButton.action = #selector(clickAnime4K(_:))
 
         // 解码胶囊点击 → 弹菜单（用按钮的点击手势不方便，直接用一个透明的按键覆盖）
         let decodeClick = NSClickGestureRecognizer(target: self, action: #selector(clickDecode(_:)))
@@ -517,10 +596,7 @@ final class ControlOverlayView: NSView {
             metalFXButton.leadingAnchor.constraint(equalTo: rifeButton.trailingAnchor, constant: 6),
             metalFXButton.widthAnchor.constraint(equalToConstant: 92),
 
-            anime4KButton.leadingAnchor.constraint(equalTo: metalFXButton.trailingAnchor, constant: 6),
-            anime4KButton.widthAnchor.constraint(equalToConstant: 92),
-
-            decodePathPill.leadingAnchor.constraint(equalTo: anime4KButton.trailingAnchor, constant: 6),
+            decodePathPill.leadingAnchor.constraint(equalTo: metalFXButton.trailingAnchor, constant: 6),
             decodePathPill.widthAnchor.constraint(equalToConstant: 52),
 
             volumeIcon.leadingAnchor.constraint(equalTo: decodePathPill.trailingAnchor, constant: 12),
@@ -539,7 +615,7 @@ final class ControlOverlayView: NSView {
         ]
 
         let iconButtons = [playButton, backButton, forwardButton, reloadButton, playlistButton, fullscreenButton]
-        let statusControls: [NSView] = [rifeButton, metalFXButton, anime4KButton, decodePathPill]
+        let statusControls: [NSView] = [rifeButton, metalFXButton, decodePathPill]
         for control in iconButtons + statusControls {
             constraints.append(control.centerYAnchor.constraint(equalTo: overlayView.centerYAnchor))
             constraints.append(control.heightAnchor.constraint(equalToConstant: Self.buttonHeight))
@@ -578,7 +654,7 @@ final class ControlOverlayView: NSView {
 
         // 档位按钮与音量滑块同样允许在极端窄窗口下被压缩（正常情况下用不到，
         // 但比让 Auto Layout 去打破一条**位置**约束要好 —— 那才会重叠）。
-        for b in [rifeButton, metalFXButton, anime4KButton] {
+        for b in [rifeButton, metalFXButton] {
             b.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
         }
 
@@ -711,7 +787,6 @@ final class ControlOverlayView: NSView {
         }
 
         metalFXButton.title = s.metalFX.barTitle
-        anime4KButton.title = s.anime4k.barTitle
 
         decodePathLabel.stringValue = s.decodeMode.title
 
@@ -732,7 +807,7 @@ final class ControlOverlayView: NSView {
     func setEnabled(_ enabled: Bool) {
         isEnabled = enabled
         for v in [playButton, backButton, forwardButton, reloadButton, rifeButton,
-                  metalFXButton, anime4KButton, volumeSlider, playlistButton, fullscreenButton] {
+                  metalFXButton, volumeSlider, playlistButton, fullscreenButton] {
             v.isEnabled = enabled
         }
         progressSlider.isEnabled = enabled && knownDuration > 0
@@ -763,10 +838,9 @@ final class ControlOverlayView: NSView {
 
         lines.append("ControlOverlayView: enabled=\(isEnabled) "
                      + "alpha=\(String(format: "%.2f", alphaValue))")
-        // 四个档位按钮 —— 验收关心的就是这四个的回显
+        // 补帧、MetalFX 和解码方式回显。
         button("rifeButton", rifeButton)
         button("metalFXButton", metalFXButton)
-        button("anime4KButton", anime4KButton)
         lines.append("  decodePathPill: \"\(decodePathTitle.stringValue) "
                      + "\(decodePathLabel.stringValue)\"")
         // 传输控件
@@ -808,7 +882,7 @@ final class ControlOverlayView: NSView {
             ("播放    ", playButton), ("后退    ", backButton), ("前进    ", forwardButton),
             ("重载    ", reloadButton),
             ("时间    ", timeLabel), ("进度条  ", progressSlider), ("补帧    ", rifeButton),
-            ("MetalFX ", metalFXButton), ("Anime4K ", anime4KButton),
+            ("MetalFX ", metalFXButton),
             ("解码胶囊", decodePathPill),
             ("音量图标", volumeIcon), ("音量条  ", volumeSlider),
             ("列表    ", playlistButton), ("全屏    ", fullscreenButton),
@@ -924,11 +998,20 @@ final class ControlOverlayView: NSView {
 
     @objc private func clickPlayPause(_ sender: Any?) { onPlayPause?() }
 
-    @objc private func clickBackward(_ sender: Any?) { onSeekRelative?(-5) }
+    @objc private func clickBackward(_ sender: Any?) {
+        backButton.animateRotation(clockwise: false)
+        onSeekRelative?(-5)
+    }
 
-    @objc private func clickForward(_ sender: Any?) { onSeekRelative?(5) }
+    @objc private func clickForward(_ sender: Any?) {
+        forwardButton.animateRotation(clockwise: true)
+        onSeekRelative?(5)
+    }
 
-    @objc private func clickReload(_ sender: Any?) { onReload?() }
+    @objc private func clickReload(_ sender: Any?) {
+        reloadButton.animateRotation(clockwise: true)
+        onReload?()
+    }
 
     @objc private func clickPlaylist(_ sender: Any?) { onTogglePlaylist?() }
 
@@ -1057,28 +1140,6 @@ final class ControlOverlayView: NSView {
         guard let raw = item.representedObject as? String,
               let option = MetalFXOption(rawValue: raw) else { return }
         onSelectMetalFXTargetMode?(option)
-    }
-
-    @objc private func clickAnime4K(_ sender: Any?) {
-        let menu = NSMenu()
-        for option in Anime4KOption.allCases {
-            let item = NSMenuItem(title: option == .off
-                                  ? L10n.t("anime4k_off_detail")   // "关闭 Anime4K"
-                                  : L10n.t("anime4k_panel_title"), // "Anime4K 滤镜"
-                                  action: #selector(selectAnime4KItem(_:)),
-                                  keyEquivalent: "")
-            item.target = self
-            item.representedObject = option.rawValue
-            item.state = (PlaybackSettings.shared.anime4k == option) ? .on : .off
-            menu.addItem(item)
-        }
-        popUp(menu, anchor: anime4KButton)
-    }
-
-    @objc private func selectAnime4KItem(_ item: NSMenuItem) {
-        guard let raw = item.representedObject as? String,
-              let option = Anime4KOption(rawValue: raw) else { return }
-        onSelectAnime4K?(option)
     }
 
     @objc private func clickDecode(_ sender: Any?) {

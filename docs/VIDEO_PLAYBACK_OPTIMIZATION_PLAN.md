@@ -8,7 +8,7 @@
 
 ## 当前播放路径与优先疑点
 
-`PlayerContainerView.open` → `PlaybackEngine.open` → `MediaFileSource` 解封装 → 音视频包队列。视频经 `VideoDecoder` 硬解或软解、可选反交错、文件输入队列、可选 HDR 映射，再直通或进入所选插帧后端。Core ML 分支还经过调度、并行推理和按序输出。成品帧进入有界队列，由音频主时钟或墙钟决定选帧，`VideoRenderView` 完成纹理映射、可选 Anime4K／MetalFX、字幕合成与呈现。音频经解码、重采样和 `AudioOutput` 排程，实际播放进度参与视频选帧。
+`PlayerContainerView.open` → `PlaybackEngine.open` → `MediaFileSource` 解封装 → 音视频包队列。视频经 `VideoDecoder` 硬解或软解、可选反交错、文件输入队列、可选 HDR 映射，再直通或进入所选插帧后端。Core ML 分支还经过调度、并行推理和按序输出。成品帧进入有界队列，由音频主时钟或墙钟决定选帧，`VideoRenderView` 完成纹理映射、可选 MetalFX、字幕合成与呈现。音频经解码、重采样和 `AudioOutput` 排程，实际播放进度参与视频选帧。
 
 | 优先关注 | 当前实现中的证据 | 实施前要回答的问题 |
 |---|---|---|

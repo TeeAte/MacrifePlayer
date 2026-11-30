@@ -216,7 +216,7 @@ enum VideoShaderLibrary {
         return float4(ycbcr_to_rgb(y, cb, cr, params), 1.0);
     }
 
-    // 通用 RGB 纹理展示片段着色器（用于 MetalFX / Anime4K 处理后的画面呈现）
+    // 通用 RGB 纹理展示片段着色器（用于 MetalFX 处理后的画面呈现）
     fragment float4 display_fragment(VideoVertexOut in [[stage_in]],
                                      texture2d<float> colorTexture [[texture(0)]])
     {
