@@ -57,6 +57,10 @@ __pycache__/
 *.dmg
 *.mp4
 
+# Local packaging commands
+/Pack.command
+/Ver Changing.command
+
 # IDE
 .idea/
 .vscode/
