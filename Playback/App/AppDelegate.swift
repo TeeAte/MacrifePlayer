@@ -55,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var aboutWindowController = AboutWindowController()
     private lazy var appSettingsWindowController = AppSettingsWindowController(
         onSubtitleSettingsChange: { [weak self] settings in self?.container?.updateSubtitleSettings(settings) },
+        onDanmakuAppearanceChange: { [weak self] appearance in self?.container?.updateDanmakuAppearance(appearance) },
         onOpenCaptureDevice: { [weak self] in self?.windowController?.openCaptureDeviceWithPanel() }
     )
 
@@ -68,6 +69,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // 菜单项需要被动态刷新，所以留住引用而不是每次去找
     private var recentMenu: NSMenu?
+    private var networkQualityMenuItem: NSMenuItem?
+    private var danmakuMenuItem: NSMenuItem?
     private var audioTrackMenu: NSMenu?
     private var subtitleTrackMenu: NSMenu?
     private var modelMenu: NSMenu?
@@ -777,9 +780,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.refreshAudioTrackMenu()
             self?.refreshSubtitleTrackMenu()
             self?.refreshRecentMenu()
+            self?.refreshNetworkQualityMenu()
+            self?.refreshDanmakuMenu()
             // dev：把「点菜单切轨 / 选外挂文件」变成「带参数启动」，见方法注释。
             self?.applySubtitleSelectionFromEnvironment()
             self?.applyAudioTrackSelectionFromEnvironment()
+        }
+        wc.container.onNetworkQualityChanged = { [weak self] in
+            self?.refreshNetworkQualityMenu()
+            self?.refreshDanmakuMenu()
+            self?.refreshAudioTrackMenu()
+            self?.refreshSubtitleTrackMenu()
         }
         wc.onPlaylistChanged = { [weak self] in
             self?.refreshRecentMenu()
@@ -798,6 +809,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         mainMenu.addItem(makeAppMenu())
         mainMenu.addItem(makeFileMenu())
+        mainMenu.addItem(makeEditMenu())
         mainMenu.addItem(makeAudioTrackMenu())
         mainMenu.addItem(makeSubtitleMenu())
         mainMenu.addItem(makeInputSettingsItem(.videoFile))
@@ -885,6 +897,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appSettingsWindowController.show(category: .subtitles)
     }
 
+    private func makeEditMenu() -> NSMenuItem {
+        let title = MPText.t("编辑", "Edit")
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        let menu = NSMenu(title: title)
+        item.submenu = menu
+
+        // Leave the targets unset so AppKit routes shortcuts to the active field editor.
+        menu.addItem(withTitle: MPText.t("剪切", "Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        menu.addItem(withTitle: MPText.t("复制", "Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        menu.addItem(withTitle: MPText.t("粘贴", "Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        menu.addItem(.separator())
+        menu.addItem(withTitle: MPText.t("全选", "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        return item
+    }
+
     private func makeFileMenu() -> NSMenuItem {
         let item = NSMenuItem()
         let menu = NSMenu(title: L10n.t("file"))
@@ -922,14 +949,69 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(recent)
 
         menu.addItem(.separator())
-        // 这三条的目标都在 Phase 5，但菜单项本身要在（「与截图一致」）
         add(L10n.t("open_capture_device_ellipsis"),
             #selector(openCaptureDeviceMenuAction(_:)), "", self)
         add(L10n.t("open_network_stream_ellipsis"),
             #selector(openNetworkStreamMenuAction(_:)), "", self)
+        let qualityTitle = MPText.t("清晰度", "Quality")
+        let qualityItem = NSMenuItem(title: qualityTitle, action: nil, keyEquivalent: "")
+        qualityItem.submenu = NSMenu(title: qualityTitle)
+        qualityItem.isHidden = true
+        menu.addItem(qualityItem)
+        networkQualityMenuItem = qualityItem
+        let danmakuItem = NSMenuItem(title: MPText.t("显示弹幕", "Show Danmaku"),
+                                     action: #selector(toggleDanmakuMenuAction(_:)), keyEquivalent: "")
+        danmakuItem.target = self
+        danmakuItem.isHidden = true
+        menu.addItem(danmakuItem)
+        danmakuMenuItem = danmakuItem
         add(L10n.t("open_window_capture_ellipsis"),
             #selector(openWindowCaptureMenuAction(_:)), "", self)
         return item
+    }
+
+    private func refreshDanmakuMenu() {
+        danmakuMenuItem?.isHidden = container?.hasDanmaku != true
+        danmakuMenuItem?.state = container?.showsDanmaku == true ? .on : .off
+    }
+
+    @objc private func toggleDanmakuMenuAction(_ sender: NSMenuItem) {
+        container?.toggleDanmaku()
+        refreshDanmakuMenu()
+    }
+
+    private func refreshNetworkQualityMenu() {
+        guard let item = networkQualityMenuItem, let menu = item.submenu else { return }
+        menu.removeAllItems()
+        guard let quality = container?.networkQuality else {
+            item.isHidden = true
+            return
+        }
+        item.isHidden = false
+        if quality.options.count < 2 {
+            let current = NSMenuItem(title: quality.active.title, action: nil, keyEquivalent: "")
+            current.state = .on
+            current.isEnabled = false
+            menu.addItem(current)
+            return
+        }
+        let autoLabel = quality.requested == NetworkMediaSession.automatic
+            ? MPText.t("自动（\(quality.active.title)）", "Automatic (\(quality.active.title))")
+            : MPText.t("自动", "Automatic")
+        let options = [NetworkMediaSession.Quality(id: NetworkMediaSession.automatic, title: autoLabel)] + quality.options
+        for option in options {
+            let choice = NSMenuItem(title: option.title, action: #selector(changeNetworkQualityMenuAction(_:)),
+                                    keyEquivalent: "")
+            choice.target = self
+            choice.representedObject = option.id
+            choice.state = option.id == quality.requested ? .on : .off
+            menu.addItem(choice)
+        }
+    }
+
+    @objc private func changeNetworkQualityMenuAction(_ sender: NSMenuItem) {
+        guard let quality = sender.representedObject as? String else { return }
+        container?.changeNetworkQuality(quality)
     }
 
     private func makeAudioTrackMenu() -> NSMenuItem {
@@ -1015,14 +1097,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         for url in recents {
-            let item = NSMenuItem(title: url.lastPathComponent,
+            let entry = PlaylistItem(url: url)
+            let item = NSMenuItem(title: url.isFileURL ? url.lastPathComponent : entry.title,
                                   action: #selector(openRecentVideoMenuAction(_:)),
                                   keyEquivalent: "")
             item.target = self
             item.representedObject = url
-            item.toolTip = url.path
-            // 文件被删了就别让点（点了也只是报错）
-            item.isEnabled = FileManager.default.fileExists(atPath: url.path)
+            item.toolTip = url.isFileURL ? url.path : url.absoluteString
+            item.isEnabled = !entry.isMissing
             menu.addItem(item)
         }
         menu.addItem(.separator())
@@ -1482,6 +1564,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         let hasVideo = container?.currentURL != nil || (container?.isCaptureMode ?? false)
         switch item.action {
+        case #selector(changeNetworkQualityMenuAction(_:)):
+            return container?.canChangeNetworkQuality == true
         case #selector(closeCurrentVideoMenuAction(_:)),
              #selector(reloadCurrentVideoMenuAction(_:)),
              #selector(savePlaylistMenuAction(_:)):
@@ -1586,7 +1670,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static func dump(_ menu: NSMenu, indent: Int) -> String {
         var out = ""
         let pad = String(repeating: "  ", count: indent)
-        for item in menu.items {
+        for item in menu.items where !item.isHidden {
             if item.isSeparatorItem { out += "\(pad)---\n"; continue }
             let mark = item.state == .on ? "✓" : " "
             let enabled = item.isEnabled ? "" : "  (禁用)"

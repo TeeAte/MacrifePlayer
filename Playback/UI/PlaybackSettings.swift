@@ -925,10 +925,10 @@ final class PlaybackSettings {
     var recentFiles: [URL] {
         get {
             let paths = defaults.stringArray(forKey: Key.recentFiles.rawValue) ?? []
-            return paths.map { URL(fileURLWithPath: $0) }
+            return paths.map { NetworkMediaSession.webURL($0) ?? URL(fileURLWithPath: $0) }
         }
         set {
-            let paths = newValue.map(\.path)
+            let paths = newValue.map { $0.isFileURL ? $0.path : $0.absoluteString }
             defaults.set(Array(paths.prefix(Self.recentLimit)), forKey: Key.recentFiles.rawValue)
             notify(.recentFiles)
         }
@@ -937,8 +937,9 @@ final class PlaybackSettings {
     /// 把一个文件提到「最近打开」最前面。重复的会先删掉再加，所以不会出现两条。
     /// 不存在的文件直接不记 —— 菜单里挂一条点不动的死链比不记更糟。
     func noteRecent(_ url: URL) {
-        guard FileManager.default.fileExists(atPath: url.path) else { return }
-        var list = recentFiles.filter { $0.path != url.path }
+        guard !PlaylistItem(url: url).isMissing else { return }
+        let identity = url.isFileURL ? url.standardizedFileURL : url
+        var list = recentFiles.filter { ($0.isFileURL ? $0.standardizedFileURL : $0) != identity }
         list.insert(url, at: 0)
         recentFiles = list
     }

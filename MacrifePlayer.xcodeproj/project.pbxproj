@@ -120,6 +120,7 @@
 		7164276379B736CE447C8077 /* libopus.0.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = BD6EC11C79CB30D8E24E95BC /* libopus.0.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		724B9C2CCE95032498AA4A68 /* FFmpegSoftwareVideoFrameReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81189AB5C66D80A3E380A0C9 /* FFmpegSoftwareVideoFrameReader.swift */; };
 		7506A8D0CD6A28DAECD56099 /* TrackInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5333314D025FF2072F6ABE2B /* TrackInfo.swift */; };
+		BA101100AA12000000000002 /* BilibiliDanmaku.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA101100AA12000000000001 /* BilibiliDanmaku.swift */; };
 		752ADAB241B16C28A02BD0C3 /* FFmpegVTVideoFrameReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = C74856222F557BD7B297CB38 /* FFmpegVTVideoFrameReader.swift */; };
 		75FB8B5B31B5E1CDEC9B28C3 /* SilentAudioFrameReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A114A43B0CA283DF32439885 /* SilentAudioFrameReader.swift */; };
 		76186FE09404D257B75C77DD /* FFmpegPacketAudioFrameReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A97588C5761B4856107CDF6 /* FFmpegPacketAudioFrameReader.swift */; };
@@ -215,6 +216,7 @@
 		C92C405BD05D1D8AD944FE9F /* PlaybackPowerAssertion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2735FDD8E77517302222C925 /* PlaybackPowerAssertion.swift */; };
 		CD1B89A64A906BBB8EEFC75B /* libogg.0.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 16911BE4AB1FECF98A8472BE /* libogg.0.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		CD271069648452456B28ADB9 /* PlayerContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27E691BEB3AAE7C458981765 /* PlayerContainerView.swift */; };
+		BA101100AA12000000000004 /* DanmakuOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA101100AA12000000000003 /* DanmakuOverlayView.swift */; };
 		CDDE5202ADA52F7C4E204D77 /* libX11.6.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 3894EB410CC5B5122540BEA9 /* libX11.6.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		CE8B8926435CB0608553A718 /* VideoRenderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 783AF0249D92E99278943B4D /* VideoRenderView.swift */; };
 		CEC15E076BEC056686500B35 /* SubtitlePNGExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54938635A5EC9E637EE6B63E /* SubtitlePNGExport.swift */; };
@@ -413,6 +415,7 @@
 		2735FDD8E77517302222C925 /* PlaybackPowerAssertion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackPowerAssertion.swift; sourceTree = "<group>"; };
 		27C577FCAC4CA7ACEC7A7C19 /* VideoPacketQueuePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoPacketQueuePolicy.swift; sourceTree = "<group>"; };
 		27E691BEB3AAE7C458981765 /* PlayerContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerContainerView.swift; sourceTree = "<group>"; };
+		BA101100AA12000000000003 /* DanmakuOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DanmakuOverlayView.swift; sourceTree = "<group>"; };
 		2997EAA4900F35B8182DE639 /* FrameInterpolationModelDescriptor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameInterpolationModelDescriptor.swift; sourceTree = "<group>"; };
 		2A1C917E0C0C0157D603F3F0 /* MetalKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MetalKit.framework; path = System/Library/Frameworks/MetalKit.framework; sourceTree = SDKROOT; };
 		2B10689844C6B184A8D109A2 /* MediaTracks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaTracks.swift; sourceTree = "<group>"; };
@@ -458,6 +461,7 @@
 		4E50E3FB311E27BE2C0CD3F9 /* RIFEHeavyNV12Kernels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RIFEHeavyNV12Kernels.swift; sourceTree = "<group>"; };
 		50BAC8391DF6607183B47293 /* ScreenCaptureSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCaptureSession.swift; sourceTree = "<group>"; };
 		5333314D025FF2072F6ABE2B /* TrackInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackInfo.swift; sourceTree = "<group>"; };
+		BA101100AA12000000000001 /* BilibiliDanmaku.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BilibiliDanmaku.swift; sourceTree = "<group>"; };
 		5490A58ABE49BA975FC6C685 /* NetworkStreamPanelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkStreamPanelController.swift; sourceTree = "<group>"; };
 		54938635A5EC9E637EE6B63E /* SubtitlePNGExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubtitlePNGExport.swift; sourceTree = "<group>"; };
 		54F959D1ED5DE26826882AEA /* PlaybackStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackStats.swift; sourceTree = "<group>"; };
@@ -809,6 +813,7 @@
 			isa = PBXGroup;
 			children = (
 				5333314D025FF2072F6ABE2B /* TrackInfo.swift */,
+				BA101100AA12000000000001 /* BilibiliDanmaku.swift */,
 			);
 			path = Media;
 			sourceTree = "<group>";
@@ -833,6 +838,7 @@
 				C858F0FAD9795EA62AFF215C /* L10n.swift */,
 				4BF8D25570F7E0EB6C4F5FCB /* PlaybackSettings.swift */,
 				27E691BEB3AAE7C458981765 /* PlayerContainerView.swift */,
+				BA101100AA12000000000003 /* DanmakuOverlayView.swift */,
 				C274E531AA6A4B485456E92F /* PlayerWindowController.swift */,
 				F38AED7C7F62E7AAD58C2B01 /* PlaylistItem.swift */,
 				D869BE10FB4DF672C6F4F95B /* PlaylistPanelView.swift */,
@@ -1392,6 +1398,7 @@
 				C0952FC5919B0429FE3AB9F6 /* FFmpegSupport.swift in Sources */,
 				96C29C383198F830AE9A8C9C /* FrameDumper.swift in Sources */,
 				7506A8D0CD6A28DAECD56099 /* TrackInfo.swift in Sources */,
+				BA101100AA12000000000002 /* BilibiliDanmaku.swift in Sources */,
 				E3EF1755901980B4F6AD4546 /* MediaDetail.swift in Sources */,
 				FACAC615C22F8CE1522C3186 /* MediaFileSource.swift in Sources */,
 				A1F4C1012D8C0101000000B0 /* BoundedQueue.swift in Sources */,
@@ -1419,6 +1426,7 @@
 				C17568563A906E8D7A700527 /* L10n.swift in Sources */,
 				4E9E989B637DEE2DD553C66E /* PlaybackSettings.swift in Sources */,
 				CD271069648452456B28ADB9 /* PlayerContainerView.swift in Sources */,
+				BA101100AA12000000000004 /* DanmakuOverlayView.swift in Sources */,
 				1A7DD7FBABE38678DA584683 /* PlayerWindowController.swift in Sources */,
 				AE8F87045B3E4244CFEC5638 /* PlaylistItem.swift in Sources */,
 				EE994336B75FF4B63B61A121 /* PlaylistPanelView.swift in Sources */,

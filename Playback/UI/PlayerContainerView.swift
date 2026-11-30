@@ -52,6 +52,7 @@ final class PlayerContainerView: NSView {
     var onNotice: ((String) -> Void)?
     var onPlaybackStateChanged: ((Bool) -> Void)?
     var onCurrentURLChanged: ((URL?) -> Void)?
+    var onNetworkQualityChanged: (() -> Void)?
     var onToggleFullscreenRequested: (() -> Void)?
     var onOpenInterpolationSettings: (() -> Void)?
 
@@ -64,6 +65,13 @@ final class PlayerContainerView: NSView {
     var playlistPanelView: PlaylistPanelView { playlistPanel }
 
     var currentURL: URL? { nil }
+    var networkQuality: NetworkMediaSession.QualityState? { nil }
+    var canChangeNetworkQuality: Bool { false }
+    var hasDanmaku: Bool { false }
+    var showsDanmaku: Bool { false }
+    func toggleDanmaku() {}
+    func updateDanmakuAppearance(_ appearance: DanmakuAppearance) {}
+    func changeNetworkQuality(_ quality: String) {}
     var isPlaying: Bool { false }
     var tracks: [TrackInfo] { [] }
     var audioTracks: [TrackInfo] { [] }
@@ -209,6 +217,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
     var onPlaybackStateChanged: ((Bool) -> Void)?
     /// 打开了新文件 / 关闭了文件。
     var onCurrentURLChanged: ((URL?) -> Void)?
+    var onNetworkQualityChanged: (() -> Void)?
     /// 用户点了全屏按钮。
     var onToggleFullscreenRequested: (() -> Void)?
     var onOpenInterpolationSettings: (() -> Void)?
@@ -217,6 +226,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
 
     private let engine = PlaybackEngine()
     private let renderView = VideoRenderView(frame: .zero)
+    private let danmakuOverlay = DanmakuOverlayView(frame: .zero)
     private let idleIconView = IdlePlayerIconView()
     let overlay = ControlOverlayView(frame: .zero)
     private let seekPreview = SeekPreviewView()
@@ -227,6 +237,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
     let statsPanel = StatsPanelView(frame: .zero)
 
     /// 媒体打开串行调度队列：确保拖拽打开、菜单打开与重载按序排队，杜绝并发执行 engine.open
+    private var mediaOpenCancellation: NetworkMediaSession.Cancellation?
     private let mediaOpenQueue = DispatchQueue(label: "com.macrife.mediaOpenQueue", qos: .userInitiated)
 
     // 反射池里的名字：containerView / overlayView 在 ControlOverlayView 内部，
@@ -318,6 +329,11 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
         }
         containerView.addSubview(renderView)
 
+        danmakuOverlay.translatesAutoresizingMaskIntoConstraints = false
+        danmakuOverlay.timeProvider = { [weak engine] in engine?.timelineTime }
+        danmakuOverlay.videoSizeProvider = { [weak engine] in engine?.videoSize ?? .zero }
+        containerView.addSubview(danmakuOverlay)
+
         idleIconView.translatesAutoresizingMaskIntoConstraints = false
         containerView.addSubview(idleIconView)
 
@@ -367,6 +383,11 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
             renderView.bottomAnchor.constraint(equalTo: containerView.bottomAnchor),
             renderView.leadingAnchor.constraint(equalTo: containerView.leadingAnchor),
             renderView.trailingAnchor.constraint(equalTo: containerView.trailingAnchor),
+
+            danmakuOverlay.topAnchor.constraint(equalTo: renderView.topAnchor),
+            danmakuOverlay.bottomAnchor.constraint(equalTo: renderView.bottomAnchor),
+            danmakuOverlay.leadingAnchor.constraint(equalTo: renderView.leadingAnchor),
+            danmakuOverlay.trailingAnchor.constraint(equalTo: renderView.trailingAnchor),
 
             idleIconView.centerXAnchor.constraint(equalTo: containerView.centerXAnchor),
             idleIconView.centerYAnchor.constraint(equalTo: containerView.centerYAnchor),
@@ -598,6 +619,19 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
     // MARK: - 对外只读状态
 
     var currentURL: URL? { engine.url }
+    var networkQuality: NetworkMediaSession.QualityState? { engine.networkQuality }
+    var canChangeNetworkQuality: Bool { !isReloadingPipeline }
+    var hasDanmaku: Bool { danmakuOverlay.source != nil }
+    var showsDanmaku: Bool { danmakuOverlay.isEnabled }
+    func toggleDanmaku() { if hasDanmaku { danmakuOverlay.toggle() } }
+    func updateDanmakuAppearance(_ appearance: DanmakuAppearance) {
+        danmakuOverlay.applyAppearance(appearance)
+    }
+
+    func changeNetworkQuality(_ quality: String) {
+        guard let networkQuality, networkQuality.requested != quality else { return }
+        reloadMedia(quality: quality)
+    }
     var isCaptureMode: Bool { engine.isCaptureMode }
 
     /// dev：采集链路的**实测**诊断（`MP_CAPTURE_GO` 用）。
@@ -759,13 +793,13 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
         var candidate: String? = (env?.isEmpty == false) ? env : nil
         if candidate == nil {
             candidate = CommandLine.arguments.dropFirst().first { argument in
-                !argument.hasPrefix("-")
-                    && Self.mediaExtensions.contains(
-                        (argument as NSString).pathExtension.lowercased())
+                NetworkMediaSession.webURL(argument) != nil
+                    || (!argument.hasPrefix("-") && Self.mediaExtensions.contains(
+                        (argument as NSString).pathExtension.lowercased()))
             }
         }
         guard let path = candidate else { return }
-        open(url: URL(fileURLWithPath: path))
+        open(url: NetworkMediaSession.webURL(path) ?? URL(fileURLWithPath: path))
     }
 
     /// 「文件 → 打开视频…」以及 ⌘O。走响应链，target 留空即可。
@@ -804,25 +838,32 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
 
     func open(url: URL) {
         let now = Date().timeIntervalSinceReferenceDate
-        if lastOpenRequestURL?.standardizedFileURL == url.standardizedFileURL,
+        let identity = url.isFileURL ? url.standardizedFileURL : url
+        if lastOpenRequestURL == identity,
            now - lastOpenRequestTime < 2.0 {
             FileHandle.standardError.write(Data(
                 "[PlayerContainer] 丢弃重复打开请求（2s 窗口内）: \(url.lastPathComponent)\n".utf8))
             return
         }
         FilePlaybackTrace.active?.record("open")
-        lastOpenRequestURL = url
+        lastOpenRequestURL = identity
         lastOpenRequestTime = now
+        mediaOpenCancellation?.cancel()
+        let cancellation = NetworkMediaSession.Cancellation()
+        mediaOpenCancellation = cancellation
+        let name = url.isFileURL ? url.lastPathComponent : PlaylistItem(url: url).title
         saveCurrentProgressIfNeeded()
         let isSwitchingMedia = (engine.url != nil)
         if engine.isPlaying {
             engine.pause()
         }
         isReloadingPipeline = false
+        danmakuOverlay.setSource(nil)
+        onNetworkQualityChanged?()
         setSeekPreviewSource(nil)
         let seekPreviewGeneration = seekThumbnails.generation
         idleIconView.isHidden = true
-        showStatusPill(isSwitchingMedia ? "正在重载并切换视频 \(url.lastPathComponent) …" : "正在打开 \(url.lastPathComponent) …", autoHideDelay: nil)
+        showStatusPill(isSwitchingMedia ? "正在重载并切换视频 \(name) …" : "正在打开 \(name) …", autoHideDelay: nil)
         renderView.clearFrame()
         overlay.setTime(current: 0, duration: 0)
         overlay.setPlaying(false)
@@ -832,13 +873,15 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
         mediaOpenQueue.async { [weak self] in
             guard let self else { return }
             do {
-                try self.engine.open(url: url)
-                let saved = PlaybackProgressManager.shared.progress(for: url.lastPathComponent)
+                try self.engine.open(url: url, cancellation: cancellation)
+                try cancellation.check()
+                let saved = PlaybackProgressManager.shared.progress(for: Self.progressKey(for: url))
                 let shouldResume = (saved != nil && saved! > 5.0 && (self.engine.duration <= 0 || saved! < self.engine.duration - 10.0))
                 if shouldResume, let resumeTime = saved {
                     self.engine.seek(to: resumeTime)
                 }
                 DispatchQueue.main.async {
+                    guard !cancellation.isCancelled else { return }
                     // ⚠️ noteRecent 必须在这里（主线程）调，不能在上面那行后面直接调。
                     //
                     // 踩过的坑（真崩溃，P0）：它内部会写 UserDefaults 并发
@@ -862,6 +905,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
                     self.updateInfoLabel()
                     let s = PlaybackSettings.shared
                     self.renderView.updatePreferredFPS(for: s.rifeRateMode, sourceFPS: self.engine.detail.video?.frameRate ?? 24)
+                    self.danmakuOverlay.setSource(self.engine.danmakuSource)
                     self.onCurrentURLChanged?(url)
                     self.onPlaybackStateChanged?(true)
                     self.applyVolumeFromSettings()
@@ -871,7 +915,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
                         let timeStr = PlaybackProgressManager.formatTime(resumeTime)
                         self.showStatusPill("已恢复上次播放进度 \(timeStr)", autoHideDelay: 2.5)
                     } else if isSwitchingMedia {
-                        self.showStatusPill("已自动重载并切换到：\(url.lastPathComponent)", autoHideDelay: 2.0)
+                        self.showStatusPill("已自动重载并切换到：\(name)", autoHideDelay: 2.0)
                     }
                     // 原版打开后会自动让控制条淡出，把画面让出来
                     self.showOverlay()
@@ -880,11 +924,17 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
                 }
             } catch {
                 DispatchQueue.main.async {
+                    guard !cancellation.isCancelled else { return }
+                    self.lastOpenRequestURL = nil
                     self.idleIconView.isHidden = false
                     self.overlay.setEnabled(false)
                     self.onCurrentURLChanged?(nil)
                     self.showStatusPill(error.localizedDescription, autoHideDelay: nil)
-                    self.presentError(error, url: url)
+                    if !self.requestBilibiliSignIn(for: error, cancellation: cancellation, retry: { [weak self] in
+                        self?.open(url: url)
+                    }) {
+                        self.presentError(error, url: url)
+                    }
                 }
             }
         }
@@ -892,6 +942,12 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
 
     func openCapture(videoDevice: AVCaptureDevice, audioDevice: AVCaptureDevice?,
                      format: AVCaptureDevice.Format?, fps: Double, frameDuration: CMTime?) {
+        mediaOpenCancellation?.cancel()
+        let cancellation = NetworkMediaSession.Cancellation()
+        mediaOpenCancellation = cancellation
+        lastOpenRequestURL = nil
+        danmakuOverlay.setSource(nil)
+        onNetworkQualityChanged?()
         setSeekPreviewSource(nil)
         idleIconView.isHidden = true
         showStatusPill("正在连接采集卡 \(videoDevice.localizedName) …", autoHideDelay: nil)
@@ -900,9 +956,11 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
         mediaOpenQueue.async { [weak self] in
             guard let self else { return }
             do {
+                try cancellation.check()
                 try self.engine.openCapture(videoDevice: videoDevice, audioDevice: audioDevice,
                                             format: format, fps: fps, frameDuration: frameDuration)
                 DispatchQueue.main.async {
+                    guard !cancellation.isCancelled else { return }
                     self.idleIconView.isHidden = true
                     self.hideStatusPill()
                     self.overlay.setEnabled(true)
@@ -910,6 +968,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
                     self.overlay.setTime(current: 0, duration: 0)
                     self.updateInfoLabel()
                     self.onPlaybackStateChanged?(true)
+                    self.onNetworkQualityChanged?()
                     self.resetStatsSampling()
                     self.showOverlay()
                     self.scheduleHideOverlay(delay: self.overlayHideDelay, hideCursorWhenDone: true)
@@ -921,6 +980,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
                 }
             } catch {
                 DispatchQueue.main.async {
+                    guard !cancellation.isCancelled else { return }
                     self.idleIconView.isHidden = false
                     self.overlay.setEnabled(false)
                     self.showStatusPill("采集卡启动失败: \(error.localizedDescription)", autoHideDelay: 3.0)
@@ -939,12 +999,18 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
     ///
     /// 退出真正需要的只有三件事：进度别丢、线程别留着、Metal 帧别挂着。
     func shutdownForTermination() {
+        mediaOpenCancellation?.cancel()
+        danmakuOverlay.setSource(nil)
         saveCurrentProgressIfNeeded()
         engine.shutdown()
         renderView.clearFrame()
     }
 
     func closeCurrent() {
+        mediaOpenCancellation?.cancel()
+        lastOpenRequestURL = nil
+        isReloadingPipeline = false
+        danmakuOverlay.setSource(nil)
         setSeekPreviewSource(nil)
         saveCurrentProgressIfNeeded()
         engine.shutdown()
@@ -963,7 +1029,8 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
     private func presentError(_ error: Error, url: URL) {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "无法打开 \(url.lastPathComponent)"
+        let name = url.isFileURL ? url.lastPathComponent : PlaylistItem(url: url).title
+        alert.messageText = "无法打开 \(name)"
         alert.informativeText = error.localizedDescription
         alert.addButton(withTitle: L10n.t("ok"))
         if let window {
@@ -990,6 +1057,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
         guard engine.url != nil else { return }
         let target = max(0, min(engine.duration > 0 ? engine.duration : seconds, seconds))
         engine.seek(to: target)
+        danmakuOverlay.resetPresentation()
         overlay.setTime(current: target, duration: engine.duration)
         saveCurrentProgressIfNeeded(overrideTime: target)
     }
@@ -1002,43 +1070,91 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
 
     // MARK: - 播放进度持久化
 
+    private static func progressKey(for url: URL) -> String {
+        url.isFileURL ? url.lastPathComponent : url.absoluteString
+    }
+
     private func saveCurrentProgressIfNeeded(overrideTime: Double? = nil) {
         guard let url = engine.url, !engine.isCaptureMode else { return }
         if engine.state == .ended {
-            PlaybackProgressManager.shared.clearProgress(for: url.lastPathComponent)
+            PlaybackProgressManager.shared.clearProgress(for: Self.progressKey(for: url))
             return
         }
         let time = overrideTime ?? engine.currentTime
         let duration = engine.duration
-        PlaybackProgressManager.shared.saveProgress(for: url.lastPathComponent, time: time, duration: duration)
+        PlaybackProgressManager.shared.saveProgress(for: Self.progressKey(for: url), time: time, duration: duration)
         lastProgressSaveTime = time
         lastProgressSaveWallClock = Date().timeIntervalSinceReferenceDate
     }
 
     /// 重新载入当前视频并恢复进度（对应重载按钮与 Cmd+R）
     func reloadCurrentMedia() {
-        guard engine.url != nil else { return }
-        guard !isReloadingPipeline else { return }
+        reloadMedia()
+    }
+
+    private func reloadMedia(quality: String? = nil, setting: PlaybackSettings.Key? = nil) {
+        guard engine.url != nil, !isReloadingPipeline else { return }
         isReloadingPipeline = true
-        showStatusPill("正在重新载入视频并恢复进度…", autoHideDelay: 2.0)
+        mediaOpenCancellation?.cancel()
+        let cancellation = NetworkMediaSession.Cancellation()
+        mediaOpenCancellation = cancellation
+        onNetworkQualityChanged?()
+        if let setting {
+            showStatusPill(MPText.t("正在就地应用：\(setting.humanTitle) …",
+                                    "Applying in place: \(setting.humanTitle) …"), autoHideDelay: 1.4)
+        } else {
+            let message = quality == nil
+                ? MPText.t("正在重新载入视频并恢复进度…", "Reloading video…")
+                : MPText.t("正在切换清晰度…", "Switching quality…")
+            showStatusPill(message, autoHideDelay: nil)
+        }
 
         mediaOpenQueue.async { [weak self] in
             guard let self else { return }
-            let ok = self.engine.reloadInPlace()
+            let result = Result { try self.engine.reloadInPlace(cancellation: cancellation, quality: quality) }
             DispatchQueue.main.async {
+                guard !cancellation.isCancelled else { return }
                 self.isReloadingPipeline = false
-                guard ok else {
-                    self.showStatusPill("重载视频失败", autoHideDelay: 2.0)
-                    return
+                self.onNetworkQualityChanged?()
+                switch result {
+                case .success(true):
+                    self.danmakuOverlay.setSource(self.engine.danmakuSource)
+                    self.resetStatsSampling()
+                    self.overlay.setPlaying(self.engine.isPlaying)
+                    self.overlay.setTime(current: self.engine.timelineTime ?? self.engine.currentTime,
+                                         duration: self.engine.duration)
+                    self.renderView.updatePreferredFPS(for: PlaybackSettings.shared.rifeRateMode,
+                                                       sourceFPS: self.engine.detail.video?.frameRate ?? 24)
+                    self.updateInfoLabel()
+                    if quality != nil, let active = self.engine.networkQuality?.active {
+                        self.showStatusPill(MPText.t("已切换到 \(active.title)", "Switched to \(active.title)"), autoHideDelay: 2.0)
+                    } else if let setting {
+                        self.showStatusPill(MPText.t("已就地生效：\(setting.humanTitle)",
+                                                     "Applied in place: \(setting.humanTitle)"), autoHideDelay: 2.0)
+                    } else {
+                        self.showStatusPill(MPText.t("已重新载入视频", "Video Reloaded"), autoHideDelay: 2.0)
+                    }
+                case .success(false):
+                    self.hideStatusPill()
+                case .failure(let error):
+                    self.showStatusPill(error.localizedDescription, autoHideDelay: 4.0)
+                    _ = self.requestBilibiliSignIn(for: error, cancellation: cancellation) { [weak self] in
+                        self?.reloadMedia(quality: quality, setting: setting)
+                    }
                 }
-                self.resetStatsSampling()
-                self.overlay.setPlaying(self.engine.isPlaying)
-                self.overlay.setTime(current: self.engine.currentTime,
-                                     duration: self.engine.duration)
-                self.updateInfoLabel()
-                self.showStatusPill("已重新载入视频 (恢复进度)", autoHideDelay: 2.0)
             }
         }
+    }
+
+    @MainActor
+    private func requestBilibiliSignIn(for error: Error, cancellation: NetworkMediaSession.Cancellation,
+                                      retry: @escaping () -> Void) -> Bool {
+        guard case .sessionExpired? = error as? NetworkMediaSession.NetworkError,
+              let window, window.attachedSheet == nil else { return false }
+        NetworkStreamPanelController.showLogin(parentWindow: window, expired: true) { signedIn in
+            if signedIn, !cancellation.isCancelled { retry() }
+        }
+        return true
     }
 
     func setVolume(_ v: Float) {
@@ -1169,31 +1285,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
     ///  2. **并发去重** —— 见 `isReloadingPipeline`。
     ///  3. **回到主线程收尾** —— 控制条与面板都是 AppKit 对象，只能在主线程碰。
     private func reloadPipeline(for key: PlaybackSettings.Key) {
-        // 没开文件时「影响管线」的设置也只是存了个档位，下次打开才生效 —— 不用重建。
-        guard engine.url != nil else { return }
-        guard !isReloadingPipeline else { return }
-        isReloadingPipeline = true
-        showStatusPill(MPText.t("正在就地应用：\(key.humanTitle) …",
-                                "Applying in place: \(key.humanTitle) …"),
-                       autoHideDelay: 1.4)
-
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            guard let self else { return }
-            let ok = self.engine.reloadInPlace()
-            DispatchQueue.main.async {
-                self.isReloadingPipeline = false
-                guard ok else { return }
-                // 计数器在新管线里从零开始，采样历史必须跟着清
-                self.resetStatsSampling()
-                self.overlay.setPlaying(self.engine.isPlaying)
-                self.overlay.setTime(current: self.engine.currentTime,
-                                     duration: self.engine.duration)
-                self.updateInfoLabel()
-                self.showStatusPill(MPText.t("已就地生效：\(key.humanTitle)（未重启 APP）",
-                                             "Applied in place: \(key.humanTitle) (no restart)"),
-                                    autoHideDelay: 2.0)
-            }
-        }
+        reloadMedia(setting: key)
     }
 
     // MARK: - 覆盖层与状态胶囊
@@ -1480,7 +1572,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
         if state == .paused {
             saveCurrentProgressIfNeeded()
         } else if state == .ended {
-            if let name = engine.url?.lastPathComponent {
+            if let name = engine.url.map(Self.progressKey) {
                 PlaybackProgressManager.shared.clearProgress(for: name)
             }
         }
@@ -1500,7 +1592,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
         // 节流写入播放进度：播放中每 3 秒且时间前进超 1 秒更新一次
         let now = Date().timeIntervalSinceReferenceDate
         if now - lastProgressSaveWallClock >= 3.0 && abs(time - lastProgressSaveTime) >= 1.0 {
-            if let name = engine.url?.lastPathComponent, !engine.isCaptureMode, engine.state == .playing {
+            if let name = engine.url.map(Self.progressKey), !engine.isCaptureMode, engine.state == .playing {
                 PlaybackProgressManager.shared.saveProgress(for: name, time: time, duration: duration)
                 lastProgressSaveTime = time
                 lastProgressSaveWallClock = now

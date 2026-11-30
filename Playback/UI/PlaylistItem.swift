@@ -24,25 +24,26 @@ struct PlaylistItem: Codable, Equatable {
 
     init(url: URL, title: String? = nil) {
         self.url = url
-        self.title = (title?.isEmpty == false)
-            ? title!
-            : url.deletingPathExtension().lastPathComponent
+        let name = url.isFileURL ? url.deletingPathExtension().lastPathComponent : url.lastPathComponent
+        self.title = (title?.isEmpty == false) ? title! : (name.isEmpty ? url.host ?? "" : name)
     }
 
     /// 文件是否还在。
     /// 不参与编码 —— 这是**当下**的事实，不是存盘时的状态。
     var isMissing: Bool {
-        !FileManager.default.fileExists(atPath: url.path)
+        url.isFileURL && !FileManager.default.fileExists(atPath: url.path)
     }
 
     /// 文件大小（字节）。取不到返回 0。
     var byteSize: Int64 {
+        guard url.isFileURL else { return 0 }
         let v = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize
         return Int64(v ?? 0)
     }
 
     /// 副标题：尺寸 + 路径。表里第二行显示它。
     var subtitle: String {
+        guard url.isFileURL else { return url.absoluteString }
         var parts: [String] = []
         if isMissing {
             parts.append("文件不存在")

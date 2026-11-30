@@ -60,6 +60,20 @@ final class PlaybackEngine {
     // MARK: 对外只读信息
 
     private(set) var url: URL?
+    private var _networkQuality: NetworkMediaSession.QualityState?
+    private var _danmakuSource: BilibiliDanmakuSource?
+    var danmakuSource: BilibiliDanmakuSource? {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return _danmakuSource
+    }
+
+    var networkQuality: NetworkMediaSession.QualityState? {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return _networkQuality
+    }
+
     private(set) var duration: Double = 0
     private(set) var videoSize: CGSize = .zero
     private(set) var sourceInfo: String = ""
@@ -523,10 +537,17 @@ final class PlaybackEngine {
 
     /// 打开媒体文件。会同步做完解封装/解码器初始化，并自动开始播放。
     /// 调用方应放在后台线程（内部有磁盘 I/O 与 FFmpeg 探测）。
-    func open(url: URL) throws {
+    func open(url: URL, cancellation: NetworkMediaSession.Cancellation? = nil) throws {
+        try open(url: url, quality: NetworkMediaSession.automatic, cancellation: cancellation, preparedSource: nil)
+    }
+
+    private func open(url: URL, quality: String, cancellation: NetworkMediaSession.Cancellation?,
+                      preparedSource: MediaFileSource?) throws {
         openLock.lock()
         defer { openLock.unlock() }
+        try cancellation?.check()
         shutdownPipeline()
+        self.url = nil
         PlaybackSettings.shared.selectInput(.videoFile)
 
         stateLock.lock()
@@ -560,7 +581,8 @@ final class PlaybackEngine {
         resetStats()
 
         FilePlaybackTrace.active?.record("probeStart")
-        let src = try MediaFileSource(url: url)
+        let src = try preparedSource ?? MediaFileSource.open(url: url, quality: quality, cancellation: cancellation)
+        try cancellation?.check()
         FilePlaybackTrace.active?.record("probeEnd")
         self.url = url
         self.source = src
@@ -580,6 +602,8 @@ final class PlaybackEngine {
         // 之后若做切轨/改参数，这份快照要跟着更新 —— 目前没有那些路径。
         stateLock.lock()
         self._detail = src.detail()
+        self._networkQuality = src.networkQuality
+        self._danmakuSource = src.danmakuSource
         stateLock.unlock()
 
         // Phase 3：字幕管线。必须在这里建 —— 此刻解封装线程还没起来（startThreads 在后面），
@@ -761,7 +785,10 @@ final class PlaybackEngine {
 
     /// 彻底停止并释放资源。会等待所有工作线程退出。
     func shutdown() {
+        openLock.lock()
+        defer { openLock.unlock() }
         shutdownPipeline()
+        url = nil
         setState(.idle)
     }
 
@@ -782,23 +809,18 @@ final class PlaybackEngine {
     ///
     /// - Returns: 是否真的重建了（没文件可重开时返回 false，调用方据此决定要不要提示）。
     @discardableResult
-    func reloadInPlace() -> Bool {
-        guard let target = url else { return false }
-
-        // 先把「现在放到哪了 / 是不是在播」记下来 —— open() 会把这两样都清掉。
-        let resumeAt = duration > 0 ? min(max(0, currentTime), duration) : currentTime
+    func reloadInPlace(cancellation: NetworkMediaSession.Cancellation? = nil,
+                       quality: String? = nil) throws -> Bool {
+        guard cancellation?.isCancelled != true, let target = url else { return false }
+        let requested = quality ?? networkQuality?.requested ?? NetworkMediaSession.automatic
+        // Resolve and open the new network source before closing the old one.
+        let prepared = target.isFileURL ? nil : try MediaFileSource.open(
+            url: target, quality: requested, cancellation: cancellation)
+        let position = timelineTime ?? currentTime
+        let resumeAt = duration > 0 ? min(max(0, position), duration) : (target.isFileURL ? position : 0)
         let wasPlaying = isPlaying
 
-        do {
-            try open(url: target)
-        } catch {
-            setState(.failed(error.localizedDescription))
-            return false
-        }
-
-        // open() 会把位置归零并自动开播，所以：
-        //   1. 位置恢复到重建前的地方（走正常的 seek 通路，解封装线程会处理）
-        //   2. 若重建前是暂停态，再按回去
+        try open(url: target, quality: requested, cancellation: cancellation, preparedSource: prepared)
         if resumeAt > 0.05 { seek(to: resumeAt) }
         if !wasPlaying { pause() }
         Self.log("热切换：已就地重建管线 — \(target.lastPathComponent)"
@@ -1073,6 +1095,7 @@ final class PlaybackEngine {
         generation &+= 1
         stateLock.unlock()
 
+        source?.interruptNetworkIO()
         clock.pause()
         frameLock.lock(); filePreview = nil; frameLock.unlock()
         captureSession?.stopRunning()
@@ -1122,6 +1145,7 @@ final class PlaybackEngine {
         if threadGroup.wait(timeout: .now() + 1.0) == .timedOut {
             FileHandle.standardError.write(
                 Data("[PlaybackEngine] 警告：工作线程未在 1s 内退出\n".utf8))
+            if let source, !source.url.isFileURL { threadGroup.wait() }
         }
 
         interpolationPipeline.close()
@@ -1149,6 +1173,8 @@ final class PlaybackEngine {
         tracks = []
         stateLock.lock()
         _detail = MediaDetail()
+        _networkQuality = nil
+        _danmakuSource = nil
         stateLock.unlock()
         resetStats()
         clock.audioTimeProvider = nil
@@ -1207,6 +1233,18 @@ final class PlaybackEngine {
         }
 
         if read == nil {
+            guard !isStopping else { return }
+            if let failure = src.networkReadFailure {
+                stateLock.lock()
+                eofReached = true
+                wantPlaying = false
+                stateLock.unlock()
+                audioOutput?.pause()
+                clock.pause()
+                setState(.failed(MPText.t("网络读取中断。\(failure.localizedDescription)",
+                                          "Network read interrupted. \(failure.localizedDescription)")))
+                return
+            }
             if !loggedEOF {
                 loggedEOF = true
                 Self.log("demux: av_read_frame 返回文件尾（累计读包 \(demuxReadCount)）")

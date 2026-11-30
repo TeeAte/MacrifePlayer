@@ -106,7 +106,7 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
         container.onToggleFullscreenRequested = { [weak self] in self?.toggleFullscreen() }
         container.onCurrentURLChanged = { [weak self] url in
             guard let self else { return }
-            self.window.title = url?.lastPathComponent ?? "Macrife Player"
+            self.window.title = url.map { $0.isFileURL ? $0.lastPathComponent : PlaylistItem(url: $0).title } ?? "Macrife Player"
             self.onCurrentChanged?(url)
         }
         container.onPlaybackStateChanged = { [weak self] _ in
@@ -147,7 +147,7 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
         var flat: [URL] = []
         for url in urls {
             var isDir: ObjCBool = false
-            if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue {
+            if url.isFileURL, FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue {
                 flat.append(contentsOf: Self.mediaFiles(in: url))
             } else {
                 flat.append(url)
@@ -159,7 +159,8 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
         currentPlaylistIndex = max(0, min(startIndex, playlistItems.count - 1))
 
         if appendToRecent {
-            PlaybackSettings.shared.noteRecent(flat[currentPlaylistIndex])
+            let url = flat[currentPlaylistIndex]
+            if url.isFileURL { PlaybackSettings.shared.noteRecent(url) }
         }
         pushPlaylistToContainer()
 
@@ -174,7 +175,7 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
         var flat: [URL] = []
         for url in urls {
             var isDir: ObjCBool = false
-            if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue {
+            if url.isFileURL, FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue {
                 flat.append(contentsOf: Self.mediaFiles(in: url))
             } else {
                 flat.append(url)
@@ -378,20 +379,17 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
     }
 
     func openNetworkStreamWithPanel() {
-        showStageNotice(L10n.t("network_panel_title"),
-                        detail: "网络流属 Phase 5。")
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            NetworkStreamPanelController.show(parentWindow: self.window) { [weak self] url in
+                self?.openVideo(url)
+            }
+        }
     }
 
     func openWindowCaptureWithPanel() {
         showStageNotice(L10n.t("window_capture_panel_title"),
                         detail: "窗口采集属 Phase 5。")
-    }
-
-    /// 观测到 `openNetworkStream(url:options:)`。参数类型 `NetworkStreamOptions`
-    /// 是骨架里已有的类型，签名照留，行为等 Phase 5。
-    func openNetworkStream(url: URL, options: NetworkStreamOptions) {
-        showStageNotice(L10n.t("network_panel_title"),
-                        detail: "网络流属 Phase 5。")
     }
 
     /// 观测到 `openWindowCapture(_:)`。同上。

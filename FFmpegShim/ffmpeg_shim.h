@@ -93,4 +93,6 @@
 #include "libswscale/swscale.h"
 #include "libswresample/swresample.h"
 
+static inline int mp_averror_eof(void) { return AVERROR_EOF; }
+
 #endif /* METALPLAYER_FFMPEG_SHIM_H */

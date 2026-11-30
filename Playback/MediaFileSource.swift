@@ -71,20 +71,100 @@ final class MediaFileSource {
     // MARK: - 内部
 
     private var ctx: UnsafeMutablePointer<AVFormatContext>?
+    private let networkIO: NetworkIO?
+    // Demuxers such as HLS/MPEG-TS can start at a nonzero timestamp.
+    private var networkStartTime: Int64 = 0
+    private(set) var networkReadFailure: FFmpegFailure?
+
+    private final class NetworkIO {
+        let stopped = NetworkMediaSession.Cancellation()
+        var opening: NetworkMediaSession.Cancellation?
+        var deadline = DispatchTime.distantFuture
+
+        var shouldInterrupt: Bool {
+            stopped.isCancelled || opening?.isCancelled == true || DispatchTime.now() >= deadline
+        }
+    }
+
+    func interruptNetworkIO() {
+        networkIO?.stopped.cancel()
+        separateAudio?.interruptNetworkIO()
+    }
+
+    private(set) var networkQuality: NetworkMediaSession.QualityState?
+    private(set) var danmakuSource: BilibiliDanmakuSource?
+    private var hlsStreams: Set<Int>?
+
+    static func open(url: URL, quality: String = NetworkMediaSession.automatic,
+                     cancellation: NetworkMediaSession.Cancellation?) throws -> MediaFileSource {
+        let resolution = try NetworkMediaSession.resolve(url, quality: quality, cancellation: cancellation)
+        var lastError: Error = SourceError.noPlayableStream
+        for input in resolution.inputs {
+            try cancellation?.check()
+            do {
+                let source = try MediaFileSource(url: url, input: input, quality: quality,
+                                                 availableQualities: resolution.qualities, cancellation: cancellation)
+                if let danmaku = resolution.danmaku {
+                    source.danmakuSource = .init(cid: danmaku.cid, referer: danmaku.referer,
+                                                 duration: danmaku.duration > 0 ? danmaku.duration : source.duration)
+                }
+                return source
+            } catch {
+                lastError = error
+            }
+        }
+        try cancellation?.check()
+        throw lastError
+    }
     /// 复用的读包容器：避免每帧 alloc/free。消费者负责 unref。
     private var readPacket: UnsafeMutablePointer<AVPacket>?
+    private var separateAudio: MediaFileSource?
+    private var pendingVideo: (index: Int, packet: UnsafeMutablePointer<AVPacket>)?
+    private var pendingAudio: (index: Int, packet: UnsafeMutablePointer<AVPacket>)?
+    private var splitVideoEOF = false
+    private var splitAudioEOF = false
 
     var hasVideo: Bool { videoStreamIndex >= 0 }
     var hasAudio: Bool { audioStreamIndex >= 0 }
 
     // MARK: - 打开
 
-    init(url: URL) throws {
+    init(url: URL, input: NetworkMediaSession.Input? = nil,
+         quality: String = NetworkMediaSession.automatic,
+         availableQualities: [NetworkMediaSession.Quality] = [],
+         cancellation: NetworkMediaSession.Cancellation? = nil) throws {
         FFmpegSupport.ensureReady()
         self.url = url
+        let address = input ?? NetworkMediaSession.Input(url: url)
+        let network = address.url.isFileURL ? nil : NetworkIO()
+        networkIO = network
 
         var fmt: UnsafeMutablePointer<AVFormatContext>?
-        let rc = url.path.withCString { avformat_open_input(&fmt, $0, nil, nil) }
+        var options: OpaquePointer?
+        defer { av_dict_free(&options) }
+        if let network {
+            guard let allocated = avformat_alloc_context() else { throw SourceError.outOfMemory }
+            fmt = allocated
+            network.opening = cancellation
+            network.deadline = .now() + 12
+            allocated.pointee.interrupt_callback = AVIOInterruptCB(callback: { opaque in
+                guard let opaque else { return 0 }
+                let state = Unmanaged<NetworkIO>.fromOpaque(opaque).takeUnretainedValue()
+                return state.shouldInterrupt ? 1 : 0
+            }, opaque: Unmanaged.passUnretained(network).toOpaque())
+            av_dict_set(&options, "protocol_whitelist", "http,https,tcp,tls,crypto", 0)
+            av_dict_set(&options, "rw_timeout", "8000000", 0)
+            av_dict_set(&options, "tls_verify", "1", 0)
+            av_dict_set(&options, "ca_file", "/etc/ssl/cert.pem", 0)
+            if let referer = address.referer { av_dict_set(&options, "referer", referer, 0) }
+            if let agent = address.userAgent { av_dict_set(&options, "user_agent", agent, 0) }
+        }
+        defer {
+            network?.opening = nil
+            network?.deadline = .distantFuture
+        }
+        let location = address.url.isFileURL ? address.url.path : address.url.absoluteString
+        let rc = location.withCString { avformat_open_input(&fmt, $0, nil, &options) }
         guard rc >= 0, let opened = fmt else {
             throw FFmpegFailure(stage: "avformat_open_input", code: rc)
         }
@@ -94,7 +174,12 @@ final class MediaFileSource {
         guard infoRC >= 0 else {
             var p: UnsafeMutablePointer<AVFormatContext>? = opened
             avformat_close_input(&p)
+            ctx = nil
             throw FFmpegFailure(stage: "avformat_find_stream_info", code: infoRC)
+        }
+
+        if network != nil, opened.pointee.start_time != Int64.min {
+            networkStartTime = opened.pointee.start_time
         }
 
         formatName = opened.pointee.iformat.flatMap { String(cString: $0.pointee.name) } ?? "?"
@@ -110,9 +195,23 @@ final class MediaFileSource {
         if audioStreamIndex < 0 { audioStreamIndex = -1 }
         if subtitleStreamIndex < 0 { subtitleStreamIndex = -1 }
 
+        if network != nil {
+            if formatName == "hls" {
+                try selectHLSVariant(in: opened, quality: quality)
+            } else {
+                if quality != NetworkMediaSession.automatic, address.quality?.id != quality {
+                    throw NetworkMediaSession.NetworkError.qualityUnavailable
+                }
+                if let selected = address.quality {
+                    networkQuality = .init(options: availableQualities, active: selected, requested: quality)
+                }
+            }
+        }
+
         guard hasVideo || hasAudio else {
             var p: UnsafeMutablePointer<AVFormatContext>? = opened
             avformat_close_input(&p)
+            ctx = nil
             throw SourceError.noPlayableStream
         }
 
@@ -136,7 +235,7 @@ final class MediaFileSource {
         // 关键的一次性探测：这个片源的样点时间戳到底是不是呈现序。
         // 只在「编码层声明了 B 帧延迟」时才有意义 —— 没有 B 帧时解码序 == 显示序，
         // pts == dts 是正常的，不该误判。
-        if let st = stream(videoStreamIndex) {
+        if url.isFileURL, let st = stream(videoStreamIndex) {
             videoTimestampsAreDecodeOrder = Self.probeDecodeOrderTimestamps(
                 url: url,
                 hasDecoderDelay: st.pointee.codecpar.pointee.video_delay > 0)
@@ -150,13 +249,29 @@ final class MediaFileSource {
         if readPacket == nil {
             var p: UnsafeMutablePointer<AVFormatContext>? = opened
             avformat_close_input(&p)
+            ctx = nil
             throw SourceError.outOfMemory
+        }
+        if network != nil, networkQuality == nil {
+            let title = videoHeight > 0 ? "\(videoHeight)p" : MPText.t("原始音频", "Original Audio")
+            networkQuality = .init(options: [], active: .init(id: "source", title: title), requested: quality)
+        }
+        if let audioURL = address.audioURL {
+            let audio = try MediaFileSource(url: url, input: .init(url: audioURL,
+                                                                  referer: address.referer,
+                                                                  userAgent: address.userAgent),
+                                            cancellation: cancellation)
+            guard hasVideo, audio.hasAudio else { throw SourceError.noPlayableStream }
+            attachAudio(audio)
         }
     }
 
     deinit { close() }
 
     func close() {
+        clearSplitPackets()
+        separateAudio?.close()
+        separateAudio = nil
         av_packet_free(&readPacket)
         readPacket = nil
         if ctx != nil { avformat_close_input(&ctx) }
@@ -221,9 +336,70 @@ final class MediaFileSource {
 
     // MARK: - 流访问
 
+    private func selectHLSVariant(in context: UnsafeMutablePointer<AVFormatContext>, quality: String) throws {
+        let variants = (0..<Int(context.pointee.nb_programs)).compactMap { index
+            -> (id: String, height: Int, bitrate: Int, video: Int, streams: [Int])? in
+            guard let program = context.pointee.programs[index],
+                  program.pointee.nb_stream_indexes > 0 else { return nil }
+            let streams = (0..<Int(program.pointee.nb_stream_indexes)).map { Int(program.pointee.stream_index[$0]) }
+            guard let video = streams.first(where: {
+                stream($0)?.pointee.codecpar.pointee.codec_type == AVMEDIA_TYPE_VIDEO
+            }), let parameters = stream(video)?.pointee.codecpar else { return nil }
+            let bitrate = av_dict_get(program.pointee.metadata, "variant_bitrate", nil, 0)
+                .flatMap { Int(String(cString: $0.pointee.value)) } ?? 0
+            return ("hls-\(program.pointee.id)", Int(parameters.pointee.height), bitrate, video, streams)
+        }.sorted { ($0.height, $0.bitrate) > ($1.height, $1.bitrate) }
+
+        let choices: [NetworkMediaSession.Quality] = variants.map { variant in
+            let size = variant.height > 0 ? "\(variant.height)p" : MPText.t("视频流", "Video Stream")
+            let duplicateHeight = variants.filter { $0.height == variant.height }.count > 1
+            let bitrate = variant.bitrate > 0 ? "\(variant.bitrate / 1000) kb/s" : variant.id
+            return .init(id: variant.id, title: duplicateHeight ? "\(size) · \(bitrate)" : size)
+        }
+        guard let selected = quality == NetworkMediaSession.automatic ? variants.first
+            : variants.first(where: { $0.id == quality }) else {
+            if quality != NetworkMediaSession.automatic { throw NetworkMediaSession.NetworkError.qualityUnavailable }
+            return
+        }
+        videoStreamIndex = selected.video
+        audioStreamIndex = preferredStream(in: selected.streams, type: AVMEDIA_TYPE_AUDIO)
+        subtitleStreamIndex = preferredStream(in: selected.streams, type: AVMEDIA_TYPE_SUBTITLE)
+        let activeStreams = Set(selected.streams)
+        for index in 0..<primaryStreamCount where !activeStreams.contains(index) {
+            stream(index)?.pointee.discard = AVDISCARD_ALL
+        }
+        hlsStreams = activeStreams
+        if let active = choices.first(where: { $0.id == selected.id }) {
+            networkQuality = .init(options: choices, active: active, requested: quality)
+        }
+    }
+
+    private func preferredStream(in indexes: [Int], type: AVMediaType) -> Int {
+        let matches = indexes.filter { stream($0)?.pointee.codecpar.pointee.codec_type == type }
+        return matches.first(where: {
+            ((stream($0)?.pointee.disposition ?? 0) & Self.dispositionDefault) != 0
+        }) ?? matches.first ?? -1
+    }
+
+    private var primaryStreamCount: Int { Int(ctx?.pointee.nb_streams ?? 0) }
+    private var streamCount: Int { primaryStreamCount + (separateAudio == nil ? 0 : 1) }
+
     private func stream(_ index: Int) -> UnsafeMutablePointer<AVStream>? {
-        guard index >= 0, let c = ctx, index < Int(c.pointee.nb_streams) else { return nil }
+        if index == primaryStreamCount, let separateAudio {
+            return separateAudio.stream(separateAudio.audioStreamIndex)
+        }
+        guard index >= 0, index < primaryStreamCount, let c = ctx,
+              hlsStreams?.contains(index) != false else { return nil }
         return c.pointee.streams[index]
+    }
+
+    private func attachAudio(_ audio: MediaFileSource) {
+        // Both Bilibili tracks use a common origin. Keep their relative timestamps.
+        networkStartTime = 0
+        audio.networkStartTime = 0
+        separateAudio = audio
+        _ = setAudioStream(primaryStreamCount)
+        formatName = "DASH"
     }
 
     func codecParameters(at index: Int) -> UnsafeMutablePointer<AVCodecParameters>? {
@@ -237,11 +413,11 @@ final class MediaFileSource {
     /// 线程约定与 `readNextPacket` 相同：**只允许解封装线程调用**。
     @discardableResult
     func setAudioStream(_ index: Int) -> Bool {
-        guard let c = ctx else {
+        guard ctx != nil else {
             audioStreamIndex = -1
             return false
         }
-        if index < 0 || index >= Int(c.pointee.nb_streams) {
+        if index < 0 || index >= streamCount {
             audioStreamIndex = -1
             return false
         }
@@ -271,8 +447,8 @@ final class MediaFileSource {
     /// 这不是形式上的要求 —— `readNextPacket` 的分流条件里就带着这个索引，
     /// 两个操作必须串行，否则会出现「读包线程拿着旧索引、切轨线程刚改过它」的窗口。
     func setSubtitleStream(_ index: Int) {
-        guard let c = ctx else { subtitleStreamIndex = -1; return }
-        subtitleStreamIndex = (index >= 0 && index < Int(c.pointee.nb_streams)) ? index : -1
+        guard ctx != nil else { subtitleStreamIndex = -1; return }
+        subtitleStreamIndex = (index >= 0 && index < streamCount) ? index : -1
     }
 
     /// 收集容器里的字体附件。
@@ -283,10 +459,10 @@ final class MediaFileSource {
     ///
     /// 与 `enumerateTracks()` 同一套约定：只允许解封装线程调用。
     func embeddedFonts() -> [SubtitleEmbeddedFont] {
-        guard let c = ctx else { return [] }
+        guard ctx != nil else { return [] }
         var out: [SubtitleEmbeddedFont] = []
 
-        for i in 0..<Int(c.pointee.nb_streams) {
+        for i in 0..<streamCount {
             guard let st = stream(i), let par = st.pointee.codecpar,
                   par.pointee.codec_type == AVMEDIA_TYPE_ATTACHMENT else { continue }
             guard let p = par.pointee.extradata, par.pointee.extradata_size > 0 else { continue }
@@ -337,10 +513,10 @@ final class MediaFileSource {
     /// 语言与标题来自容器元数据，用 `av_dict_get` 取 —— 这也是原版用到的 API
     /// （`av_dict_get` 在 `RECON-REPORT.md` 第 3 节的 66 个调用点清单里）。
     func enumerateTracks() -> [TrackInfo] {
-        guard let c = ctx else { return [] }
+        guard ctx != nil else { return [] }
         var out: [TrackInfo] = []
 
-        for i in 0..<Int(c.pointee.nb_streams) {
+        for i in 0..<streamCount {
             guard let st = stream(i), let par = st.pointee.codecpar else { continue }
 
             let kind: TrackInfo.Kind
@@ -389,21 +565,21 @@ final class MediaFileSource {
         var out = MediaDetail()
         guard let c = ctx else { return out }
 
-        out.container.fileName = url.lastPathComponent
+        out.container.fileName = url.lastPathComponent.isEmpty ? url.host ?? "" : url.lastPathComponent
         out.container.formatName = formatName
         if let fmt = c.pointee.iformat, let long = fmt.pointee.long_name {
             out.container.formatLongName = String(cString: long)
         }
         out.container.duration = duration
-        out.container.bitRate = c.pointee.bit_rate
+        out.container.bitRate = c.pointee.bit_rate + (separateAudio?.ctx?.pointee.bit_rate ?? 0)
 
-        if let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+        if url.isFileURL, let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
            let size = attrs[.size] as? NSNumber {
             out.container.fileSize = size.int64Value
         }
 
         var videoCount = 0, audioCount = 0, subtitleCount = 0
-        for i in 0..<Int(c.pointee.nb_streams) {
+        for i in 0..<streamCount {
             guard let st = stream(i), let par = st.pointee.codecpar else { continue }
             switch par.pointee.codec_type {
             case AVMEDIA_TYPE_VIDEO:    videoCount += 1
@@ -412,7 +588,7 @@ final class MediaFileSource {
             default:                    break
             }
         }
-        out.container.streamCount = Int(c.pointee.nb_streams)
+        out.container.streamCount = hlsStreams?.count ?? streamCount
         out.container.videoCount = videoCount
         out.container.audioCount = audioCount
         out.container.subtitleCount = subtitleCount
@@ -497,11 +673,76 @@ final class MediaFileSource {
 
     /// 读出下一个 AVPacket。调用方须在使用完后 `av_packet_unref`（或交给解码器消费）。
     func readNextPacket() -> (index: Int, packet: UnsafeMutablePointer<AVPacket>)? {
+        guard let separateAudio, audioStreamIndex == primaryStreamCount else {
+            if let video = pendingVideo {
+                pendingVideo = nil
+                return video
+            }
+            return readPrimaryPacket()
+        }
+
+        // Keep one packet per input and merge in decode time order. Each input
+        // owns its packet until we request its next packet.
+        if pendingVideo == nil, !splitVideoEOF {
+            pendingVideo = readPrimaryPacket()
+            splitVideoEOF = pendingVideo == nil
+            if networkReadFailure != nil, splitVideoEOF { return nil }
+        }
+        if pendingAudio == nil, !splitAudioEOF {
+            pendingAudio = separateAudio.readPrimaryPacket()
+            splitAudioEOF = pendingAudio == nil
+            if splitAudioEOF, let failure = separateAudio.networkReadFailure {
+                networkReadFailure = failure
+                return nil
+            }
+        }
+
+        if let video = pendingVideo,
+           pendingAudio.map({ packetTime(video.packet, videoTimeBase) <= packetTime($0.packet, audioTimeBase) })
+               ?? true {
+            pendingVideo = nil
+            return video
+        }
+        guard let audio = pendingAudio else { return nil }
+        pendingAudio = nil
+        return (audioStreamIndex, audio.packet)
+    }
+
+    private func packetTime(_ packet: UnsafeMutablePointer<AVPacket>, _ timeBase: AVRational) -> Double {
+        let timestamp = packet.pointee.dts == Int64.min ? packet.pointee.pts : packet.pointee.dts
+        return timestamp == Int64.min ? 0 : FFmpegSupport.seconds(timestamp, timeBase)
+    }
+
+    private func clearSplitPackets() {
+        pendingVideo = nil
+        pendingAudio = nil
+        splitVideoEOF = false
+        splitAudioEOF = false
+        networkReadFailure = nil
+    }
+
+    private func readPrimaryPacket() -> (index: Int, packet: UnsafeMutablePointer<AVPacket>)? {
         guard let c = ctx, let pkt = readPacket else { return nil }
+        networkIO?.deadline = .now() + 12
+        defer { networkIO?.deadline = .distantFuture }
         while true {
             av_packet_unref(pkt)
             let rc = av_read_frame(c, pkt)
-            if rc < 0 { return nil }                       // EOF / 错误：统一按结束处理
+            if rc < 0 {
+                if networkIO != nil {
+                    let ioError = c.pointee.pb?.pointee.error ?? 0
+                    let error = ioError < 0 ? ioError : rc
+                    networkReadFailure = error == mp_averror_eof()
+                        ? nil : FFmpegFailure(stage: "av_read_frame", code: error)
+                }
+                return nil
+            }
+            if networkStartTime != 0, let st = stream(Int(pkt.pointee.stream_index)) {
+                let offset = av_rescale_q(networkStartTime, AVRational(num: 1, den: AV_TIME_BASE),
+                                          st.pointee.time_base)
+                if pkt.pointee.pts != Int64.min { pkt.pointee.pts -= offset }
+                if pkt.pointee.dts != Int64.min { pkt.pointee.dts -= offset }
+            }
             if pkt.pointee.stream_index == Int32(videoStreamIndex) && videoStreamIndex >= 0 {
                 return (videoStreamIndex, pkt)
             }
@@ -533,15 +774,27 @@ final class MediaFileSource {
     /// - Returns: 生效那次调用的返回码（<0 表示两种策略都失败）。
     @discardableResult
     func seek(to seconds: Double) -> Int32 {
+        clearSplitPackets()
+        let result = seekPrimary(to: seconds)
+        guard result >= 0, let separateAudio, audioStreamIndex == primaryStreamCount else { return result }
+        let audioResult = separateAudio.seek(to: seconds)
+        if audioResult < 0 { lastSeekDescription = "DASH audio: " + separateAudio.lastSeekDescription }
+        return audioResult
+    }
+
+    private func seekPrimary(to seconds: Double) -> Int32 {
+        networkIO?.deadline = .now() + 12
+        defer { networkIO?.deadline = .distantFuture }
         guard let c = ctx else { lastSeekDescription = "无 context"; return -1 }
         let clamped = max(0, min(seconds, duration > 0 ? duration - 0.05 : seconds))
-        let ts = Int64((clamped * Double(AV_TIME_BASE)).rounded())
+        let ts = Int64((clamped * Double(AV_TIME_BASE)).rounded()) + networkStartTime
+        let minimumTimestamp: Int64 = networkIO == nil ? 0 : Int64.min
 
         // 优先按视频流索引寻址（MKV/MP4 的关键帧 Cues 索引通常挂在视频流上）
         if videoStreamIndex >= 0, let st = stream(videoStreamIndex) {
             let streamTS = av_rescale_q(ts, AVRational(num: 1, den: AV_TIME_BASE), st.pointee.time_base)
             // 策略 1：针对视频流调用 avformat_seek_file，限制上界 max_ts = streamTS 绝不越界
-            let rc1 = avformat_seek_file(c, Int32(videoStreamIndex), 0, streamTS, streamTS, 0)
+            let rc1 = avformat_seek_file(c, Int32(videoStreamIndex), minimumTimestamp, streamTS, streamTS, 0)
             if rc1 >= 0 {
                 if let pkt = readPacket { av_packet_unref(pkt) }
                 lastSeekDescription = "avformat_seek_file(video) → \(rc1)"
@@ -558,7 +811,7 @@ final class MediaFileSource {
         }
 
         // 策略 3：全局回落 avformat_seek_file (-1)，限制上界 max_ts = ts
-        let rc3 = avformat_seek_file(c, -1, 0, ts, ts, 0)
+        let rc3 = avformat_seek_file(c, -1, minimumTimestamp, ts, ts, 0)
         if rc3 >= 0 {
             if let pkt = readPacket { av_packet_unref(pkt) }
             lastSeekDescription = "avformat_seek_file(-1) → \(rc3)"

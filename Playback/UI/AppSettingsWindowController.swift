@@ -2,13 +2,14 @@ import AppKit
 import SwiftUI
 
 enum AppSettingsCategory: CaseIterable, Hashable, Identifiable {
-    case subtitles, video, captureCard
+    case subtitles, danmaku, video, captureCard
 
     var id: Self { self }
 
     var title: String {
         switch self {
         case .subtitles: return L10n.t("subtitles")
+        case .danmaku: return MPText.t("弹幕", "Danmaku")
         case .video: return MPText.t("视频", "Video")
         case .captureCard: return MPText.t("采集卡", "Capture Card")
         }
@@ -17,6 +18,7 @@ enum AppSettingsCategory: CaseIterable, Hashable, Identifiable {
     var icon: String {
         switch self {
         case .subtitles: return "captions.bubble"
+        case .danmaku: return "text.bubble"
         case .video: return "film"
         case .captureCard: return "video"
         }
@@ -31,8 +33,10 @@ final class AppSettingsWindowController: NSWindowController {
     private let navigation = AppSettingsNavigation()
 
     init(onSubtitleSettingsChange: @escaping (SubtitleSettings) -> Void,
+         onDanmakuAppearanceChange: @escaping (DanmakuAppearance) -> Void,
          onOpenCaptureDevice: @escaping () -> Void) {
         let view = AppSettingsView(navigation: navigation, onSubtitleSettingsChange: onSubtitleSettingsChange,
+                                   onDanmakuAppearanceChange: onDanmakuAppearanceChange,
                                    onOpenCaptureDevice: onOpenCaptureDevice)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 720, height: 610),
                               styleMask: [.titled, .closable, .resizable],
@@ -60,7 +64,9 @@ private struct AppSettingsView: View {
     @Environment(\.colorScheme) private var colorScheme
     @FocusState private var focusedCategory: AppSettingsCategory?
     @State private var subtitles = SubtitleSettings.load()
+    @State private var danmaku = DanmakuAppearance.load()
     let onSubtitleSettingsChange: (SubtitleSettings) -> Void
+    let onDanmakuAppearanceChange: (DanmakuAppearance) -> Void
     let onOpenCaptureDevice: () -> Void
 
     private var categorySwitchAnimation: Animation? {
@@ -87,6 +93,10 @@ private struct AppSettingsView: View {
         .onChange(of: subtitles) { _, settings in
             settings.save()
             onSubtitleSettingsChange(settings)
+        }
+        .onChange(of: danmaku) { _, appearance in
+            appearance.save()
+            onDanmakuAppearanceChange(appearance)
         }
     }
 
@@ -169,6 +179,8 @@ private struct AppSettingsView: View {
         switch category {
         case .subtitles:
             SubtitleSettingsView(settings: $subtitles)
+        case .danmaku:
+            DanmakuSettingsView(appearance: $danmaku)
         case .video, .captureCard:
             PlaybackProfileSettingsView(input: category == .video ? .videoFile : .captureCard,
                                         onOpenCaptureDevice: onOpenCaptureDevice)
@@ -409,29 +421,82 @@ private struct SubtitleSettingsView: View {
         return "\(sign)\(abs(offset)) ms"
     }
 
-    private func slider(_ title: String, value: Binding<Int>, range: ClosedRange<Int>,
-                        step: Double = 1, readout: String) -> some View {
-        let selection = steppedSliderValue(value, step: step)
-        let bounds = Double(range.lowerBound)...Double(range.upperBound)
-        return LabeledContent(title) {
-            HStack(spacing: 12) {
-                Slider(value: selection, in: bounds, step: step)
-                    .accessibilityLabel(title)
-                    .accessibilityValue(readout)
-                Text(readout)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .frame(width: 73, alignment: .trailing)
-                    .accessibilityHidden(true)
-            }
-            .frame(maxWidth: 260)
+}
+
+private func slider(_ title: String, value: Binding<Int>, range: ClosedRange<Int>,
+                    step: Double = 1, readout: String) -> some View {
+    let selection = steppedSliderValue(value, step: step)
+    let bounds = Double(range.lowerBound)...Double(range.upperBound)
+    return LabeledContent(title) {
+        HStack(spacing: 12) {
+            Slider(value: selection, in: bounds, step: step)
+                .accessibilityLabel(title)
+                .accessibilityValue(readout)
+            Text(readout)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(width: 73, alignment: .trailing)
+                .accessibilityHidden(true)
         }
+        .frame(maxWidth: 260)
+    }
+}
+
+private func steppedSliderValue(_ value: Binding<Int>, step: Double) -> Binding<Double> {
+    Binding(get: { Double(value.wrappedValue) }, set: {
+        value.wrappedValue = Int(($0 / step).rounded() * step)
+    })
+}
+
+private struct DanmakuSettingsView: View {
+    @Binding var appearance: DanmakuAppearance
+
+    var body: some View {
+        Form {
+            Section {
+                preview
+                Picker(MPText.t("字体", "Font"), selection: $appearance.typeface) {
+                    ForEach(DanmakuAppearance.Typeface.allCases, id: \.self) { font in
+                        Text(font.title).tag(font)
+                    }
+                }
+                slider(MPText.t("字号", "Text Size"), value: $appearance.sizePercent,
+                       range: DanmakuAppearance.sizeRange, step: 5, readout: "\(appearance.sizePercent)%")
+                slider(MPText.t("不透明度", "Opacity"), value: $appearance.opacityPercent,
+                       range: DanmakuAppearance.opacityRange, step: 5, readout: "\(appearance.opacityPercent)%")
+            } header: {
+                Text(MPText.t("文字样式", "Text Appearance"))
+            }
+
+            Section {
+                slider(MPText.t("滚动速度", "Scroll Speed"), value: $appearance.speedPercent,
+                       range: DanmakuAppearance.speedRange, step: 5, readout: "\(appearance.speedPercent)%")
+                Picker(MPText.t("滚动和顶部弹幕区域", "Scrolling and Top Area"), selection: $appearance.area) {
+                    ForEach(DanmakuAppearance.Area.allCases, id: \.self) { area in
+                        Text(area.title).tag(area)
+                    }
+                }
+                Button(MPText.t("恢复默认", "Restore Defaults")) { appearance = DanmakuAppearance() }
+                    .disabled(appearance == DanmakuAppearance())
+            } header: {
+                Text(MPText.t("播放", "Playback"))
+            }
+        }
+        .formStyle(.grouped)
     }
 
-    private func steppedSliderValue(_ value: Binding<Int>, step: Double) -> Binding<Double> {
-        Binding(get: { Double(value.wrappedValue) }, set: {
-            value.wrappedValue = Int(($0 / step).rounded() * step)
-        })
+    private var preview: some View {
+        let size = CGFloat(22 * appearance.sizePercent) / 100
+        let font = appearance.typeface.font(size: size)
+        return Text(MPText.t("这是一条弹幕", "A danmaku comment"))
+            .font(.custom(font.fontName, size: size))
+            .foregroundStyle(.white)
+            .shadow(color: .black, radius: 1.5)
+            .opacity(Double(appearance.opacityPercent) / 100)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, minHeight: 58)
+            .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 8))
+            .accessibilityLabel(MPText.t("弹幕样式预览", "Danmaku appearance preview"))
     }
 }
 

@@ -23,17 +23,9 @@
 
 输入缩小/转 RGB、VT 光流、源尺寸合成串入同一个 Metal command buffer，最后只等待一次；YUVS 预转换沿用现有转换器。复用双向流缓冲，保持现有采集有界队列与视频缓冲规则，不新增前瞻帧。
 
-## 验证
+## 验证记录
 
-```sh
-sh Tests/run-vt-optical-flow-tests.sh output/capture-text-live-20261117/player-source
-sh Tests/run-vt-optical-flow-tests.sh --replay-only output/capture-text-live-20261117/player-source
-sh Tests/run-interpolation-settings-tests.sh
-```
-
-GPU/VT 测试须在允许 IOSurface、Metal 与系统模型服务的进程环境运行。
-
-测试覆盖双向光流符号、XY 单位、填充映射、解析光流合成、零光流下全/限制范围亮度及色度逐像素一致、实际 VT 低档静态细节、运动中点、独立历史、时间戳间断、2X 限制、YUVS 原帧不变，以及 1440p/4K 输出几何。测试生成的 2K/4K 缓冲不能证明某张采集卡支持该输入模式。
+当时的测试覆盖双向光流符号、XY 单位、填充映射、解析光流合成、零光流下全/限制范围亮度及色度逐像素一致、实际 VT 低档静态细节、运动中点、独立历史、时间戳间断、2X 限制、YUVS 原帧不变，以及 1440p/4K 输出几何。测试生成的 2K/4K 缓冲不能证明某张采集卡支持该输入模式。
 
 保存的 16 张真实 1080p 采集帧用于回放，静态边缘 MAE 以相邻源帧均值为参考，只统计相邻亮度差≤2 且边缘对比≥24 的位置；不是感知质量分数，也不是中间帧真值。每对耗时包含输入准备/光流/原尺寸合成，排除模型创建与前几对预热，不能当作端到端延迟或稳定输出帧率。
 
