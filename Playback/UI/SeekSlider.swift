@@ -1,117 +1,298 @@
-//  SeekSlider.swift
-//  MetalPlayer 重建工程 —— 进度条（Phase 2）
-//
-//  原版骨架观测到的成员：`var doubleValue: Double`（继承自 NSSlider）
-//  与 `func mouseDown(with: NSEvent)`。
-//  反射段另外给出了这三个回调名，说明拖动被拆成了三段：
-//      onBeginTracking        按下
-//      onPreviewValueChanged  拖动中（限流）
-//      onEndTracking          松手
-//
-//  为什么要拆三段，而不是直接用 NSSlider 的 target/action：
-//  NSSlider 在拖动时会**连发几十次** action。每次真的去 seek 的话，
-//  解封装线程会被打爆 —— 这在 Phase 1 实测过（拖动进度条时管线卡死）。
-//  所以策略是：拖动中只做**限流预览**（默认 0.12s 一次），松手时才精确定位。
-//
-//  限流逻辑放在这个类里、而不是调用方，是因为反射段把 `onPreviewValueChanged`
-//  记在了 SeekSlider 自己身上 —— 原版就是这么分的。
-
-import Foundation
 import AppKit
 
+/// Draws only the track while retaining NSSlider's keyboard and accessibility actions.
+private final class SeekPillCell: NSSliderCell {
+    override func draw(withFrame frame: NSRect, in controlView: NSView) {
+        let track = NSBezierPath(roundedRect: frame, xRadius: 6, yRadius: 6)
+        NSColor(white: 1, alpha: 0.16).setFill()
+        track.fill()
+
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        track.addClip()
+        NSColor(white: 1, alpha: isEnabled ? 1 : 0.45).setFill()
+        NSBezierPath.fill(NSRect(x: frame.minX, y: frame.minY,
+                                width: frame.width * doubleValue, height: frame.height))
+    }
+}
+
 final class SeekSlider: NSSlider {
+    override class var cellClass: AnyClass? {
+        get { SeekPillCell.self }
+        set { super.cellClass = newValue }
+    }
 
-    /// 按下。调用方一般用它把「正在拖动」标记置位，从而不去覆盖滑块位置。
-    var onBeginTracking: (() -> Void)?
-
-    /// 拖动中的限流回调，参数是归一化位置 0...1。
     var onPreviewValueChanged: ((Double) -> Void)?
-
-    /// 松手，参数是最终位置 0...1。调用方在这里做精确定位。
     var onEndTracking: ((Double) -> Void)?
-
-    /// 拖动中的限流间隔（秒）。
-    var previewThrottle: TimeInterval = 0.12
-
-    /// 是否正在被拖动。调用方靠它决定「要不要用引擎时间回写滑块位置」。
+    var onHoverChanged: ((Double?) -> Void)?
     private(set) var isScrubbing = false
-
     private var lastPreviewAt: TimeInterval = 0
-
-    // MARK: - 构造
+    private var hoverArea: NSTrackingArea?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        commonSetup()
+        setup()
     }
 
     required init?(coder: NSCoder) {
         super.init(coder: coder)
-        commonSetup()
+        setup()
     }
 
-    private func commonSetup() {
-        // ⚠️ 这一行是「底部控制条整体错位」的根因，删掉会复发。
-        //
-        // 它原来是**漏的**。于是这个滑块带着一套 **required** 的 autoresizing
-        // 约束进了布局引擎（实测 `--dump-frames` 摊出来的原文）：
-        //     NSAutoresizingMaskLayoutConstraint  SeekSlider.minX   == 0
-        //     NSAutoresizingMaskLayoutConstraint  SeekSlider.width  == 0
-        //     NSAutoresizingMaskLayoutConstraint  SeekSlider.minY   == 0
-        //     NSAutoresizingMaskLayoutConstraint  SeekSlider.height == 0
-        // 这套「零尺寸 + 原点在 0」的硬约束和 ControlOverlayView 里那条链
-        //（`时间`-(6)-`进度条`-(12)-`补帧`-…-`全屏`）直接打架，横向系统变成**无解**，
-        // Auto Layout 只能放弃一批 required 约束，表现是一整条控制条全线错位：
-        //     · 进度条塌成 0x0；
-        //     · 时间标签被顶到 x = -8；
-        //     · 播放 / 后退 / 前进的宽高约束（28×24 / 26×24）被打破，缩成 11 / 14 / 14；
-        //     · 解码胶囊失去约束，撑成 1022pt 的巨型条，压住左边的播放按钮 ——
-        //       用户看到的就是「播放暂停按钮和底部 UI 重叠在一起」。
-        //
-        // 教训：**只要一个视图还是 `translatesAutoresizingMaskIntoConstraints = true`，
-        // 它在 Auto Layout 里就同时背着一套零尺寸的硬约束。** 而这类冲突
-        // 在 stderr 里**不一定**打印 "Unable to simultaneously satisfy constraints"，
-        // 想定位只能把 frame 与约束对象一起摊开看。
-        //
-        // 放在 `commonSetup` 而不是调用方：这是这个类自身的性质，
-        // 任何地方用到它都不该再踩一次。
+    private func setup() {
         translatesAutoresizingMaskIntoConstraints = false
-
         minValue = 0
         maxValue = 1
         doubleValue = 0
         isContinuous = true
-        controlSize = .small
-        // 自己是自己的 target：拖动期间的 action 走下面那个方法，
-        // 由它决定「这次到底算预览还是算松手」。
+        setAccessibilityLabel(MPText.t("播放进度", "Playback Position"))
         target = self
-        action = #selector(handleAction)
+        action = #selector(commitValue)
     }
 
-    // MARK: - 拖动
+    override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsets() }
+    override func alignmentRect(forFrame frame: NSRect) -> NSRect { frame }
+    override func frame(forAlignmentRect alignmentRect: NSRect) -> NSRect { alignmentRect }
 
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let hoverArea { removeTrackingArea(hoverArea) }
+        let area = NSTrackingArea(rect: .zero,
+                                  options: [.mouseEnteredAndExited, .mouseMoved, .activeInKeyWindow, .inVisibleRect],
+                                  owner: self, userInfo: nil)
+        hoverArea = area
+        addTrackingArea(area)
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        updateHover(with: event)
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        updateHover(with: event)
+        super.mouseMoved(with: event)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        onHoverChanged?(nil)
+    }
+
+    private func value(at position: NSPoint) -> Double {
+        guard bounds.width > 0 else { return 0 }
+        return max(0, min(1, (position.x - bounds.minX) / bounds.width))
+    }
+
+    private func updateHover(with event: NSEvent) {
+        let position = convert(event.locationInWindow, from: nil)
+        onHoverChanged?(isEnabled && bounds.contains(position) ? value(at: position) : nil)
+    }
+
+    // Track the same full width we draw so clicking, dragging, and hovering agree.
     override func mouseDown(with event: NSEvent) {
+        guard isEnabled, let window else { return }
+        window.makeFirstResponder(self)
         isScrubbing = true
         lastPreviewAt = 0
-        onBeginTracking?()
-        // super 会一直阻塞到鼠标抬起（内部跑 tracking loop）。
-        // 不要把它放进条件里 —— 提前返回会让拖动提前结束。
-        super.mouseDown(with: event)
+        trackValue(with: event)
+        while let next = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp],
+                                          until: .distantFuture, inMode: .eventTracking, dequeue: true) {
+            trackValue(with: next)
+            if next.type == .leftMouseUp { break }
+        }
         isScrubbing = false
-        onEndTracking?(doubleValue)
+        commitValue()
     }
 
-    /// 点击轨道直接跳（不经过拖动）。
-    /// `mouseDown` 的 tracking loop 也会走这里，所以用 `isScrubbing` 区分。
-    @objc private func handleAction() {
-        guard isScrubbing else {
-            // 单击轨道 / 键盘方向键：直接当一次落到位的操作
-            onEndTracking?(doubleValue)
-            return
-        }
-        let now = Date.timeIntervalSinceReferenceDate
-        guard now - lastPreviewAt >= previewThrottle else { return }
+    private func trackValue(with event: NSEvent) {
+        doubleValue = value(at: convert(event.locationInWindow, from: nil))
+        updateHover(with: event)
+        guard event.type != .leftMouseUp else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now - lastPreviewAt >= 0.12 else { return }
         lastPreviewAt = now
         onPreviewValueChanged?(doubleValue)
     }
+
+    @objc private func commitValue() {
+        onEndTracking?(doubleValue)
+    }
+}
+
+#if USE_FFMPEG
+import CoreImage
+
+/// One independent demuxer/decoder, with at most one thumbnail decode in flight.
+/// The main thread owns the requested sample and cache. Only the worker touches FFmpeg.
+final class SeekThumbnailProvider {
+    private struct Sample: Equatable {
+        let generation: UInt64
+        let url: URL
+        let index: Int
+
+        var seconds: Double { Double(index) / 8 }
+    }
+
+    var onImage: ((CGImage?, Double) -> Void)?
+    private let queue = DispatchQueue(label: "com.macrife.seek-thumbnail", qos: .userInitiated)
+    private let decoder = SeekThumbnailDecoder()
+    private let cache = NSCache<NSNumber, CGImage>()
+    private(set) var url: URL?
+    private(set) var generation: UInt64 = 0
+    private var requested: Sample?
+    private var decoding = false
+
+    init() {
+        cache.countLimit = 60
+    }
+
+    func setSource(_ url: URL?) {
+        self.url = url
+        generation &+= 1
+        requested = nil
+        cache.removeAllObjects()
+        queue.async { [decoder] in decoder.close() }
+    }
+
+    func request(at seconds: Double?) {
+        guard let url, let seconds else {
+            requested = nil
+            return
+        }
+        let sample = Sample(generation: generation, url: url, index: Int((seconds * 8).rounded(.down)))
+        guard sample != requested else { return }
+        requested = sample
+        loadRequestedSample()
+    }
+
+    private func loadRequestedSample() {
+        guard let sample = requested else { return }
+        let key = NSNumber(value: sample.index)
+        if let image = cache.object(forKey: key) {
+            onImage?(image, sample.seconds)
+            return
+        }
+        guard !decoding else { return }
+        decoding = true
+        queue.async { [weak self, decoder] in
+            let image = autoreleasepool { decoder.image(for: sample.url, at: sample.seconds) }
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.decoding = false
+                if sample.generation == self.generation, let image {
+                    self.cache.setObject(image, forKey: key)
+                }
+                if self.requested == sample {
+                    self.onImage?(image, sample.seconds)
+                } else {
+                    self.loadRequestedSample()
+                }
+            }
+        }
+    }
+}
+
+private final class SeekThumbnailDecoder {
+    private var source: MediaFileSource?
+    private var decoder: VideoDecoder?
+    private lazy var imageContext = CIContext(options: [.cacheIntermediates: false])
+
+    func close() {
+        decoder = nil
+        source = nil
+    }
+
+    func image(for url: URL, at seconds: Double) -> CGImage? {
+        do {
+            if source?.url != url {
+                close()
+                let source = try MediaFileSource(url: url)
+                guard let parameters = source.codecParameters(at: source.videoStreamIndex) else { return nil }
+                decoder = try VideoDecoder(parameters: parameters, timeBase: source.videoTimeBase,
+                                           frameRate: source.videoFrameRate,
+                                           isMTSOrInterlacedHint: source.isMTSOrInterlacedHint,
+                                           rebuildTimeline: source.videoTimestampsAreDecodeOrder,
+                                           threadCount: 2)
+                self.source = source
+            }
+            guard let source, let decoder else { return nil }
+            guard source.seek(to: seconds) >= 0 || seconds == 0 else { return nil }
+            decoder.reset()
+
+            // Decode forward from the keyframe to the frame covering the requested time.
+            var previous: DecodedVideoFrame?
+            for _ in 0..<4096 {
+                let packet = source.readNextPacket()
+                if let packet, packet.index != source.videoStreamIndex { continue }
+                for frame in try decoder.decode(packet: packet?.packet, deinterlaceMode: .off) {
+                    if frame.pts >= seconds {
+                        return thumbnail(from: frame.pts == seconds ? frame : previous ?? frame)
+                    }
+                    previous = frame
+                }
+                if packet == nil { break }
+            }
+            return previous.flatMap(thumbnail(from:))
+        } catch {
+            close()
+            return nil
+        }
+    }
+
+    private func thumbnail(from frame: DecodedVideoFrame) -> CGImage? {
+        let image = CIImage(cvPixelBuffer: frame.pixelBuffer)
+        let scale = min(1, 352 / max(image.extent.width, image.extent.height))
+        let scaled = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        return imageContext.createCGImage(scaled, from: scaled.extent)
+    }
+}
+#endif
+
+final class SeekPreviewView: NSView {
+    static let previewWidth: CGFloat = 176
+    private static let previewHeight: CGFloat = 124
+
+    private let imageView = NSImageView()
+    private let timeLabel = NSTextField(labelWithString: "")
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        translatesAutoresizingMaskIntoConstraints = false
+        isHidden = true
+        wantsLayer = true
+        layer?.backgroundColor = NSColor(white: 0.09, alpha: 0.98).cgColor
+        layer?.cornerRadius = 8
+        layer?.borderWidth = 1
+        layer?.borderColor = NSColor(white: 1, alpha: 0.18).cgColor
+        layer?.masksToBounds = true
+
+        imageView.imageScaling = .scaleProportionallyUpOrDown
+        imageView.translatesAutoresizingMaskIntoConstraints = false
+        timeLabel.font = .monospacedDigitSystemFont(ofSize: 11, weight: .medium)
+        timeLabel.textColor = .white
+        timeLabel.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(imageView)
+        addSubview(timeLabel)
+        NSLayoutConstraint.activate([
+            widthAnchor.constraint(equalToConstant: Self.previewWidth),
+            heightAnchor.constraint(equalToConstant: Self.previewHeight),
+            imageView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 1),
+            imageView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -1),
+            imageView.topAnchor.constraint(equalTo: topAnchor, constant: 1),
+            imageView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -24),
+            timeLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
+            timeLabel.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -5),
+        ])
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    func setTime(_ seconds: Double) {
+        timeLabel.stringValue = TimeFormat.clock(seconds)
+    }
+
+    func setImage(_ image: CGImage?) {
+        imageView.image = image.map { NSImage(cgImage: $0, size: .zero) }
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }

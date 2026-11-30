@@ -215,8 +215,8 @@ final class ControlOverlayView: NSView {
     var onPlayPause: (() -> Void)?
     /// 松手后的精确定位，单位秒。
     var onSeek: ((Double) -> Void)?
-    /// 拖动中的限流预览，单位秒。
-    var onSeekPreview: ((Double) -> Void)?
+    /// 归一化悬停位置及对应秒数。离开轨道时为 nil。
+    var onSeekHover: (((fraction: Double, seconds: Double)?) -> Void)?
     /// 快退 / 快进（参数是秒，负数为后退）。
     var onSeekRelative: ((Double) -> Void)?
     var onVolumeChanged: ((Float) -> Void)?
@@ -446,13 +446,17 @@ final class ControlOverlayView: NSView {
         fullscreenButton.target = self
         fullscreenButton.action = #selector(clickFullscreen(_:))
 
-        // 进度条三段回调（见 SeekSlider 文件头）
-        progressSlider.onBeginTracking = { }
+        progressSlider.onHoverChanged = { [weak self] fraction in
+            guard let self else { return }
+            self.onSeekHover?(fraction.flatMap { position in
+                guard self.isEnabled, self.knownDuration > 0 else { return nil }
+                return (position, position * self.knownDuration)
+            })
+        }
         progressSlider.onPreviewValueChanged = { [weak self] normalized in
             guard let self, self.isEnabled else { return }
             let t = normalized * self.knownDuration
-            self.setTime(current: t, duration: self.knownDuration)
-            self.onSeekPreview?(t)
+            self.timeLabel.stringValue = TimeFormat.progress(current: t, duration: self.knownDuration)
         }
         progressSlider.onEndTracking = { [weak self] normalized in
             guard let self, self.isEnabled else { return }
@@ -505,6 +509,7 @@ final class ControlOverlayView: NSView {
 
             progressSlider.leadingAnchor.constraint(equalTo: timeLabel.trailingAnchor, constant: 6),
             progressSlider.centerYAnchor.constraint(equalTo: overlayView.centerYAnchor),
+            progressSlider.heightAnchor.constraint(equalToConstant: Self.buttonHeight),
 
             rifeButton.leadingAnchor.constraint(equalTo: progressSlider.trailingAnchor, constant: 12),
             rifeButton.widthAnchor.constraint(equalToConstant: 82),
@@ -591,15 +596,94 @@ final class ControlOverlayView: NSView {
 
     // MARK: - setTime（观测方法）
 
+    private final class ProgressDisplayTarget: NSObject {
+        weak var overlay: ControlOverlayView?
+
+        @objc func refresh(_ link: CADisplayLink) {
+            overlay?.refreshProgress(at: link.targetTimestamp)
+        }
+    }
+
+    var playbackTimeProvider: (() -> Double?)?
+    private var playbackIsRunning = false
+    private var progressDisplayLink: CADisplayLink?
+    private var progressSamples: [(hostTime: CFTimeInterval, mediaTime: Double)] = []
+
     /// 已知总时长。seek 的比例换算要用它，滑块本身只存 0...1。
     private var knownDuration: Double = 0
-    private var isScrubbing = false
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        progressDisplayLink?.invalidate()
+        progressDisplayLink = nil
+        progressSamples.removeAll(keepingCapacity: true)
+        updateProgressDisplayLink()
+    }
+
+    deinit {
+        progressDisplayLink?.invalidate()
+    }
+
+    private func updateProgressDisplayLink() {
+        guard window != nil, playbackIsRunning, isEnabled, knownDuration > 0 else {
+            progressDisplayLink?.invalidate()
+            progressDisplayLink = nil
+            return
+        }
+        guard progressDisplayLink == nil else { return }
+
+        let target = ProgressDisplayTarget()
+        target.overlay = self
+        let link = progressSlider.displayLink(target: target, selector: #selector(ProgressDisplayTarget.refresh(_:)))
+        link.add(to: .main, forMode: .common)
+        progressDisplayLink = link
+    }
 
     func setTime(current: Double, duration: Double) {
-        knownDuration = duration > 0 ? duration : 0
-        timeLabel.stringValue = TimeFormat.progress(current: current, duration: duration)
-        guard !progressSlider.isScrubbing, duration > 0 else { return }
-        progressSlider.doubleValue = max(0, min(1, current / duration))
+        knownDuration = duration.isFinite && duration > 0 ? duration : 0
+        progressSlider.isEnabled = isEnabled && knownDuration > 0
+        progressSamples.removeAll(keepingCapacity: true)
+        updateProgressDisplayLink()
+        updateProgress(current: current)
+    }
+
+    private func refreshProgress(at hostTime: CFTimeInterval) {
+        guard alphaValue > 0, !progressSlider.isScrubbing,
+              let current = playbackTimeProvider?(), current.isFinite else {
+            progressSamples.removeAll(keepingCapacity: true)
+            return
+        }
+
+        // A short presentation delay lets us interpolate between real clock readings,
+        // even when the audio clock updates in blocks. Never extrapolate past the clock.
+        if progressSamples.last?.mediaTime != current {
+            progressSamples.append((hostTime, current))
+        }
+        let presentationTime = hostTime - 1.0 / 60
+        while progressSamples.count > 1, progressSamples[1].hostTime <= presentationTime {
+            progressSamples.removeFirst()
+        }
+        let start = progressSamples[0]
+        guard progressSamples.count > 1 else {
+            updateProgress(current: start.mediaTime)
+            return
+        }
+        let end = progressSamples[1]
+        let fraction = max(0, min(1, (presentationTime - start.hostTime) / (end.hostTime - start.hostTime)))
+        updateProgress(current: start.mediaTime + (end.mediaTime - start.mediaTime) * fraction)
+    }
+
+    private func updateProgress(current: Double) {
+        guard !progressSlider.isScrubbing, current.isFinite else { return }
+        let clamped = max(0, min(current, knownDuration))
+        let label = TimeFormat.progress(current: clamped, duration: knownDuration)
+        if timeLabel.stringValue != label {
+            timeLabel.stringValue = label
+        }
+        let progress = knownDuration > 0 ? clamped / knownDuration : 0
+        if progressSlider.doubleValue != progress {
+            progressSlider.doubleValue = progress
+        }
     }
 
     // MARK: - 回显
@@ -639,22 +723,26 @@ final class ControlOverlayView: NSView {
 
     /// 播放/暂停按钮的图标。
     func setPlaying(_ playing: Bool) {
+        playbackIsRunning = playing
         playButton.setPlaying(playing)
+        updateProgressDisplayLink()
     }
 
-    /// 没有打开文件时整条置灰 —— 原版文案 `no_video_opened` = "未打开视频" 就是这个状态。
+    /// 没有可播放的输入时置灰。
     func setEnabled(_ enabled: Bool) {
         isEnabled = enabled
-        for v in [playButton, backButton, forwardButton, reloadButton, progressSlider, rifeButton,
+        for v in [playButton, backButton, forwardButton, reloadButton, rifeButton,
                   metalFXButton, anime4KButton, volumeSlider, playlistButton, fullscreenButton] {
             v.isEnabled = enabled
         }
+        progressSlider.isEnabled = enabled && knownDuration > 0
         alphaValue = enabled ? 1 : 0.65
         if !enabled {
             timeLabel.stringValue = "--:-- / --:--"
             progressSlider.doubleValue = 0
             knownDuration = 0
         }
+        updateProgressDisplayLink()
     }
 
     // MARK: - 开发期：状态快照（MP_DUMP_UI）

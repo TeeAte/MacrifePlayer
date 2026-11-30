@@ -1,12 +1,5 @@
-## VT 光流原尺寸合成（2026-11-22）
-
-新增「VT 光流＋原尺寸合成（实验性）」独立后端，默认 384p 运动推理；Metal 始终在源尺寸 YUV 上合成中间帧。支持 SDR 2X、NV12/YUVS，视频和采集分别保存设置与历史。它不使用低清中间帧放大，也没有文字保护区；光流误差仍可能造成边缘闪动或重影。接口说明、映射限制与测试见 [VT_OPTICAL_FLOW.md](docs/VT_OPTICAL_FLOW.md)。
-
 # Macrife Player
 
-<p align="center">
-  <img src="Resources/AppIcon.icns" width="128" height="128" alt="Macrife Player Icon" />
-</p>
 
 <p align="center">
   <strong>专为 macOS / Apple Silicon 打造的下一代原生 GPU 实时 AI 补帧与画质增强播放器</strong>

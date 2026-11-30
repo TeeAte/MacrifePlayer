@@ -179,6 +179,26 @@ final class PlayerContainerView: NSView {
 
 // MARK: - 真实播放容器
 
+private final class IdlePlayerIconView: NSView {
+    private let icon = NSApp.applicationIconImage
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+
+        let shadow = NSShadow()
+        shadow.shadowColor = NSColor(white: 0.4, alpha: 0.65)
+        shadow.shadowBlurRadius = 16
+        shadow.shadowOffset = NSSize(width: 0, height: -7)
+        shadow.set()
+        icon?.draw(in: bounds.insetBy(dx: 24, dy: 24),
+                   from: .zero, operation: .sourceOver, fraction: 1)
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
 final class PlayerContainerView: NSView, PlaybackEngineDelegate {
 
     // MARK: 对外回调
@@ -197,7 +217,11 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
 
     private let engine = PlaybackEngine()
     private let renderView = VideoRenderView(frame: .zero)
+    private let idleIconView = IdlePlayerIconView()
     let overlay = ControlOverlayView(frame: .zero)
+    private let seekPreview = SeekPreviewView()
+    private let seekThumbnails = SeekThumbnailProvider()
+    private var seekPreviewCenter: NSLayoutConstraint?
     let playlistPanel = PlaylistPanelView(frame: .zero)
     /// 性能监看面板（Tab 切换）。默认隐藏，显示时**每 0.5s 反拉一次**引擎计数。
     let statsPanel = StatsPanelView(frame: .zero)
@@ -209,7 +233,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
     // 这里对应「容器里装画面与浮层的那一层」。
     private let containerView = NSView()
 
-    /// 居中偏下的状态胶囊（`showStatusPill`）。原版用它显示「未打开视频」「RIFE 引擎就绪」等。
+    /// 居中偏下的状态胶囊（`showStatusPill`），用于打开进度和操作反馈。
     private let statusLabel = NSTextField(labelWithString: "")
     private let statusPill = NSView()
 
@@ -294,6 +318,9 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
         }
         containerView.addSubview(renderView)
 
+        idleIconView.translatesAutoresizingMaskIntoConstraints = false
+        containerView.addSubview(idleIconView)
+
         containerView.addSubview(overlay)
 
         // ---- 状态胶囊
@@ -327,6 +354,9 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
         statsPanel.isHidden = true
         containerView.addSubview(statsPanel)
 
+        containerView.addSubview(seekPreview)
+        let previewCenter = seekPreview.centerXAnchor.constraint(equalTo: containerView.leadingAnchor)
+        seekPreviewCenter = previewCenter
         NSLayoutConstraint.activate([
             containerView.topAnchor.constraint(equalTo: topAnchor),
             containerView.bottomAnchor.constraint(equalTo: bottomAnchor),
@@ -338,9 +368,17 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
             renderView.leadingAnchor.constraint(equalTo: containerView.leadingAnchor),
             renderView.trailingAnchor.constraint(equalTo: containerView.trailingAnchor),
 
+            idleIconView.centerXAnchor.constraint(equalTo: containerView.centerXAnchor),
+            idleIconView.centerYAnchor.constraint(equalTo: containerView.centerYAnchor),
+            idleIconView.widthAnchor.constraint(equalToConstant: 192),
+            idleIconView.heightAnchor.constraint(equalTo: idleIconView.widthAnchor),
+
             overlay.leadingAnchor.constraint(equalTo: containerView.leadingAnchor),
             overlay.trailingAnchor.constraint(equalTo: containerView.trailingAnchor),
             overlay.bottomAnchor.constraint(equalTo: containerView.bottomAnchor),
+
+            previewCenter,
+            seekPreview.bottomAnchor.constraint(equalTo: overlay.topAnchor, constant: -8),
 
             statusPill.centerXAnchor.constraint(equalTo: containerView.centerXAnchor),
             statusPill.bottomAnchor.constraint(equalTo: overlay.topAnchor, constant: -14),
@@ -379,11 +417,16 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
 
     private func wire() {
         engine.delegate = self
+        overlay.playbackTimeProvider = { [weak engine] in engine?.timelineTime }
         overlay.onPlayPause = { [weak self] in self?.togglePlayPause() }
         overlay.onSeek = { [weak self] seconds in self?.seek(to: seconds) }
-        overlay.onSeekPreview = { [weak self] seconds in
+        overlay.onSeekHover = { [weak self] position in
+            self?.updateSeekPreview(position)
+        }
+        seekThumbnails.onImage = { [weak self] image, seconds in
             guard let self else { return }
-            self.overlay.setTime(current: seconds, duration: self.engine.duration)
+            self.seekPreview.setImage(image)
+            self.seekPreview.setTime(seconds)
         }
         overlay.onSeekRelative = { [weak self] delta in self?.seekRelative(delta) }
         overlay.onReload = { [weak self] in self?.reloadCurrentMedia() }
@@ -447,7 +490,6 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
         }
 
         overlay.setEnabled(false)
-        showStatusPill(L10n.t("no_video_opened"), autoHideDelay: nil)
 
         // 设置变化（菜单改的档位）→ 控制条重读
         NotificationCenter.default.addObserver(
@@ -460,6 +502,9 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
         NotificationCenter.default.addObserver(
             self, selector: #selector(handleAppWillTerminate),
             name: NSApplication.willTerminateNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(windowResignedKey(_:)),
+            name: NSWindow.didResignKeyNotification, object: nil)
 
         applyVolumeFromSettings()
         registerForDraggedTypes([.fileURL])
@@ -775,6 +820,9 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
             engine.pause()
         }
         isReloadingPipeline = false
+        setSeekPreviewSource(nil)
+        let seekPreviewGeneration = seekThumbnails.generation
+        idleIconView.isHidden = true
         showStatusPill(isSwitchingMedia ? "正在重载并切换视频 \(url.lastPathComponent) …" : "正在打开 \(url.lastPathComponent) …", autoHideDelay: nil)
         renderView.clearFrame()
         overlay.setTime(current: 0, duration: 0)
@@ -802,11 +850,16 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
                     // 然后整个 app 挂掉。只有真的打开文件才会走到这一行，所以
                     // 「不打开文件的冒烟测试」全都测不出来。
                     PlaybackSettings.shared.noteRecent(url)
+                    self.idleIconView.isHidden = true
                     self.hideStatusPill()
                     self.overlay.setEnabled(true)
                     self.overlay.setPlaying(true)
-                    let currentPos = (shouldResume && saved != nil) ? saved! : 0
+                    let currentPos = self.engine.timelineTime ?? (shouldResume ? saved ?? 0 : 0)
                     self.overlay.setTime(current: currentPos, duration: self.engine.duration)
+                    if self.seekThumbnails.generation == seekPreviewGeneration,
+                       url.isFileURL, self.engine.detail.video != nil, self.engine.duration > 0 {
+                        self.setSeekPreviewSource(url)
+                    }
                     self.updateInfoLabel()
                     let s = PlaybackSettings.shared
                     self.renderView.updatePreferredFPS(for: s.rifeRateMode, sourceFPS: self.engine.detail.video?.frameRate ?? 24)
@@ -828,6 +881,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
                 }
             } catch {
                 DispatchQueue.main.async {
+                    self.idleIconView.isHidden = false
                     self.overlay.setEnabled(false)
                     self.onCurrentURLChanged?(nil)
                     self.showStatusPill(error.localizedDescription, autoHideDelay: nil)
@@ -839,6 +893,8 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
 
     func openCapture(videoDevice: AVCaptureDevice, audioDevice: AVCaptureDevice?,
                      format: AVCaptureDevice.Format?, fps: Double, frameDuration: CMTime?) {
+        setSeekPreviewSource(nil)
+        idleIconView.isHidden = true
         showStatusPill("正在连接采集卡 \(videoDevice.localizedName) …", autoHideDelay: nil)
         renderView.clearFrame()
 
@@ -848,6 +904,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
                 try self.engine.openCapture(videoDevice: videoDevice, audioDevice: audioDevice,
                                             format: format, fps: fps, frameDuration: frameDuration)
                 DispatchQueue.main.async {
+                    self.idleIconView.isHidden = true
                     self.hideStatusPill()
                     self.overlay.setEnabled(true)
                     self.overlay.setPlaying(true)
@@ -865,6 +922,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
                 }
             } catch {
                 DispatchQueue.main.async {
+                    self.idleIconView.isHidden = false
                     self.overlay.setEnabled(false)
                     self.showStatusPill("采集卡启动失败: \(error.localizedDescription)", autoHideDelay: 3.0)
                 }
@@ -888,6 +946,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
     }
 
     func closeCurrent() {
+        setSeekPreviewSource(nil)
         saveCurrentProgressIfNeeded()
         engine.shutdown()
         renderView.clearFrame()
@@ -896,7 +955,8 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
         playlistPanel.setItems([], currentIndex: -1)
         updateInfoLabel()
         resetStatsSampling()
-        showStatusPill(L10n.t("no_video_opened"), autoHideDelay: nil)
+        hideStatusPill()
+        idleIconView.isHidden = false
         onCurrentURLChanged?(nil)
         onPlaybackStateChanged?(false)
     }
@@ -918,7 +978,11 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
 
     func togglePlayPause() {
         guard engine.url != nil else { return }
+        let restarting = engine.state == .ended
         engine.togglePlayPause()
+        if restarting {
+            overlay.setTime(current: 0, duration: engine.duration)
+        }
         overlay.setPlaying(engine.isPlaying)
         onPlaybackStateChanged?(engine.isPlaying)
     }
@@ -927,6 +991,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
         guard engine.url != nil else { return }
         let target = max(0, min(engine.duration > 0 ? engine.duration : seconds, seconds))
         engine.seek(to: target)
+        overlay.setTime(current: target, duration: engine.duration)
         saveCurrentProgressIfNeeded(overrideTime: target)
     }
 
@@ -1142,6 +1207,39 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
 
     // MARK: - 覆盖层与状态胶囊
 
+    private func setSeekPreviewSource(_ url: URL?) {
+        updateSeekPreview(nil)
+        seekThumbnails.setSource(url)
+    }
+
+    private func updateSeekPreview(_ position: (fraction: Double, seconds: Double)?) {
+        guard let position, seekThumbnails.url != nil else {
+            guard !seekPreview.isHidden else { return }
+            seekPreview.isHidden = true
+            seekPreview.setImage(nil)
+            seekThumbnails.request(at: nil)
+            scheduleHideOverlay(delay: overlayHideDelay, hideCursorWhenDone: true)
+            return
+        }
+
+        let slider = overlay.progressSlider
+        let x = slider.bounds.width * position.fraction
+        let center = slider.convert(NSPoint(x: x, y: 0), to: containerView).x
+        let inset = SeekPreviewView.previewWidth / 2 + 8
+        seekPreviewCenter?.constant = max(inset, min(center, containerView.bounds.width - inset))
+        if seekPreview.isHidden {
+            seekPreview.setTime(position.seconds)
+        }
+        seekPreview.isHidden = false
+        showOverlay()
+        seekThumbnails.request(at: position.seconds)
+    }
+
+    @objc private func windowResignedKey(_ notification: Notification) {
+        guard notification.object as? NSWindow === window else { return }
+        updateSeekPreview(nil)
+    }
+
     /// showOverlay（观测方法）。
     func showOverlay() {
         cursorHideWorkItem?.cancel()
@@ -1157,9 +1255,9 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
     /// scheduleHideOverlay（观测方法）。
     func scheduleHideOverlay(delay: Double, hideCursorWhenDone: Bool) {
         cursorHideWorkItem?.cancel()
-        guard !cursorAutoHideSuspended else { return }
+        guard !cursorAutoHideSuspended, seekPreview.isHidden else { return }
         let work = DispatchWorkItem { [weak self] in
-            guard let self, !self.cursorAutoHideSuspended else { return }
+            guard let self, !self.cursorAutoHideSuspended, self.seekPreview.isHidden else { return }
             NSAnimationContext.runAnimationGroup { ctx in
                 ctx.duration = 0.25
                 self.overlay.animator().alphaValue = 0
@@ -1194,7 +1292,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
     }
 
     /// showStatusPill（观测方法）。
-    /// - Parameter autoHideDelay: 传 nil 表示常驻（例如「未打开视频」）。
+    /// - Parameter autoHideDelay: 传 nil 表示保留提示，直到下一次状态变化。
     func showStatusPill(_ text: String, autoHideDelay: Double?) {        statusHideWorkItem?.cancel()
         statusHideWorkItem = nil
         statusLabel.stringValue = text
@@ -1290,7 +1388,7 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
 
     // MARK: - Tab：性能监看面板与上下方向键监看
 
-    /// Tab 键与方向键的本地事件监视器令牌（`deinit` 里要还回去，否则闭包长期持有 self）。
+    /// 窗口快捷键及时间预览的本地事件监视器。
     private var tabMonitor: Any?
 
     /// 装 Tab 监视器与上下键音量监视器。
@@ -1299,11 +1397,20 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
     /// 监视器在**事件分发之前**拦截，所以与「谁是 first responder」彻底无关。
     /// 返回 `nil` = 「这条我吃了」，事件不再往下发（也就不会触发焦点切换）。
     private func installTabMonitor() {
-        tabMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self else { return event }
+        tabMonitor = NSEvent.addLocalMonitorForEvents(
+            matching: [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown]
+        ) { [weak self] event in
+            guard let self, event.window === self.window else { return event }
+            if event.type != .keyDown {
+                let slider = self.overlay.progressSlider
+                if !self.seekPreview.isHidden,
+                   !slider.bounds.contains(slider.convert(event.locationInWindow, from: nil)) {
+                    self.updateSeekPreview(nil)
+                }
+                return event
+            }
             // 只认「本窗口的裸按键」。⌘/⌥/⌃ 是系统与菜单的快捷键，抢掉会打架。
-            guard event.window === self.window,
-                  event.modifierFlags.intersection([.command, .option, .control]).isEmpty
+            guard event.modifierFlags.intersection([.command, .option, .control]).isEmpty
             else { return event }
 
             if event.keyCode == 48 { // Tab
@@ -1375,6 +1482,9 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
 
     func playbackEngine(_ engine: PlaybackEngine, didChange state: PlaybackState) {
         overlay.setPlaying(engine.isPlaying)
+        if let position = engine.timelineTime {
+            overlay.setTime(current: position, duration: engine.duration)
+        }
         onPlaybackStateChanged?(engine.isPlaying)
         if state == .paused {
             saveCurrentProgressIfNeeded()
@@ -1384,13 +1494,16 @@ final class PlayerContainerView: NSView, PlaybackEngineDelegate {
             }
         }
         if case .failed(let message) = state {
+            setSeekPreviewSource(nil)
             showStatusPill(message, autoHideDelay: nil)
         }
         updateInfoLabel()
     }
 
     func playbackEngine(_ engine: PlaybackEngine, didUpdateTime time: Double, duration: Double) {
-        overlay.setTime(current: time, duration: duration)
+        if !engine.isPlaying, let position = engine.timelineTime {
+            overlay.setTime(current: position, duration: duration)
+        }
         updateInfoLabel()
 
         // 节流写入播放进度：播放中每 3 秒且时间前进超 1 秒更新一次

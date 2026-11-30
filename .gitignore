@@ -53,6 +53,10 @@ __pycache__/
 /output/**/*.json
 /output/**/*.json.gz
 
+# Disk images and video files
+*.dmg
+*.mp4
+
 # IDE
 .idea/
 .vscode/

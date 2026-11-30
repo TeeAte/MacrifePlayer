@@ -136,7 +136,8 @@ final class VideoDecoder {
          useHardware: Bool = true,
          frameRate: Double = 25,
          isMTSOrInterlacedHint: Bool = false,
-         rebuildTimeline: Bool = false) throws {
+         rebuildTimeline: Bool = false,
+         threadCount: Int = ProcessInfo.processInfo.activeProcessorCount) throws {
         FFmpegSupport.ensureReady()
         self.timeBase = timeBase
         self.width = Int(parameters.pointee.width)
@@ -160,7 +161,7 @@ final class VideoDecoder {
                                 "avcodec_parameters_to_context")
 
         // File decoding may read ahead: expose every active logical CPU core.
-        ctx.pointee.thread_count = Int32(max(1, ProcessInfo.processInfo.activeProcessorCount))
+        ctx.pointee.thread_count = Int32(max(1, threadCount))
         ctx.pointee.pkt_timebase = timeBase
 
         // 对老的 MTS 隔行扫描 (1080 50i/60i)，若硬解可能导致 MBAFF 无法反交错或花屏，默认在隔行流中采用极速软解
@@ -220,7 +221,8 @@ final class VideoDecoder {
 
     /// 送一个包进去，取回本次能产出的所有帧。
     /// - Parameter packet: 来自 MediaFileSource 的包；传 nil 表示流结束（冲刷）。
-    func decode(packet: UnsafeMutablePointer<AVPacket>?) throws -> [DecodedVideoFrame] {
+    func decode(packet: UnsafeMutablePointer<AVPacket>?,
+                deinterlaceMode: DeinterlaceMode? = nil) throws -> [DecodedVideoFrame] {
         guard let ctx = codecCtx, let fr = frame, let sc = scratch else { return [] }
 
         if let p = packet, p != sc {
@@ -247,7 +249,7 @@ final class VideoDecoder {
         if sendRC < 0 { return [] }   // EAGAIN / 坏包：跳过
 
         var freshlyDecoded: [DecodedVideoFrame] = []
-        let deintMode = PlaybackSettings.shared.deinterlaceMode
+        let deintMode = deinterlaceMode ?? PlaybackSettings.shared.deinterlaceMode
 
         while true {
             let rc = avcodec_receive_frame(ctx, fr)

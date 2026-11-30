@@ -32,13 +32,14 @@ final class PlaylistPanelView: NSView {
     // MARK: 子视图
 
     private let headerLabel = NSTextField(labelWithString: "")
+    private let countLabel = NSTextField(labelWithString: "")
     private let scrollView = NSScrollView()
     private let tableView = NSTableView()
-    let deleteButton = NSButton()
-    private let openButton = NSButton()
-    private let saveButton = NSButton()
-    private let closeButton = NSButton()
-    private let emptyLabel = NSTextField(labelWithString: "")
+    private let deleteButton = OverlayPillButton()
+    private let openButton = OverlayPillButton()
+    private let saveButton = OverlayPillButton()
+    private let closeButton = OverlayPillButton()
+    private let emptyState = NSStackView()
 
     // MARK: 数据
 
@@ -54,8 +55,7 @@ final class PlaylistPanelView: NSView {
     private static let rowDragType =
         NSPasteboard.PasteboardType("com.yingyejiulimeng.macrifeplayer.playlist-row")
 
-    /// 面板宽度。原版未给出，按「够放一列长文件名」取。
-    private static let panelWidth: CGFloat = 300
+    private static let panelWidth: CGFloat = 320
 
     // MARK: - 构造
 
@@ -72,35 +72,45 @@ final class PlaylistPanelView: NSView {
     // MARK: - UI
 
     private func buildUI() {
+        appearance = NSAppearance(named: .darkAqua)
         wantsLayer = true
-        layer?.backgroundColor = NSColor(calibratedWhite: 0.10, alpha: 0.92).cgColor
+        layer?.backgroundColor = NSColor(srgbRed: 0.12, green: 0.13, blue: 0.16, alpha: 0.98).cgColor
+        layer?.cornerRadius = 14
+        layer?.cornerCurve = .continuous
+        layer?.borderWidth = 1
+        layer?.borderColor = NSColor(white: 1, alpha: 0.14).cgColor
+        layer?.masksToBounds = true
         translatesAutoresizingMaskIntoConstraints = false
 
         headerLabel.stringValue = L10n.t("playlist")
-        headerLabel.font = .systemFont(ofSize: 12, weight: .semibold)
-        headerLabel.textColor = NSColor(calibratedWhite: 0.92, alpha: 1)
-        headerLabel.translatesAutoresizingMaskIntoConstraints = false
+        headerLabel.font = .systemFont(ofSize: 15, weight: .semibold)
+        headerLabel.textColor = .white
+        countLabel.font = .systemFont(ofSize: 11, weight: .medium)
+        countLabel.textColor = NSColor(white: 0.68, alpha: 1)
 
-        closeButton.title = L10n.t("close")
-        closeButton.bezelStyle = .recessed
-        closeButton.font = .systemFont(ofSize: 11)
-        closeButton.target = self
-        closeButton.action = #selector(closeAction(_:))
-        closeButton.translatesAutoresizingMaskIntoConstraints = false
+        let header = NSStackView(views: [headerLabel, countLabel])
+        header.orientation = .vertical
+        header.alignment = .leading
+        header.spacing = 3
+        header.translatesAutoresizingMaskIntoConstraints = false
 
-        // 表格：两列（名字 / 副标题），第一列是主列
-        let nameColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("name"))
-        nameColumn.title = L10n.t("video")
-        nameColumn.width = 160
-        let detailColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("detail"))
-        detailColumn.title = ""
-        detailColumn.width = 120
-        tableView.addTableColumn(nameColumn)
-        tableView.addTableColumn(detailColumn)
+        configure(closeButton, symbol: "xmark", label: L10n.t("close"), action: #selector(closeAction(_:)))
+        configure(deleteButton, symbol: "trash", label: MPText.t("从列表移除", "Remove from Playlist"),
+                  action: #selector(deleteAction))
+        configure(openButton, symbol: "folder", title: MPText.t("打开…", "Open…"),
+                  label: L10n.t("open_playlist"), action: #selector(openAction(_:)))
+        configure(saveButton, symbol: "square.and.arrow.down", title: MPText.t("保存…", "Save…"),
+                  label: L10n.t("save_playlist"), action: #selector(saveAction(_:)))
+
+        let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("playlistItem"))
+        column.width = Self.panelWidth - 20
+        column.resizingMask = .autoresizingMask
+        tableView.addTableColumn(column)
+        tableView.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
+        tableView.style = .plain
         tableView.headerView = nil
-        tableView.rowHeight = 34
-        tableView.allowsMultipleSelection = false
-        tableView.usesAlternatingRowBackgroundColors = false
+        tableView.rowHeight = 50
+        tableView.intercellSpacing = NSSize(width: 0, height: 4)
         tableView.backgroundColor = .clear
         tableView.dataSource = self
         tableView.delegate = self
@@ -110,58 +120,74 @@ final class PlaylistPanelView: NSView {
 
         scrollView.documentView = tableView
         scrollView.hasVerticalScroller = true
+        scrollView.autohidesScrollers = true
         scrollView.drawsBackground = false
         scrollView.translatesAutoresizingMaskIntoConstraints = false
 
-        emptyLabel.stringValue = L10n.t("no_video_opened")
-        emptyLabel.font = .systemFont(ofSize: 11.5)
-        emptyLabel.textColor = NSColor(calibratedWhite: 0.55, alpha: 1)
-        emptyLabel.alignment = .center
-        emptyLabel.translatesAutoresizingMaskIntoConstraints = false
+        let emptyIcon = NSImageView()
+        emptyIcon.image = NSImage(systemSymbolName: "list.bullet.rectangle", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 25, weight: .regular))
+        emptyIcon.contentTintColor = NSColor(white: 0.58, alpha: 1)
+        let emptyTitle = NSTextField(labelWithString: MPText.t("列表为空", "Playlist is Empty"))
+        emptyTitle.font = .systemFont(ofSize: 13, weight: .semibold)
+        emptyTitle.textColor = NSColor(white: 0.91, alpha: 1)
+        let emptyHint = NSTextField(labelWithString: MPText.t("打开视频或载入播放列表", "Open a video or load a playlist"))
+        emptyHint.font = .systemFont(ofSize: 11.5)
+        emptyHint.textColor = NSColor(white: 0.68, alpha: 1)
+        emptyState.orientation = .vertical
+        emptyState.alignment = .centerX
+        emptyState.spacing = 7
+        for view in [emptyIcon, emptyTitle, emptyHint] { emptyState.addArrangedSubview(view) }
+        emptyState.translatesAutoresizingMaskIntoConstraints = false
 
-        for (button, title, action, key) in [
-            (deleteButton, L10n.t("delete_short"),
-             #selector(deleteAction), ""),
-            (openButton, L10n.t("open_playlist"), #selector(openAction(_:)), ""),
-            (saveButton, L10n.t("save_playlist"), #selector(saveAction(_:)), ""),
-        ] {
-            button.title = title
-            button.bezelStyle = .recessed
-            button.font = .systemFont(ofSize: 11)
-            button.target = self
-            button.action = action
-            button.keyEquivalent = key
-            button.translatesAutoresizingMaskIntoConstraints = false
-        }
-
-        for v in [headerLabel, closeButton, scrollView, emptyLabel,
-                  deleteButton, openButton, saveButton] {
-            addSubview(v)
+        let separator = NSBox()
+        separator.boxType = .separator
+        separator.translatesAutoresizingMaskIntoConstraints = false
+        for view in [header, closeButton, scrollView, emptyState, separator, deleteButton, openButton, saveButton] {
+            addSubview(view)
         }
 
         NSLayoutConstraint.activate([
             widthAnchor.constraint(equalToConstant: Self.panelWidth),
 
-            headerLabel.topAnchor.constraint(equalTo: topAnchor, constant: 10),
-            headerLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
-            closeButton.centerYAnchor.constraint(equalTo: headerLabel.centerYAnchor),
-            closeButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            header.topAnchor.constraint(equalTo: topAnchor, constant: 14),
+            header.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
+            closeButton.centerYAnchor.constraint(equalTo: header.centerYAnchor),
+            closeButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
 
-            scrollView.topAnchor.constraint(equalTo: headerLabel.bottomAnchor, constant: 8),
-            scrollView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
-            scrollView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            scrollView.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 12),
+            scrollView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+            scrollView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            scrollView.bottomAnchor.constraint(equalTo: separator.topAnchor, constant: -8),
+            emptyState.centerXAnchor.constraint(equalTo: scrollView.centerXAnchor),
+            emptyState.centerYAnchor.constraint(equalTo: scrollView.centerYAnchor),
 
-            emptyLabel.centerXAnchor.constraint(equalTo: scrollView.centerXAnchor),
-            emptyLabel.topAnchor.constraint(equalTo: scrollView.topAnchor, constant: 16),
-
-            deleteButton.topAnchor.constraint(equalTo: scrollView.bottomAnchor, constant: 8),
-            deleteButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
-            openButton.topAnchor.constraint(equalTo: deleteButton.topAnchor),
-            openButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
-            saveButton.topAnchor.constraint(equalTo: deleteButton.topAnchor),
-            saveButton.trailingAnchor.constraint(equalTo: openButton.leadingAnchor, constant: -6),
-            deleteButton.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -10),
+            separator.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            separator.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            deleteButton.topAnchor.constraint(equalTo: separator.bottomAnchor, constant: 10),
+            deleteButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            deleteButton.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
+            openButton.centerYAnchor.constraint(equalTo: deleteButton.centerYAnchor),
+            openButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            saveButton.centerYAnchor.constraint(equalTo: deleteButton.centerYAnchor),
+            saveButton.trailingAnchor.constraint(equalTo: openButton.leadingAnchor, constant: -8),
         ])
+        setItems([], currentIndex: -1)
+    }
+
+    private func configure(_ button: OverlayPillButton, symbol: String, title: String = "",
+                           label: String, action: Selector) {
+        button.title = title
+        button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 12, weight: .medium))
+        button.usesSymbolOnly = title.isEmpty
+        button.imageHugsTitle = !title.isEmpty
+        button.toolTip = label
+        button.setAccessibilityLabel(label)
+        button.target = self
+        button.action = action
+        button.heightAnchor.constraint(equalToConstant: 28).isActive = true
+        button.widthAnchor.constraint(equalToConstant: title.isEmpty ? 30 : 84).isActive = true
     }
 
     // MARK: - 数据（观测方法）
@@ -170,7 +196,9 @@ final class PlaylistPanelView: NSView {
         self.items = items
         self.currentIndex = currentIndex
         tableView.reloadData()
-        emptyLabel.isHidden = !items.isEmpty
+        countLabel.stringValue = MPText.t("\(items.count) 项", items.count == 1 ? "1 item" : "\(items.count) items")
+        emptyState.isHidden = !items.isEmpty
+        saveButton.isEnabled = !items.isEmpty
         deleteButton.isEnabled = currentIndex >= 0 && currentIndex < items.count
 
         // 程序化选中要屏蔽 selectionDidChange，否则「刷新列表」会被当成「用户点了这一行」→ 重播。
@@ -247,42 +275,18 @@ extension PlaylistPanelView: NSTableViewDataSource, NSTableViewDelegate {
 
     func numberOfRows(in tableView: NSTableView) -> Int { items.count }
 
-    func tableView(_ tableView: NSTableView,
-                   viewFor tableColumn: NSTableColumn?,
-                   row: Int) -> NSView? {
-        guard row >= 0, row < items.count else { return nil }
-        let item = items[row]
-
-        let id = NSUserInterfaceItemIdentifier("cell-\(tableColumn?.identifier.rawValue ?? "?")")
-        let cell = tableView.makeView(withIdentifier: id, owner: self) as? NSTableCellView
-            ?? Self.makeCell(identifier: id)
-
-        let isCurrent = (row == currentIndex)
-        cell.textField?.stringValue = tableColumn?.identifier.rawValue == "name"
-            ? item.title
-            : item.subtitle
-        cell.textField?.textColor = isCurrent
-            ? NSColor.controlAccentColor
-            : (item.isMissing
-               ? NSColor(calibratedWhite: 0.55, alpha: 1)
-               : NSColor(calibratedWhite: 0.88, alpha: 1))
-        return cell
+    func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+        let rowView = PlaylistRowView()
+        rowView.isCurrent = row == currentIndex
+        return rowView
     }
 
-    private static func makeCell(identifier: NSUserInterfaceItemIdentifier) -> NSTableCellView {
-        let cell = NSTableCellView()
-        cell.identifier = identifier
-        let field = NSTextField(labelWithString: "")
-        field.font = .systemFont(ofSize: 11.5)
-        field.lineBreakMode = .byTruncatingMiddle
-        field.translatesAutoresizingMaskIntoConstraints = false
-        cell.addSubview(field)
-        cell.textField = field
-        NSLayoutConstraint.activate([
-            field.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2),
-            field.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -2),
-            field.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
-        ])
+    func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
+        guard items.indices.contains(row) else { return nil }
+        let id = NSUserInterfaceItemIdentifier("playlistCell")
+        let cell = tableView.makeView(withIdentifier: id, owner: self) as? PlaylistCellView ?? PlaylistCellView()
+        cell.identifier = id
+        cell.configure(item: items[row], isCurrent: row == currentIndex)
         return cell
     }
 
@@ -330,5 +334,100 @@ extension PlaylistPanelView: NSTableViewDataSource, NSTableViewDelegate {
         guard from != to, from >= 0, from < items.count else { return false }
         onMoveItem?(from, to)
         return true
+    }
+}
+
+private final class PlaylistRowView: NSTableRowView {
+    var isCurrent = false
+
+    override func drawBackground(in dirtyRect: NSRect) {
+        guard isCurrent, !isSelected else { return }
+        drawHighlight(color: NSColor(srgbRed: 0.16, green: 0.23, blue: 0.38, alpha: 1))
+    }
+
+    override func drawSelection(in dirtyRect: NSRect) {
+        drawHighlight(color: isCurrent
+            ? NSColor(srgbRed: 0.16, green: 0.29, blue: 0.51, alpha: 1)
+            : NSColor(white: 1, alpha: 0.12))
+    }
+
+    private func drawHighlight(color: NSColor) {
+        color.setFill()
+        NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 0), xRadius: 9, yRadius: 9).fill()
+    }
+}
+
+private final class PlaylistCellView: NSTableCellView {
+    private let titleLabel = NSTextField(labelWithString: "")
+    private let detailLabel = NSTextField(labelWithString: "")
+    private let icon = NSImageView()
+    private let iconTile = NSView()
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        iconTile.wantsLayer = true
+        iconTile.layer?.cornerRadius = 7
+        iconTile.translatesAutoresizingMaskIntoConstraints = false
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        iconTile.addSubview(icon)
+        addSubview(iconTile)
+
+        titleLabel.font = .systemFont(ofSize: 13, weight: .medium)
+        titleLabel.lineBreakMode = .byTruncatingTail
+        detailLabel.font = .systemFont(ofSize: 11)
+        detailLabel.lineBreakMode = .byTruncatingTail
+        for label in [titleLabel, detailLabel] {
+            label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        }
+        let labels = NSStackView(views: [titleLabel, detailLabel])
+        labels.orientation = .vertical
+        labels.alignment = .leading
+        labels.spacing = 3
+        labels.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(labels)
+        textField = titleLabel
+
+        NSLayoutConstraint.activate([
+            iconTile.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 9),
+            iconTile.centerYAnchor.constraint(equalTo: centerYAnchor),
+            iconTile.widthAnchor.constraint(equalToConstant: 32),
+            iconTile.heightAnchor.constraint(equalToConstant: 32),
+            icon.centerXAnchor.constraint(equalTo: iconTile.centerXAnchor),
+            icon.centerYAnchor.constraint(equalTo: iconTile.centerYAnchor),
+            icon.widthAnchor.constraint(equalToConstant: 17),
+            icon.heightAnchor.constraint(equalToConstant: 17),
+            labels.leadingAnchor.constraint(equalTo: iconTile.trailingAnchor, constant: 9),
+            labels.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -9),
+            labels.centerYAnchor.constraint(equalTo: centerYAnchor),
+            titleLabel.widthAnchor.constraint(equalTo: labels.widthAnchor),
+            detailLabel.widthAnchor.constraint(equalTo: labels.widthAnchor),
+        ])
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    func configure(item: PlaylistItem, isCurrent: Bool) {
+        let missing = item.isMissing
+        titleLabel.stringValue = item.title
+        titleLabel.textColor = NSColor(white: missing ? 0.63 : 0.98, alpha: 1)
+        detailLabel.textColor = NSColor(white: 0.75, alpha: 1)
+        let format = item.url.pathExtension.uppercased()
+        let size = item.byteSize
+        let fileInfo = [format, size > 0 ? ByteCountFormatter.string(fromByteCount: size, countStyle: .file) : ""]
+            .filter { !$0.isEmpty }.joined(separator: " · ")
+        detailLabel.stringValue = missing ? MPText.t("文件不存在", "File Missing") : fileInfo
+        toolTip = item.title + "\n" + item.url.path
+
+        icon.image = NSImage(systemSymbolName: missing ? "exclamationmark.circle" : isCurrent ? "play.fill" : "film",
+                             accessibilityDescription: nil)
+        icon.contentTintColor = isCurrent ? .white : NSColor(white: 0.77, alpha: 1)
+        iconTile.layer?.backgroundColor = (isCurrent
+            ? NSColor(srgbRed: 0.20, green: 0.37, blue: 0.67, alpha: 1)
+            : NSColor(white: 1, alpha: 0.08)).cgColor
+        if isCurrent && !missing {
+            icon.setAccessibilityLabel(MPText.t("当前项目", "Current Item"))
+        } else {
+            icon.setAccessibilityLabel(nil)
+        }
     }
 }

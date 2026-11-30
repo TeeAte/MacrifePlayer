@@ -154,6 +154,23 @@ final class PlaybackEngine {
 
     var currentTime: Double { clock.currentTime() }
 
+    /// The timeline waits for the first video frame to anchor the clock after an open or seek.
+    var timelineTime: Double? {
+        stateLock.lock()
+        let seeking = seekRequested != nil || isApplyingFileSeek
+        let ended = _state == .ended
+        stateLock.unlock()
+        guard !seeking else { return nil }
+        if ended, duration > 0 { return duration }
+        if hasVideo {
+            frameLock.lock()
+            let anchored = loggedFirstFrame
+            frameLock.unlock()
+            guard anchored else { return nil }
+        }
+        return currentTime
+    }
+
     var state: PlaybackState {
         stateLock.lock(); defer { stateLock.unlock() }
         return _state

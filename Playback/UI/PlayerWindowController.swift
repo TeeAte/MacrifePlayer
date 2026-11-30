@@ -122,6 +122,8 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
         container.onPlaylistAppend = { [weak self] urls in
             self?.appendVideosToPlaylist(urls)
         }
+        container.playlistPanelView.onOpenPlaylist = { [weak self] in self?.openPlaylistWithPanel() }
+        container.playlistPanelView.onSavePlaylist = { [weak self] in self?.savePlaylistWithPanel() }
         container.onFileDrop = { [weak self] url in
             self?.openVideo(url)
         }
